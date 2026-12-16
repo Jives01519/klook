@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { Users, Package, CircleCheck, MessageCircle, X } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { getChatMessagePreview } from '@/lib/chatFormatting';
 import { Button } from '@/components/ui/button';
 
 interface IncomingMessage {
@@ -52,11 +53,10 @@ export default function AdminDashboard() {
     const fetchMessages = async () => {
       const { data, error } = await supabase
         .from('chat_messages')
-        .select('id,conversation_id,sender_name,text,timestamp,file_name')
+        .select('id,conversation_id,sender_name,text,file_name,created_at')
         .neq('sender_id', 'admin')
         .eq('read', false)
-        .eq('deleted_for_all', false)
-        .order('timestamp', { ascending: false })
+        .order('created_at', { ascending: false })
         .limit(50);
 
       if (error) {
@@ -68,8 +68,8 @@ export default function AdminDashboard() {
           id: m.id,
           conversationId: m.conversation_id,
           senderName: m.sender_name,
-          text: m.text || (m.file_name ? `📎 ${m.file_name}` : ''),
-          timestamp: m.timestamp,
+          text: getChatMessagePreview(m.text || '') || (m.file_name ? `📎 ${m.file_name}` : ''),
+          timestamp: m.created_at,
           fileName: m.file_name || undefined,
         }));
         setIncomingMessages(msgs.filter(m => !dismissedIds.has(m.id)));

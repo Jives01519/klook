@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { getChatMessagePreview } from '@/lib/chatFormatting';
 
 export interface ChatMessage {
   id: string;
@@ -32,7 +33,7 @@ function mapRow(row: any): ChatMessage {
     fileUrl: row.file_url || undefined,
     fileName: row.file_name || undefined,
     fileType: row.file_type || undefined,
-    timestamp: row.timestamp,
+    timestamp: row.created_at || row.timestamp,
     read: row.read,
     deletedForAll: row.deleted_for_all,
   };
@@ -40,10 +41,9 @@ function mapRow(row: any): ChatMessage {
 
 // In-memory cache
 let _cache: ChatMessage[] = [];
-let _loaded = false;
 
-const CHAT_COLUMNS = 'id,conversation_id,sender_id,sender_name,text,file_url,file_name,file_type,timestamp,read,deleted_for_all';
-const CHAT_SUMMARY_COLUMNS = 'id,conversation_id,sender_id,sender_name,text,file_name,timestamp,read,deleted_for_all';
+const CHAT_COLUMNS = 'id,conversation_id,sender_id,sender_name,text,file_url,file_name,file_type,timestamp,created_at,read,deleted_for_all';
+const CHAT_SUMMARY_COLUMNS = 'id,conversation_id,sender_id,sender_name,text,file_name,timestamp,created_at,read,deleted_for_all';
 
 let _conversationSummaries: ChatConversationSummary[] = [];
 
@@ -60,50 +60,68 @@ function sortCache() {
   _cache.sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
 }
 
+async function fetchAllChatRows(conversationId: string | undefined, columns: string) {
+  const rows: any[] = [];
+  const pageSize = 1000;
+
+  for (let from = 0; ; from += pageSize) {
+    let query = supabase.from('chat_messages').select(columns);
+    if (conversationId) query = query.eq('conversation_id', conversationId);
+    const { data, error } = await query
+      .order('created_at', { ascending: true })
+      .order('id', { ascending: true })
+      .range(from, from + pageSize - 1);
+    if (error) {
+      console.error('Error fetching chat messages:', error);
+      throw error;
+    }
+
+    const page = data || [];
+    rows.push(...page);
+    if (page.length < pageSize) return rows;
+  }
+}
+
 function mergeConversation(conversationId: string, rows: ChatMessage[]) {
   _cache = _cache.filter(m => m.conversationId !== conversationId).concat(rows);
   sortCache();
 }
 
 export async function loadChatMessages(conversationId?: string): Promise<ChatMessage[]> {
-  let query = supabase
-    .from('chat_messages')
-    .select(conversationId ? CHAT_COLUMNS : CHAT_SUMMARY_COLUMNS);
-
+  const rows = (await fetchAllChatRows(conversationId, conversationId ? CHAT_COLUMNS : CHAT_SUMMARY_COLUMNS)).map(mapRow);
   if (conversationId) {
-    query = query.eq('conversation_id', conversationId).order('timestamp', { ascending: false }).limit(150);
+    mergeConversation(conversationId, rows);
   } else {
-    query = query.order('timestamp', { ascending: false }).limit(250);
+    _cache = rows;
   }
-
-  const { data, error } = await query;
-  if (error) { console.error('Error fetching chat messages:', error); return _cache; }
-
-  const rows = (data || []).map(mapRow);
-  if (conversationId) {
-    mergeConversation(conversationId, rows.reverse());
-  } else {
-    _cache = rows.reverse();
-  }
-  _loaded = true;
   return conversationId ? getConversationMessages(conversationId) : _cache;
 }
 
 export async function loadChatConversationSummaries(): Promise<ChatConversationSummary[]> {
-  const { data, error } = await (supabase as any).rpc('get_chat_conversation_summaries');
-  if (error) {
-    console.error('Error fetching chat conversation summaries:', error);
-    return getConversationList();
+  const rows = (await fetchAllChatRows(undefined, CHAT_SUMMARY_COLUMNS)).map(mapRow);
+  _conversationSummaries = [];
+  const summaries = new Map<string, ChatConversationSummary>();
+  for (const message of rows) {
+    let summary = summaries.get(message.conversationId);
+    if (!summary) {
+      summary = {
+        userId: message.conversationId,
+        userName: message.senderId === 'admin' ? 'User' : message.senderName || 'User',
+        lastMessage: '',
+        lastTime: message.timestamp,
+        unreadCount: 0,
+      };
+      summaries.set(message.conversationId, summary);
+    }
+    if (message.senderId !== 'admin') {
+      summary.userName = message.senderName || summary.userName;
+      if (!message.read) summary.unreadCount += 1;
+    }
+    summary.lastMessage = getChatMessagePreview(message.text || '') || (message.fileName ? `📎 ${message.fileName}` : '');
+    summary.lastTime = message.timestamp;
   }
-
-  _conversationSummaries = (data || []).map((row: any) => ({
-    userId: row.user_id,
-    userName: row.user_name || 'User',
-    lastMessage: row.last_message || '',
-    lastTime: row.last_time,
-    unreadCount: Number(row.unread_count || 0),
-  }));
-
+  _conversationSummaries = Array.from(summaries.values())
+    .sort((a, b) => new Date(b.lastTime).getTime() - new Date(a.lastTime).getTime());
   return _conversationSummaries;
 }
 
@@ -111,8 +129,13 @@ export async function loadGuestMessages(conversationId: string): Promise<ChatMes
   const { data, error } = await supabase.functions.invoke('guest-chat', {
     body: { action: 'load', conversationId },
   });
-  if (error) { console.error('Error fetching guest messages:', error); return []; }
-  return (data || []).map(mapRow);
+  if (error) {
+    console.error('Error fetching guest messages:', error);
+    throw error;
+  }
+  const rows = (data || []).map(mapRow);
+  mergeConversation(conversationId, rows);
+  return getConversationMessages(conversationId);
 }
 
 export function getChatMessages(): ChatMessage[] {
@@ -143,6 +166,7 @@ export async function sendMessage(msg: Omit<ChatMessage, 'id' | 'timestamp' | 'r
     if (fnError) { console.error('Error sending guest message:', fnError); return null; }
     const mapped = mapRow(fnData);
     _cache.push(mapped);
+    sortCache();
     return mapped;
   }
 
@@ -162,11 +186,12 @@ export async function sendMessage(msg: Omit<ChatMessage, 'id' | 'timestamp' | 'r
   if (error) { console.error('Error sending message:', error); return null; }
   const mapped = mapRow(data);
   _cache.push(mapped);
+  sortCache();
   return mapped;
 }
 
 export function getConversationMessages(conversationId: string): ChatMessage[] {
-  return getChatMessages().filter(m => m.conversationId === conversationId && !m.deletedForAll);
+  return getChatMessages().filter(m => m.conversationId === conversationId);
 }
 
 export async function markMessagesAsRead(conversationId: string, readerId: string): Promise<boolean> {
@@ -175,8 +200,7 @@ export async function markMessagesAsRead(conversationId: string, readerId: strin
     .update({ read: true })
     .eq('conversation_id', conversationId)
     .neq('sender_id', readerId)
-    .eq('read', false)
-    .limit(100);
+    .eq('read', false);
   if (error) {
     console.error('Error marking chat messages as read:', error);
     return false;
@@ -190,31 +214,10 @@ export async function markMessagesAsRead(conversationId: string, readerId: strin
   return true;
 }
 
-export async function deleteMessageForAll(messageId: string): Promise<boolean> {
-  const { error } = await supabase.from('chat_messages').update({ deleted_for_all: true }).eq('id', messageId);
-  if (error) {
-    console.error('Error deleting chat message:', error);
-    return false;
-  }
-  const idx = _cache.findIndex(m => m.id === messageId);
-  if (idx !== -1) _cache[idx].deletedForAll = true;
-  return true;
-}
-
-export async function deleteConversation(conversationId: string): Promise<boolean> {
-  const { error } = await supabase.from('chat_messages').update({ deleted_for_all: true }).eq('conversation_id', conversationId);
-  if (error) {
-    console.error('Error deleting chat conversation:', error);
-    return false;
-  }
-  _cache.forEach(m => { if (m.conversationId === conversationId) m.deletedForAll = true; });
-  return true;
-}
-
 export function getConversationList(): { userId: string; userName: string; lastMessage: string; lastTime: string; unreadCount: number }[] {
   if (_conversationSummaries.length > 0) return _conversationSummaries;
 
-  const msgs = getChatMessages().filter(m => !m.deletedForAll);
+  const msgs = getChatMessages();
   const convMap = new Map<string, { userId: string; userName: string; lastMessage: string; lastTime: string; unreadCount: number }>();
 
   msgs.forEach(m => {
@@ -225,7 +228,7 @@ export function getConversationList(): { userId: string; userName: string; lastM
       convMap.set(m.conversationId, {
         userId: m.conversationId,
         userName: existing?.userName || (isFromUser ? m.senderName : 'User'),
-        lastMessage: m.text || (m.fileName ? `📎 ${m.fileName}` : ''),
+        lastMessage: getChatMessagePreview(m.text || '') || (m.fileName ? `📎 ${m.fileName}` : ''),
         lastTime: m.timestamp,
         unreadCount: (existing?.unreadCount || 0) + (!m.read && isFromUser ? 1 : 0),
       });

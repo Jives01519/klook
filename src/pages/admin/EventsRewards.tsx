@@ -144,6 +144,15 @@ export default function EventsRewards() {
     return (
       <div className="space-y-2">
         <p className="text-xs text-muted-foreground">Configure mystery box tiers (set amount to 0 for "Lose")</p>
+        <div className="space-y-1">
+          <Label className="text-xs">Custom box image URL (optional)</Label>
+          <Input
+            type="url"
+            value={conf.image_url || ''}
+            onChange={e => setCfg('magic_box', cc => ({ ...cc, config: { ...conf, image_url: e.target.value } }))}
+            placeholder="https://..."
+          />
+        </div>
         {tiers.map((t, i) => (
           <div key={i} className="flex items-center gap-2">
             <Input value={t.icon} onChange={e => updateTier(i, { icon: e.target.value })} className="w-14 text-center" />

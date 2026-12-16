@@ -354,6 +354,7 @@ export default function Rewards() {
                   state={openingBox ? 'shaking' : (boxResult || boxPlayed) ? 'opened' : 'idle'}
                   selected={boxPick}
                   prize={boxPrize}
+                  imageUrl={boxConf.image_url}
                   onSelect={boxPlayed ? () => {} : handleOpenBox}
                 />
                 {boxResult && <p className="mt-3 font-display font-bold text-lg">{boxResult}</p>}

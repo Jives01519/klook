@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useAuth } from '@/context/AuthContext';
-import { loadSubmissions, getPendingProduct, clearPendingProduct, addSubmission, type ProductSubmissionRecord } from '@/lib/submissionStore';
+import { loadSubmissions, getGroupSubmissions, getPendingProduct, clearPendingProduct, addSubmission, getTaskSetProfitRangeError, type ProductSubmissionRecord } from '@/lib/submissionStore';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { creditReferrerCloud, fetchProfile, releaseOnHoldFundsToBalance, updateProfile, type ProfileData } from '@/lib/profileStore';
+import { MEMBERSHIP_LIMITS } from '@/types/membership';
 
 export default function Records() {
   const { user } = useAuth();
@@ -64,6 +65,20 @@ export default function Records() {
     // If balance is negative and admin hasn't cleared it, redirect to deposit
     if (hasNegativeBalance && !negativeCleared) {
       navigate('/dashboard/wallet');
+      return;
+    }
+
+    await loadSubmissions(user.id);
+    const membership = cloudProfile?.membership ?? user.membership;
+    const profitRangeError = getTaskSetProfitRangeError({
+      previousSubmissions: getGroupSubmissions(user.id, pendingProduct.group),
+      currentProfit: pendingProduct.profit,
+      currentIsPremium: pendingProduct.isPremium,
+      membership,
+      submissionLimit: MEMBERSHIP_LIMITS[membership],
+    });
+    if (profitRangeError) {
+      toast.error(profitRangeError, { duration: 8000 });
       return;
     }
 

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Check, CheckCheck, FileText, Headset, Maximize2, MessageCircle, Minimize2, Paperclip, Send, X } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import ChatImage from '@/components/ChatImage';
+import ChatMessageContent from '@/components/chat/ChatMessageContent';
 import { supabase } from '@/integrations/supabase/client';
 import { fetchWhatsAppNumberFromCloud, subscribeWhatsAppNumber } from '@/lib/userStore';
 import type { ChatMessage } from '@/lib/chatStore';
@@ -63,35 +64,50 @@ export default function SupportModal({ open, onOpenChange, bottomNavVisible = fa
     const load = async () => {
       if (isGuest) {
         const guestMessages = await loadGuestMessages(userId);
-        if (!cancelled) setMessages(guestMessages);
+        if (!cancelled) {
+          setMessages(guestMessages);
+          setError('');
+        }
         return;
       }
 
       await loadChatMessages(userId);
       await markMessagesAsRead(userId, userId);
-      if (!cancelled) setMessages(getConversationMessages(userId));
+      if (!cancelled) {
+        setMessages(getConversationMessages(userId));
+        setError('');
+      }
     };
 
     const scheduleLoad = () => {
       if (reloadTimer) clearTimeout(reloadTimer);
       reloadTimer = setTimeout(() => {
-        load().catch((loadError) => console.error('Unable to refresh support chat:', loadError));
+        load().catch((loadError) => {
+          console.error('Unable to refresh support chat:', loadError);
+          if (!cancelled) setError('We could not load your chat history. Please try again.');
+        });
       }, 500);
     };
 
-    load().catch((loadError) => console.error('Unable to load support chat:', loadError));
+    load().catch((loadError) => {
+      console.error('Unable to load support chat:', loadError);
+      if (!cancelled) setError('We could not load your chat history. Please try again.');
+    });
     const channel = supabase
       .channel(`support-widget-${userId}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages', filter: `conversation_id=eq.${userId}` }, scheduleLoad)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_messages', filter: `conversation_id=eq.${userId}` }, scheduleLoad)
       .subscribe();
-    const interval = setInterval(() => {
-      load().catch((loadError) => console.error('Unable to refresh support chat:', loadError));
-    }, 10000);
+    const interval = isGuest ? setInterval(() => {
+      load().catch((loadError) => {
+        console.error('Unable to refresh support chat:', loadError);
+        if (!cancelled) setError('We could not load your chat history. Please try again.');
+      });
+    }, 10000) : null;
 
     return () => {
       cancelled = true;
       if (reloadTimer) clearTimeout(reloadTimer);
-      clearInterval(interval);
+      if (interval) clearInterval(interval);
       supabase.removeChannel(channel);
     };
   }, [open, consentAccepted, userId, isGuest]);
@@ -272,7 +288,7 @@ export default function SupportModal({ open, onOpenChange, bottomNavVisible = fa
                     <FileText className="h-4 w-4" />{message.fileName}
                   </a>
                 )}
-                {message.text && <p className="break-words text-sm">{message.text}</p>}
+                {message.text && <ChatMessageContent text={message.text} />}
                 <div className={`mt-1 flex items-center gap-1 ${isMe ? 'justify-end' : ''}`}>
                   <span className="text-[10px] opacity-60">
                     {new Date(message.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}

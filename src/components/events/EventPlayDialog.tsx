@@ -105,7 +105,7 @@ export default function EventPlayDialog({ open, userId, userName, assignment, co
 
           {type === 'spin' && <SpinWheel segments={segments} angle={angle} spinning={spinning} />}
           {type === 'magic_box' && (
-            <MagicBoxVisual state={boxState} selected={boxPick} prize={boxPrize} onSelect={doOpen} />
+            <MagicBoxVisual state={boxState} selected={boxPick} prize={boxPrize} imageUrl={conf.image_url} onSelect={doOpen} />
           )}
           {type === 'checkin' && (
             <div className="text-center py-6 rounded-2xl bg-white/5 border border-white/10">

@@ -1,5 +1,5 @@
-import closedAsset from '@/assets/magic-box-closed.png.asset.json';
-import openAsset from '@/assets/magic-box-open.png.asset.json';
+const CLOSED_BOX_IMAGE = '/magic-box-closed.svg';
+const OPEN_BOX_IMAGE = '/magic-box-open.svg';
 
 interface Props {
   state: 'idle' | 'shaking' | 'opened';
@@ -8,6 +8,8 @@ interface Props {
   onSelect?: (index: number) => void;
   /** Prize text revealed above the opened box. */
   prize?: string | null;
+  /** Optional custom closed-box image from the Magic Box event configuration. */
+  imageUrl?: string | null;
   size?: number;
 }
 
@@ -16,7 +18,7 @@ interface Props {
  * then flips to the open artwork and stays open (showing the prize money) until
  * the component is reset for the next event.
  */
-export default function MagicBoxVisual({ state, selected = null, onSelect, prize, size = 110 }: Props) {
+export default function MagicBoxVisual({ state, selected = null, onSelect, prize, imageUrl, size = 110 }: Props) {
   const sparks = Array.from({ length: 14 });
   const boxes = [0, 1, 2];
 
@@ -73,8 +75,11 @@ export default function MagicBoxVisual({ state, selected = null, onSelect, prize
             )}
 
             <img
-              src={isOpen ? openAsset.url : closedAsset.url}
+              src={isOpen ? OPEN_BOX_IMAGE : imageUrl || CLOSED_BOX_IMAGE}
               alt={isOpen ? 'Opened magic box' : 'Closed magic box'}
+              onError={event => {
+                event.currentTarget.src = isOpen ? OPEN_BOX_IMAGE : CLOSED_BOX_IMAGE;
+              }}
               className="relative z-10 drop-shadow-[0_14px_18px_rgba(0,0,0,.45)]"
               style={{
                 width: size * 0.9,

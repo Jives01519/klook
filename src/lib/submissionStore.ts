@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { MEMBERSHIP_LABELS, type MembershipLevel } from '@/types/membership';
 
 export interface ProductSubmissionRecord {
   id: string;
@@ -32,6 +33,48 @@ export interface PendingProduct {
     cost: number;
     profit: number;
   };
+}
+
+const TASK_PROFIT_RANGES: Record<MembershipLevel, { min: number; max: number }> = {
+  trial: { min: 1, max: 4 },
+  normal: { min: 5, max: 8 },
+  silver: { min: 22, max: 35 },
+  gold: { min: 45, max: 75 },
+  platinum: { min: 85, max: 105 },
+  diamond: { min: 150, max: 200 },
+};
+
+export function getTaskSetProfitRangeError({
+  previousSubmissions,
+  currentProfit,
+  currentIsPremium,
+  membership,
+  submissionLimit,
+}: {
+  previousSubmissions: Pick<ProductSubmissionRecord, 'profit' | 'isPremium'>[];
+  currentProfit: number;
+  currentIsPremium: boolean;
+  membership: MembershipLevel;
+  submissionLimit: number;
+}): string | null {
+  if (
+    previousSubmissions.length + 1 < submissionLimit ||
+    currentIsPremium ||
+    previousSubmissions.some(submission => submission.isPremium)
+  ) {
+    return null;
+  }
+
+  const regularProfit = +(
+    previousSubmissions
+      .filter(submission => !submission.isPremium)
+      .reduce((total, submission) => total + submission.profit, 0) +
+    currentProfit
+  ).toFixed(2);
+  const range = TASK_PROFIT_RANGES[membership];
+  if (regularProfit >= range.min && regularProfit <= range.max) return null;
+
+  return `Regular product profit $${regularProfit.toFixed(2)} is outside the allowed range ($${range.min}–$${range.max}) for ${MEMBERSHIP_LABELS[membership]} members. Please contact support.`;
 }
 
 function mapRow(row: any): ProductSubmissionRecord {

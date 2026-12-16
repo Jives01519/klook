@@ -1,25 +1,22 @@
 import { useState, useEffect, useRef } from 'react';
-import { ArrowLeft, MessageCircle, Send, Paperclip, Trash2, Check, CheckCheck, Image, FileText, X } from 'lucide-react';
+import { ArrowLeft, MessageCircle, Send, Paperclip, Check, CheckCheck, FileText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import ChatImage from '@/components/ChatImage';
+import ChatMessageContent from '@/components/chat/ChatMessageContent';
+import ChatRichTextEditor from '@/components/chat/ChatRichTextEditor';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import { hasSuperAdminAccess } from '@/lib/userStore';
 import {
-  getConversationList,
   getConversationMessages,
   sendMessage,
   markMessagesAsRead,
-  deleteMessageForAll,
-  deleteConversation,
   fileToBase64,
   loadChatMessages,
   loadChatConversationSummaries,
   ChatMessage,
 } from '@/lib/chatStore';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
@@ -31,33 +28,49 @@ export default function LiveChat() {
   const [activeConv, setActiveConv] = useState<string | null>(searchParams.get('conv'));
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [text, setText] = useState('');
-  const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
-  const [deleteConvTarget, setDeleteConvTarget] = useState<string | null>(null);
+  const [richText, setRichText] = useState('');
+  const [editorVersion, setEditorVersion] = useState(0);
+  const [loadError, setLoadError] = useState('');
+  const [historyLoaded, setHistoryLoaded] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const reloadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isSuper = hasSuperAdminAccess(user?.email, user?.role);
+
+  useEffect(() => {
+    setText('');
+    setRichText('');
+    setEditorVersion(version => version + 1);
+    setMessages([]);
+    setHistoryLoaded(false);
+  }, [activeConv]);
 
   // Clear conv param after consuming it
   useEffect(() => {
     if (searchParams.has('conv')) {
       setSearchParams({}, { replace: true });
     }
-  }, []);
+  }, [searchParams, setSearchParams]);
 
-  // Realtime updates with a slow safety refresh keep chat current without hammering auth/database.
+  // Keep the thread list and open conversation synchronized with all chat row changes.
   useEffect(() => {
     let cancelled = false;
 
     const load = async () => {
-      const summaries = await loadChatConversationSummaries();
-      if (activeConv) {
-        await loadChatMessages(activeConv);
-      }
-      if (cancelled) return;
-      setConversations(summaries);
-      if (activeConv) {
-        setMessages(getConversationMessages(activeConv));
+      try {
+        const summaries = await loadChatConversationSummaries();
+        if (activeConv) await loadChatMessages(activeConv);
+        if (cancelled) return;
+        setLoadError('');
+        setConversations(summaries);
+        if (activeConv) setMessages(getConversationMessages(activeConv));
+        setHistoryLoaded(true);
+      } catch (error) {
+        console.error('Unable to load live chat history:', error);
+        if (!cancelled) {
+          setLoadError('Chat history could not be loaded. Please try again.');
+          setHistoryLoaded(true);
+        }
       }
     };
 
@@ -71,22 +84,18 @@ export default function LiveChat() {
       .channel(`admin-live-chat-${activeConv || 'list'}`)
       .on(
         'postgres_changes',
-        activeConv
-          ? { event: 'INSERT', schema: 'public', table: 'chat_messages', filter: `conversation_id=eq.${activeConv}` }
-          : { event: 'INSERT', schema: 'public', table: 'chat_messages', filter: 'sender_id=neq.admin' },
+        { event: '*', schema: 'public', table: 'chat_messages', ...(activeConv ? { filter: `conversation_id=eq.${activeConv}` } : {}) },
         scheduleLoad
       )
       .subscribe();
-    const interval = setInterval(load, 60000);
     const handleVisibility = () => {
-      if (!document.hidden) load();
+      if (!document.hidden) void load();
     };
     document.addEventListener('visibilitychange', handleVisibility);
 
     return () => {
       cancelled = true;
       if (reloadTimerRef.current) clearTimeout(reloadTimerRef.current);
-      clearInterval(interval);
       document.removeEventListener('visibilitychange', handleVisibility);
       supabase.removeChannel(channel);
     };
@@ -109,21 +118,29 @@ export default function LiveChat() {
   }, [messages]);
 
   const handleSend = async () => {
-    if (!text.trim() || !activeConv) return;
+    const messageText = isSuper && richText ? richText : text.trim();
+    if (!messageText.trim() || !activeConv) return;
     const sent = await sendMessage({
       conversationId: activeConv,
       senderId: 'admin',
       senderName: user?.name || 'Admin',
-      text: text.trim(),
+      text: messageText,
     });
     if (!sent) {
       toast.error('Message could not be sent.');
       return;
     }
     setText('');
-    await loadChatMessages(activeConv);
-    setMessages(getConversationMessages(activeConv));
-    setConversations(await loadChatConversationSummaries());
+    setRichText('');
+    setEditorVersion(version => version + 1);
+    try {
+      await loadChatMessages(activeConv);
+      setMessages(getConversationMessages(activeConv));
+      setConversations(await loadChatConversationSummaries());
+    } catch (error) {
+      console.error('Unable to refresh chat after sending:', error);
+      setLoadError('Your message was sent, but chat history could not be refreshed.');
+    }
     toast.success('Message sent.');
   };
 
@@ -147,37 +164,16 @@ export default function LiveChat() {
       toast.error('Attachment could not be sent.');
       return;
     }
-    await loadChatMessages(activeConv);
-    setMessages(getConversationMessages(activeConv));
-    setConversations(await loadChatConversationSummaries());
+    try {
+      await loadChatMessages(activeConv);
+      setMessages(getConversationMessages(activeConv));
+      setConversations(await loadChatConversationSummaries());
+    } catch (error) {
+      console.error('Unable to refresh chat after sending an attachment:', error);
+      setLoadError('Your attachment was sent, but chat history could not be refreshed.');
+    }
     e.target.value = '';
     toast.success('Attachment sent.');
-  };
-
-  const handleDeleteMsg = async () => {
-    if (deleteTarget) {
-      if (!await deleteMessageForAll(deleteTarget)) {
-        toast.error('Message could not be deleted.');
-        return;
-      }
-      setDeleteTarget(null);
-      if (activeConv) setMessages(getConversationMessages(activeConv));
-      setConversations(await loadChatConversationSummaries());
-      toast.success('Message deleted.');
-    }
-  };
-
-  const handleDeleteConv = async () => {
-    if (deleteConvTarget) {
-      if (!await deleteConversation(deleteConvTarget)) {
-        toast.error('Conversation could not be deleted.');
-        return;
-      }
-      setDeleteConvTarget(null);
-      setActiveConv(null);
-      setConversations(await loadChatConversationSummaries());
-      toast.success('Conversation deleted.');
-    }
   };
 
   const formatTime = (ts: string) => {
@@ -212,22 +208,15 @@ export default function LiveChat() {
             ? conversations.find(c => c.userId === activeConv)?.userName || 'Chat'
             : 'Live Chat'}
         </h1>
-        {activeConv && isSuper && (
-          <Button
-            variant="ghost"
-            size="icon"
-            className="ml-auto text-destructive"
-            onClick={() => setDeleteConvTarget(activeConv)}
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
-        )}
       </div>
 
+      {loadError && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{loadError}</p>}
       {!activeConv ? (
         /* Conversation List */
         <div className="space-y-2">
-          {conversations.length === 0 ? (
+          {!historyLoaded ? (
+            <p className="rounded-xl border bg-card p-8 text-center text-sm text-muted-foreground">Loading support history…</p>
+          ) : loadError ? null : conversations.length === 0 ? (
             <div className="rounded-xl border bg-card p-8 text-center">
               <MessageCircle className="h-10 w-10 text-muted-foreground/30 mx-auto mb-2" />
               <p className="text-sm text-muted-foreground">No support messages yet</p>
@@ -263,7 +252,9 @@ export default function LiveChat() {
         <div className="flex flex-col h-[calc(100%-60px)] rounded-xl border bg-card overflow-hidden">
           {/* Messages */}
           <div className="flex-1 overflow-y-auto p-4 space-y-3">
-            {messages.length === 0 && (
+            {!historyLoaded ? (
+              <p className="text-center text-sm text-muted-foreground py-8">Loading conversation…</p>
+            ) : messages.length === 0 && (
               <p className="text-center text-sm text-muted-foreground py-8">No messages yet</p>
             )}
             {messages.map((msg, i) => {
@@ -306,7 +297,7 @@ export default function LiveChat() {
                           {msg.fileName}
                         </a>
                       )}
-                      {msg.text && <p className="text-sm break-words">{msg.text}</p>}
+                      {msg.text && <ChatMessageContent text={msg.text} />}
                       <div className={`flex items-center gap-1 mt-1 ${isAdmin ? 'justify-end' : 'justify-start'}`}>
                         <span className={`text-[10px] ${isAdmin ? 'text-primary-foreground/60' : 'text-muted-foreground'}`}>
                           {formatTime(msg.timestamp)}
@@ -317,15 +308,6 @@ export default function LiveChat() {
                             : <Check className="h-3 w-3 text-primary-foreground/50" />
                         )}
                       </div>
-                      {/* Delete button for super admin */}
-                      {isSuper && (
-                        <button
-                          onClick={() => setDeleteTarget(msg.id)}
-                          className="absolute -top-2 -right-2 hidden group-hover:flex items-center justify-center h-5 w-5 rounded-full bg-destructive text-destructive-foreground text-xs"
-                        >
-                          <X className="h-3 w-3" />
-                        </button>
-                      )}
                     </div>
                   </div>
                 </div>
@@ -335,7 +317,7 @@ export default function LiveChat() {
           </div>
 
           {/* Input */}
-          <div className="border-t p-3 flex items-center gap-2 bg-background">
+          <div className="border-t p-3 flex items-end gap-2 bg-background">
             <input
               ref={fileRef}
               type="file"
@@ -346,47 +328,30 @@ export default function LiveChat() {
             <Button variant="ghost" size="icon" onClick={() => fileRef.current?.click()}>
               <Paperclip className="h-4 w-4" />
             </Button>
-            <Textarea
-              value={text}
-              onChange={e => setText(e.target.value)}
-              placeholder="Type a message... (press Enter for a new line)"
-              className="flex-1 min-h-[40px] max-h-32 resize-none"
-              rows={1}
-            />
-            <Button size="icon" onClick={handleSend} disabled={!text.trim()}>
-              <Send className="h-4 w-4" />
+            {isSuper ? (
+              <ChatRichTextEditor
+                key={editorVersion}
+                onChange={(storedText, plainText) => {
+                  setRichText(storedText);
+                  setText(plainText);
+                }}
+              />
+            ) : (
+              <Textarea
+                value={text}
+                onChange={e => setText(e.target.value)}
+                placeholder="Type a message..."
+                className="flex-1 min-h-[40px] max-h-32 resize-none"
+                rows={1}
+              />
+            )}
+            <Button aria-label="Send message" onClick={handleSend} disabled={!text.trim()} className="shrink-0">
+              <Send className="h-4 w-4 sm:mr-2" />
+              <span className="hidden sm:inline">Send</span>
             </Button>
           </div>
         </div>
       )}
-
-      {/* Delete message confirm */}
-      <Dialog open={!!deleteTarget} onOpenChange={() => setDeleteTarget(null)}>
-        <DialogContent className="sm:max-w-xs">
-          <DialogHeader>
-            <DialogTitle>Delete Message</DialogTitle>
-          </DialogHeader>
-          <p className="text-sm text-muted-foreground">Delete this message for everyone?</p>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteTarget(null)}>Cancel</Button>
-            <Button variant="destructive" onClick={handleDeleteMsg}>Delete</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Delete conversation confirm */}
-      <Dialog open={!!deleteConvTarget} onOpenChange={() => setDeleteConvTarget(null)}>
-        <DialogContent className="sm:max-w-xs">
-          <DialogHeader>
-            <DialogTitle>Delete Conversation</DialogTitle>
-          </DialogHeader>
-          <p className="text-sm text-muted-foreground">Delete all messages in this conversation?</p>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteConvTarget(null)}>Cancel</Button>
-            <Button variant="destructive" onClick={handleDeleteConv}>Delete All</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

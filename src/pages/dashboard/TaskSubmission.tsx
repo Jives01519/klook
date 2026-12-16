@@ -9,7 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useNavigate } from 'react-router-dom';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { getCarouselProducts, fetchCarouselProductsFromCloud, subscribeCarouselProducts, type CarouselProduct } from '@/lib/contentStore';
-import { addSubmission, getTodaySubmissions, getGroupSubmissions, getPendingProduct, setPendingProduct, clearPendingProduct, loadSubmissions, type PendingProduct } from '@/lib/submissionStore';
+import { addSubmission, getTodaySubmissions, getGroupSubmissions, getPendingProduct, setPendingProduct, clearPendingProduct, loadSubmissions, getTaskSetProfitRangeError, type PendingProduct } from '@/lib/submissionStore';
 import { getUpgradeTarget } from '@/lib/upgradeStore';
 import { fetchProfile, holdFundsForTask, releaseOnHoldFundsToBalance, creditReferrerCloud, type ProfileData } from '@/lib/profileStore';
 import { supabase } from '@/integrations/supabase/client';
@@ -18,16 +18,6 @@ import { generateWarehouseForLevelWithEdits, invalidateWarehouseEditsCache } fro
 import { deleteUserSubmissions } from '@/lib/submissionStore';
 import { fetchPlatformClosed, subscribePlatformClosed } from '@/lib/platformStateStore';
 import { fetchUserAssignments, fetchEventConfigs, isAssignmentPlayed, type EventAssignment, type EventConfig } from '@/lib/rewardsStore';
-
-const PROFIT_RANGES: Record<MembershipLevel, { min: number; max: number }> = {
-  // Total earning (sum of regular product profits, excluding combo) per task cycle
-  trial: { min: 1, max: 4 },
-  normal: { min: 5, max: 8 },
-  silver: { min: 50, max: 100 },
-  gold: { min: 150, max: 250 },
-  platinum: { min: 300, max: 450 },
-  diamond: { min: 500, max: 650 },
-};
 
 const AUTO_RESET_BALANCE: Record<MembershipLevel, number> = {
   trial: 25,
@@ -669,23 +659,26 @@ export default function TaskSubmission() {
     try {
     if (isSubmittingPending && pendingProduct) {
       const currentProfit = pendingProduct.profit;
-      const isCombo = pendingProduct.isPremium;
-      const prevSubmissions = dbAssignment?.group ? getGroupSubmissions(user.id, dbAssignment.group) : [];
+      await loadSubmissions(user.id);
+      const prevSubmissions = getGroupSubmissions(user.id, pendingProduct.group);
       // Separate combo profit from regular product profits for range validation
       const accumulatedRegularProfit = prevSubmissions.filter(s => !s.isPremium).reduce((sum, s) => sum + s.profit, 0);
       const accumulatedComboProfit = prevSubmissions.filter(s => s.isPremium).reduce((sum, s) => sum + s.profit, 0);
-      const regularProfit = isCombo ? accumulatedRegularProfit : +(accumulatedRegularProfit + currentProfit).toFixed(2);
-      const comboProfit = isCombo ? +(accumulatedComboProfit + currentProfit).toFixed(2) : accumulatedComboProfit;
+      const regularProfit = pendingProduct.isPremium ? accumulatedRegularProfit : +(accumulatedRegularProfit + currentProfit).toFixed(2);
+      const comboProfit = pendingProduct.isPremium ? +(accumulatedComboProfit + currentProfit).toFixed(2) : accumulatedComboProfit;
       const finalTotalProfit = +(regularProfit + comboProfit).toFixed(2);
       const isLastSubmission = (prevSubmissions.length + 1) >= limit;
 
-      // Validate only regular (non-combo) profit against the membership range
-      if (isLastSubmission) {
-        const range = PROFIT_RANGES[currentMembership];
-        if (regularProfit < range.min || regularProfit > range.max) {
-          toast.error(`Regular product profit $${regularProfit.toFixed(2)} is outside the allowed range ($${range.min}–$${range.max}) for ${MEMBERSHIP_LABELS[currentMembership]} members. Please contact support.`, { duration: 8000 });
-          return;
-        }
+      const profitRangeError = getTaskSetProfitRangeError({
+        previousSubmissions: prevSubmissions,
+        currentProfit,
+        currentIsPremium: pendingProduct.isPremium,
+        membership: currentMembership,
+        submissionLimit: limit,
+      });
+      if (profitRangeError) {
+        toast.error(profitRangeError, { duration: 8000 });
+        return;
       }
 
       await creditAndRecord(pendingProduct.productName, pendingProduct.productImage, pendingProduct.cost, pendingProduct.commission, pendingProduct.profit, pendingProduct.group, pendingProduct.isPremium, true);
@@ -699,24 +692,27 @@ export default function TaskSubmission() {
     } else if (lockedProduct) {
       const currentProfit = lockedProduct.profit + (lockedProduct.secondProduct?.profit || 0);
       const totalCost = lockedProduct.cost + (lockedProduct.secondProduct?.cost || 0);
-      const isCombo = !!lockedProduct.secondProduct;
 
-      const prevSubmissions = dbAssignment?.group ? getGroupSubmissions(user.id, dbAssignment.group) : [];
+      await loadSubmissions(user.id);
+      const prevSubmissions = getGroupSubmissions(user.id, lockedProduct.group);
       // Separate combo profit from regular product profits for range validation
       const accumulatedRegularProfit = prevSubmissions.filter(s => !s.isPremium).reduce((sum, s) => sum + s.profit, 0);
       const accumulatedComboProfit = prevSubmissions.filter(s => s.isPremium).reduce((sum, s) => sum + s.profit, 0);
-      const regularProfit = isCombo ? accumulatedRegularProfit : +(accumulatedRegularProfit + currentProfit).toFixed(2);
-      const comboProfit = isCombo ? +(accumulatedComboProfit + currentProfit).toFixed(2) : accumulatedComboProfit;
+      const regularProfit = lockedProduct.isPremium ? accumulatedRegularProfit : +(accumulatedRegularProfit + currentProfit).toFixed(2);
+      const comboProfit = lockedProduct.isPremium ? +(accumulatedComboProfit + currentProfit).toFixed(2) : accumulatedComboProfit;
       const finalTotalProfit = +(regularProfit + comboProfit).toFixed(2);
       const isLastSubmission = (prevSubmissions.length + 1) >= limit;
 
-      // Validate only regular (non-combo) profit against the membership range
-      if (isLastSubmission) {
-        const range = PROFIT_RANGES[currentMembership];
-        if (regularProfit < range.min || regularProfit > range.max) {
-          toast.error(`Regular product profit $${regularProfit.toFixed(2)} is outside the allowed range ($${range.min}–$${range.max}) for ${MEMBERSHIP_LABELS[currentMembership]} members. Please contact support.`, { duration: 8000 });
-          return;
-        }
+      const profitRangeError = getTaskSetProfitRangeError({
+        previousSubmissions: prevSubmissions,
+        currentProfit,
+        currentIsPremium: lockedProduct.isPremium,
+        membership: currentMembership,
+        submissionLimit: limit,
+      });
+      if (profitRangeError) {
+        toast.error(profitRangeError, { duration: 8000 });
+        return;
       }
 
       await creditAndRecord(lockedProduct.name, lockedProduct.image, totalCost, lockedProduct.commission, currentProfit, lockedProduct.group, lockedProduct.isPremium, true);

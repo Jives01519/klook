@@ -13,7 +13,7 @@ export function segmentAmount(label: string): number {
   return m ? Number(m[0]) : 0;
 }
 export interface MagicTier { key: string; label: string; amount: number; icon: string }
-export interface MagicBoxConfig { interval_hours: number; tiers: MagicTier[] }
+export interface MagicBoxConfig { interval_hours: number; tiers: MagicTier[]; image_url?: string }
 
 export interface EventConfig {
   id: string;
