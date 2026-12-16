@@ -4,6 +4,7 @@ import { useLocation } from 'react-router-dom';
 const TITLES: Record<string, string> = {
   '/': 'Home',
   '/signin': 'Sign In',
+  '/admin.html': 'Admin Sign In',
   '/signup': 'Sign Up',
   '/about': 'About',
   '/dashboard': 'Dashboard',

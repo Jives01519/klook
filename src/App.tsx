@@ -37,7 +37,7 @@ import NotFound from "./pages/NotFound";
 import OAuthConsent from "./pages/OAuthConsent";
 import ImpersonationBanner from "./components/ImpersonationBanner";
 import DocumentTitle from "./components/DocumentTitle";
-import { isSuperAdminEmail } from "@/lib/userStore";
+import { hasAdminAccess, isSuperAdminEmail } from "@/lib/userStore";
 
 const queryClient = new QueryClient();
 
@@ -55,6 +55,15 @@ function SuperAdminOnly({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+function AdminSignInRoute() {
+  const { isAuthenticated, isAuthReady, user } = useAuth();
+  if (!isAuthReady) return null;
+  if (isAuthenticated && hasAdminAccess(user?.email, user?.role)) {
+    return <Navigate to="/admin" replace />;
+  }
+  return <SignIn />;
+}
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
@@ -68,6 +77,7 @@ const App = () => (
           <Routes>
             <Route path="/" element={<Landing />} />
             <Route path="/signin" element={<SignIn />} />
+            <Route path="/admin.html" element={<AdminSignInRoute />} />
             <Route path="/signup" element={<SignUp />} />
             <Route path="/about" element={<About />} />
             <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />

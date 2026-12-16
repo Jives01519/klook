@@ -3,8 +3,27 @@ import { supabase } from '@/integrations/supabase/client';
 
 export const SUPER_ADMIN_EMAIL = 'admin@bluetuskr.com';
 
+export type LoginPortal = 'admin' | 'user';
+
 export function isSuperAdminEmail(email?: string | null): boolean {
   return email?.toLowerCase() === SUPER_ADMIN_EMAIL;
+}
+
+export function isAdminRole(role?: string | null): boolean {
+  return role === 'admin' || role === 'super_admin';
+}
+
+export function hasAdminAccess(email?: string | null, role?: string | null): boolean {
+  return isSuperAdminEmail(email) || isAdminRole(role);
+}
+
+export function canAccessLoginPortal(
+  email: string | null | undefined,
+  role: string | null | undefined,
+  portal: LoginPortal,
+): boolean {
+  const isAdmin = hasAdminAccess(email, role);
+  return portal === 'admin' ? isAdmin : !isAdmin;
 }
 
 // Super admin account — cannot be deleted

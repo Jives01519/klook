@@ -1,7 +1,7 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import type { User } from '@/types/membership';
 import { supabase } from '@/integrations/supabase/client';
-import { getSuperAdmin, getRegistrationBonus, isSuperAdminEmail, SUPER_ADMIN_EMAIL } from '@/lib/userStore';
+import { canAccessLoginPortal, getSuperAdmin, getRegistrationBonus, isAdminRole, isSuperAdminEmail, SUPER_ADMIN_EMAIL, type LoginPortal } from '@/lib/userStore';
 import { detectAndUpdateLocation } from '@/lib/geoLocation';
 import { fetchTrialEnabled } from '@/lib/platformStateStore';
 
@@ -48,7 +48,7 @@ function profileToUser(profile: any): User {
     name: profile.name,
     username: profile.username,
     email: isSuperAdminEmail(profile.email) ? SUPER_ADMIN_EMAIL : profile.email,
-    role: isSuperAdminEmail(profile.email) || profile.role === 'admin' ? 'admin' : 'user',
+    role: isSuperAdminEmail(profile.email) || isAdminRole(profile.role) ? 'admin' : 'user',
     membership: profile.membership as User['membership'],
     joinedAt: profile.joined_at?.split('T')[0] || '',
     avatar: profile.avatar_url || undefined,
@@ -190,7 +190,7 @@ interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
   isAuthReady: boolean;
-  login: (identifier: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  login: (identifier: string, password: string, portal?: LoginPortal) => Promise<{ success: boolean; error?: string }>;
   signup: (data: { name: string; username: string; email: string; password: string; transactionPassword: string; referralCode?: string; phone?: string }) => Promise<{ success: boolean; error?: string }>;
   logout: () => Promise<void>;
   updateUser: (updates: Partial<User>) => void;
@@ -202,6 +202,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUserState] = useState<User | null>(null);
   const [isAuthReady, setIsAuthReady] = useState(false);
+  const loginInProgress = useRef(false);
 
   // Wrap setUser to persist to localStorage so reloads don't appear as logout
   const setUser = useCallback((u: User | null | ((prev: User | null) => User | null)) => {
@@ -313,6 +314,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         try { localStorage.removeItem('dm_user'); } catch {}
         setUserState(null);
       } else if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') && session?.user) {
+        if (loginInProgress.current) return;
         const userId = session.user.id;
         const accessToken = session.access_token;
         window.setTimeout(() => {
@@ -351,7 +353,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => { supabase.removeChannel(channel); };
   }, [user?.id]);
 
-  const login = useCallback(async (identifier: string, password: string): Promise<{ success: boolean; error?: string }> => {
+  const login = useCallback(async (identifier: string, password: string, portal: LoginPortal = 'user'): Promise<{ success: boolean; error?: string }> => {
+    loginInProgress.current = true;
     try {
       sessionStorage.removeItem('dm_impersonating');
       sessionStorage.removeItem('dm_impersonated_user');
@@ -382,10 +385,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (profile.status === 'suspended') {
           await clearSdkSession();
           setUser(null);
-          return { suspended: true };
+          return { suspended: true, accessDenied: false };
+        }
+        if (!canAccessLoginPortal(profile.email, profile.role, portal)) {
+          await clearSdkSession();
+          setUser(null);
+          return { suspended: false, accessDenied: true };
         }
         setUser(profileToUser(profile));
-        return { suspended: false };
+        return { suspended: false, accessDenied: false };
       };
 
       if (normalizedIdentifier === SUPER_ADMIN_EMAIL || normalizedIdentifier === 'superadmin') {
@@ -398,6 +406,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           const result = await finishLogin(signInData.user.id, signInData.session.access_token);
           if (result.suspended) {
             return { success: false, error: 'Your account has been suspended. Please contact support.' };
+          }
+          if (result.accessDenied) {
+            return { success: false, error: 'Admin accounts must sign in at /admin.html.' };
           }
         } else {
           return { success: false, error: TEMPORARY_LOGIN_ERROR };
@@ -426,6 +437,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (result?.suspended) {
           return { success: false, error: 'Your account has been suspended. Please contact support.' };
         }
+        if (result?.accessDenied) {
+          return {
+            success: false,
+            error: portal === 'admin'
+              ? 'Only admin accounts can sign in at /admin.html.'
+              : 'Admin accounts must sign in at /admin.html.',
+          };
+        }
         // Fire-and-forget — do not block login on geo lookup
         detectAndUpdateLocation(data.user.id);
       } else {
@@ -436,6 +455,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch (error) {
       console.error('Login failed:', error);
       return { success: false, error: isServiceBusyError(error) ? TEMPORARY_LOGIN_ERROR : 'Wrong password' };
+    } finally {
+      loginInProgress.current = false;
     }
   }, [loadProfile]);
 

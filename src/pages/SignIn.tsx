@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import logoDark from '@/assets/logo.png';
-import { useNavigate, Link, useSearchParams } from 'react-router-dom';
+import { useNavigate, useLocation, Link, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -8,22 +8,32 @@ import { useAuth } from '@/context/AuthContext';
 import { toast } from 'sonner';
 import { Eye, EyeOff, Mail, Lock, ArrowLeft } from 'lucide-react';
 import FloatingSupport from '@/components/FloatingSupport';
-import { isSuperAdminEmail } from '@/lib/userStore';
+import { hasAdminAccess, type LoginPortal } from '@/lib/userStore';
 
 export default function SignIn() {
   const [identifier, setIdentifier] = useState(() => localStorage.getItem('bt_last_identifier') || '');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const { login, isAuthenticated, isAuthReady, user } = useAuth();
+  const [authError, setAuthError] = useState('');
+  const { login, logout, isAuthenticated, isAuthReady, user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
+  const rejectedSession = React.useRef(false);
+  const portal: LoginPortal = location.pathname === '/admin.html' ? 'admin' : 'user';
   const rawNext = searchParams.get('next');
   const next = rawNext && rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : null;
 
   React.useEffect(() => {
-    if (isAuthReady && isAuthenticated) {
-      if (isSuperAdminEmail(user?.email)) {
+    if (!isAuthReady || !isAuthenticated || !user) {
+      rejectedSession.current = false;
+      return;
+    }
+
+    const hasAdminRole = hasAdminAccess(user.email, user.role);
+    if ((portal === 'admin') === hasAdminRole) {
+      if (portal === 'admin') {
         navigate('/admin', { replace: true });
         return;
       }
@@ -31,16 +41,29 @@ export default function SignIn() {
         window.location.href = next;
         return;
       }
-      navigate(user?.role === 'admin' ? '/admin' : '/dashboard', { replace: true });
+      navigate('/dashboard', { replace: true });
+      return;
     }
-  }, [isAuthReady, isAuthenticated, user, navigate, next]);
+
+    if (!rejectedSession.current) {
+      rejectedSession.current = true;
+      const message = portal === 'admin'
+        ? 'Regular accounts must use the standard sign-in page.'
+        : 'Admin accounts must sign in at /admin.html.';
+      void logout().then(() => {
+        setAuthError(message);
+        toast.error(message);
+      });
+    }
+  }, [isAuthReady, isAuthenticated, user, navigate, next, portal, logout]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
     setIsSubmitting(true);
+    setAuthError('');
     try {
-      const result = await login(identifier, password);
+      const result = await login(identifier, password, portal);
       if (result.success) {
         try {
           localStorage.setItem('bt_last_identifier', identifier);
@@ -48,7 +71,9 @@ export default function SignIn() {
         } catch {}
         toast.success('Welcome back!');
       } else {
-        toast.error(result.error || 'Wrong password');
+        const message = result.error || 'Wrong password';
+        setAuthError(message);
+        toast.error(message);
       }
     } finally {
       setIsSubmitting(false);
@@ -117,6 +142,8 @@ export default function SignIn() {
               </button>
             </div>
           </div>
+
+          {authError && <p role="alert" className="text-center text-sm font-semibold text-destructive">{authError}</p>}
 
           <Button type="submit" disabled={isSubmitting} className="w-full h-12 text-base font-black tracking-wide rounded-xl shadow-lg">
             {isSubmitting ? 'Signing In...' : 'Sign In'}

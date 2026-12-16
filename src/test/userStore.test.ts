@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { getSuperAdmin, isSuperAdminEmail, SUPER_ADMIN_EMAIL } from '@/lib/userStore';
+import {
+  canAccessLoginPortal,
+  getSuperAdmin,
+  isSuperAdminEmail,
+  SUPER_ADMIN_EMAIL,
+} from '@/lib/userStore';
 
 describe('super admin identity', () => {
   const storedValues = new Map<string, string>();
@@ -22,6 +27,17 @@ describe('super admin identity', () => {
     expect(isSuperAdminEmail(SUPER_ADMIN_EMAIL.toUpperCase())).toBe(true);
     expect(isSuperAdminEmail('admin@another-domain.com')).toBe(false);
     expect(isSuperAdminEmail(null)).toBe(false);
+  });
+
+  it('restricts each login portal to its matching account roles', () => {
+    expect(canAccessLoginPortal('member@example.com', 'user', 'user')).toBe(true);
+    expect(canAccessLoginPortal('member@example.com', 'user', 'admin')).toBe(false);
+    expect(canAccessLoginPortal('staff@example.com', 'admin', 'admin')).toBe(true);
+    expect(canAccessLoginPortal('staff@example.com', 'admin', 'user')).toBe(false);
+    expect(canAccessLoginPortal('owner@example.com', 'super_admin', 'admin')).toBe(true);
+    expect(canAccessLoginPortal('owner@example.com', 'super_admin', 'user')).toBe(false);
+    expect(canAccessLoginPortal(SUPER_ADMIN_EMAIL, 'user', 'admin')).toBe(true);
+    expect(canAccessLoginPortal(SUPER_ADMIN_EMAIL, 'admin', 'user')).toBe(false);
   });
 
   it('does not allow persisted overrides to change the super admin identity or role', () => {
