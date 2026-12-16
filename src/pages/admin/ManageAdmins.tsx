@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { useNavigate } from 'react-router-dom';
-import { getSuperAdmin, isSuperAdminEmail, SUPER_ADMIN_EMAIL, updateSuperAdmin } from '@/lib/userStore';
+import { getSuperAdmin, isAdminRole, isSuperAdminEmail, SUPER_ADMIN_EMAIL, updateSuperAdmin } from '@/lib/userStore';
 import { useAuth } from '@/context/AuthContext';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
@@ -33,10 +33,10 @@ export default function ManageAdmins() {
     const saProfile = profiles.find(p => p.email.toLowerCase() === SUPER_ADMIN_EMAIL);
     if (saProfile) setCloudProfile(saProfile);
     // Find all admin profiles (excluding super admin email)
-    const admins = profiles.filter(p => p.role === 'admin' && p.email.toLowerCase() !== SUPER_ADMIN_EMAIL);
+    const admins = profiles.filter(p => isAdminRole(p.role) && p.email.toLowerCase() !== SUPER_ADMIN_EMAIL);
     setAdminProfiles(admins);
     // All regular users (not admin, not super admin)
-    const regularUsers = profiles.filter(p => p.role !== 'admin' && p.email.toLowerCase() !== SUPER_ADMIN_EMAIL);
+    const regularUsers = profiles.filter(p => !isAdminRole(p.role) && p.email.toLowerCase() !== SUPER_ADMIN_EMAIL);
     setAllUsers(regularUsers);
   };
 

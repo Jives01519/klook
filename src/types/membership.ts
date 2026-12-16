@@ -23,7 +23,7 @@ export interface User {
   name: string;
   username: string;
   email: string;
-  role: 'user' | 'admin';
+  role: 'user' | 'admin' | 'super_admin';
   membership: MembershipLevel;
   avatar?: string;
   joinedAt: string;

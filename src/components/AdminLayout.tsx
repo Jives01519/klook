@@ -1,4 +1,4 @@
-import { Outlet, useNavigate } from 'react-router-dom';
+import { Navigate, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import {
   Sidebar,
@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import logoDark from '@/assets/logo-dark.png';
-import { isSuperAdminEmail } from '@/lib/userStore';
+import { hasAdminAccess, hasSuperAdminAccess } from '@/lib/userStore';
 
 const NON_SUPER_PATHS = new Set(['/admin', '/admin/users', '/admin/tasks', '/admin/payments', '/admin/training']);
 
@@ -43,7 +43,7 @@ function AdminSidebar() {
   const collapsed = state === 'collapsed';
   const { logout, user } = useAuth();
   const navigate = useNavigate();
-  const isSuper = isSuperAdminEmail(user?.email);
+  const isSuper = hasSuperAdminAccess(user?.email, user?.role);
   const menuItems = isSuper ? allMenuItems : allMenuItems.filter(i => NON_SUPER_PATHS.has(i.url));
 
   const handleLogout = async () => {
@@ -91,6 +91,11 @@ function AdminSidebar() {
 }
 
 export default function AdminLayout() {
+  const { isAuthenticated, isAuthReady, isProfileLoading, user } = useAuth();
+  if (!isAuthReady || isProfileLoading) return null;
+  if (!isAuthenticated) return <Navigate to="/admin.html" replace />;
+  if (!hasAdminAccess(user?.email, user?.role)) return <Navigate to="/dashboard" replace />;
+
   return (
     <SidebarProvider>
       <div className="bt-app-theme min-h-screen flex w-full bg-background text-foreground">

@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import type { User } from '@/types/membership';
 import { supabase } from '@/integrations/supabase/client';
-import { canAccessLoginPortal, getSuperAdmin, getRegistrationBonus, isAdminRole, isSuperAdminEmail, SUPER_ADMIN_EMAIL, type LoginPortal } from '@/lib/userStore';
+import { canAccessLoginPortal, getSuperAdmin, getRegistrationBonus, isAdminRole, isSuperAdminEmail, resolveUserRole, SUPER_ADMIN_EMAIL, type LoginPortal } from '@/lib/userStore';
 import { detectAndUpdateLocation } from '@/lib/geoLocation';
 import { fetchTrialEnabled } from '@/lib/platformStateStore';
 
@@ -38,20 +38,49 @@ function delay(ms: number) {
   return new Promise(resolve => window.setTimeout(resolve, ms));
 }
 
+interface AuthUserSnapshot {
+  id: string;
+  email?: string;
+  created_at?: string;
+  app_metadata?: Record<string, unknown>;
+  user_metadata?: Record<string, unknown>;
+}
+
 async function clearSdkSession() {
   await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
 }
 
 function profileToUser(profile: any): User {
+  const email = typeof profile.email === 'string' ? profile.email : '';
   return {
     id: profile.user_id,
     name: profile.name,
     username: profile.username,
-    email: isSuperAdminEmail(profile.email) ? SUPER_ADMIN_EMAIL : profile.email,
-    role: isSuperAdminEmail(profile.email) || isAdminRole(profile.role) ? 'admin' : 'user',
+    email: isSuperAdminEmail(email) ? SUPER_ADMIN_EMAIL : email,
+    role: resolveUserRole(email, profile.role),
     membership: profile.membership as User['membership'],
     joinedAt: profile.joined_at?.split('T')[0] || '',
     avatar: profile.avatar_url || undefined,
+  };
+}
+
+function provisionalAdminUser(authUser: AuthUserSnapshot): User | null {
+  const email = authUser.email?.trim() || '';
+  const appRole = typeof authUser.app_metadata?.role === 'string' ? authUser.app_metadata.role : null;
+  if (!isSuperAdminEmail(email) && !isAdminRole(appRole)) return null;
+
+  const role = resolveUserRole(email, appRole);
+  const localPart = email.split('@')[0] || 'Admin';
+  const metadataName = authUser.user_metadata?.name;
+  const metadataUsername = authUser.user_metadata?.username;
+  return {
+    id: authUser.id,
+    name: typeof metadataName === 'string' ? metadataName : localPart,
+    username: typeof metadataUsername === 'string' ? metadataUsername : localPart,
+    email: isSuperAdminEmail(email) ? SUPER_ADMIN_EMAIL : email,
+    role,
+    membership: 'normal',
+    joinedAt: authUser.created_at?.split('T')[0] || '',
   };
 }
 
@@ -190,6 +219,7 @@ interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
   isAuthReady: boolean;
+  isProfileLoading: boolean;
   login: (identifier: string, password: string, portal?: LoginPortal) => Promise<{ success: boolean; error?: string }>;
   signup: (data: { name: string; username: string; email: string; password: string; transactionPassword: string; referralCode?: string; phone?: string }) => Promise<{ success: boolean; error?: string }>;
   logout: () => Promise<void>;
@@ -202,7 +232,9 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUserState] = useState<User | null>(null);
   const [isAuthReady, setIsAuthReady] = useState(false);
+  const [isProfileLoading, setIsProfileLoading] = useState(false);
   const loginInProgress = useRef(false);
+  const profileLoadCount = useRef(0);
 
   // Wrap setUser to persist to localStorage so reloads don't appear as logout
   const setUser = useCallback((u: User | null | ((prev: User | null) => User | null)) => {
@@ -216,35 +248,48 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const withProfileLoading = useCallback(async <T,>(load: () => Promise<T>): Promise<T> => {
+    profileLoadCount.current += 1;
+    setIsProfileLoading(true);
+    try {
+      return await load();
+    } finally {
+      profileLoadCount.current -= 1;
+      setIsProfileLoading(profileLoadCount.current > 0);
+    }
+  }, []);
+
   // Load profile without asking the Supabase SDK for another session while an
   // auth event is still finishing. This prevents orphaned Web Lock auth calls.
   const loadProfile = useCallback(async (userId: string, accessToken?: string) => {
-    let token = accessToken;
-    if (!token) {
-      const { data: { session } } = await supabase.auth.getSession();
-      token = session?.access_token;
-    }
-
-    if (!token) {
-      throw new Error('No active session');
-    }
-
-    const { profile, error } = await directFetchProfile(userId, token);
-
-    if (error) {
-      throw error;
-    }
-
-    if (profile) {
-      if ((profile as any).status === 'suspended') {
-        await clearSdkSession();
-        setUser(null);
-        return { suspended: true };
+    return withProfileLoading(async () => {
+      let token = accessToken;
+      if (!token) {
+        const { data: { session } } = await supabase.auth.getSession();
+        token = session?.access_token;
       }
-      setUser(profileToUser(profile));
-    }
-    return { suspended: false };
-  }, []);
+
+      if (!token) {
+        throw new Error('No active session');
+      }
+
+      const { profile, error } = await directFetchProfile(userId, token);
+
+      if (error) {
+        throw error;
+      }
+
+      if (profile) {
+        if ((profile as any).status === 'suspended') {
+          await clearSdkSession();
+          setUser(null);
+          return { suspended: true };
+        }
+        setUser(profileToUser(profile));
+      }
+      return { suspended: false };
+    });
+  }, [setUser, withProfileLoading]);
 
   // Restore session on app load
   useEffect(() => {
@@ -286,6 +331,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return;
         }
         if (sessionStorage.getItem('dm_impersonating') !== 'true') {
+          const provisionalUser = provisionalAdminUser(verified.user);
+          if (provisionalUser) setUser(provisionalUser);
           await loadProfile(verified.user.id, session.access_token).catch((error) => console.warn('Profile restore delayed:', error));
         }
       } else {
@@ -317,11 +364,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (loginInProgress.current) return;
         const userId = session.user.id;
         const accessToken = session.access_token;
-        window.setTimeout(() => {
-          if (sessionStorage.getItem('dm_impersonating') !== 'true') {
-            loadProfile(userId, accessToken).catch((error) => console.warn('Profile sync delayed:', error));
-          }
-        }, 0);
+        const provisionalUser = provisionalAdminUser(session.user);
+        if (provisionalUser) setUser(provisionalUser);
+        if (sessionStorage.getItem('dm_impersonating') !== 'true') {
+          loadProfile(userId, accessToken).catch((error) => console.warn('Profile sync delayed:', error));
+        }
       }
     });
 
@@ -353,7 +400,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => { supabase.removeChannel(channel); };
   }, [user?.id]);
 
-  const login = useCallback(async (identifier: string, password: string, portal: LoginPortal = 'user'): Promise<{ success: boolean; error?: string }> => {
+  const login = useCallback(async (identifier: string, password: string, portal?: LoginPortal): Promise<{ success: boolean; error?: string }> => {
     loginInProgress.current = true;
     try {
       sessionStorage.removeItem('dm_impersonating');
@@ -377,23 +424,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return { data: { user: null, session: null }, error: lastError as any };
       };
 
-      const finishLogin = async (authUserId: string, accessToken: string) => {
-        const { profile, error: profileError } = await directFetchProfile(authUserId, accessToken);
-        if (profileError || !profile) {
-          throw profileError || new Error('Profile not found');
-        }
-        if (profile.status === 'suspended') {
-          await clearSdkSession();
-          setUser(null);
-          return { suspended: true, accessDenied: false };
-        }
-        if (!canAccessLoginPortal(profile.email, profile.role, portal)) {
-          await clearSdkSession();
-          setUser(null);
-          return { suspended: false, accessDenied: true };
-        }
-        setUser(profileToUser(profile));
-        return { suspended: false, accessDenied: false };
+      const finishLogin = async (authUserId: string, accessToken: string, authUser?: AuthUserSnapshot) => {
+        return withProfileLoading(async () => {
+          const provisionalUser = authUser ? provisionalAdminUser(authUser) : null;
+          if (provisionalUser) setUser(provisionalUser);
+          const { profile, error: profileError } = await directFetchProfile(authUserId, accessToken);
+          if (profileError || !profile) {
+            throw profileError || new Error('Profile not found');
+          }
+          if (profile.status === 'suspended') {
+            await clearSdkSession();
+            setUser(null);
+            return { suspended: true, accessDenied: false };
+          }
+          if (portal && !canAccessLoginPortal(profile.email, profile.role, portal)) {
+            await clearSdkSession();
+            setUser(null);
+            return { suspended: false, accessDenied: true };
+          }
+          setUser(profileToUser(profile));
+          return { suspended: false, accessDenied: false };
+        });
       };
 
       if (normalizedIdentifier === SUPER_ADMIN_EMAIL || normalizedIdentifier === 'superadmin') {
@@ -403,13 +454,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return { success: false, error: isServiceBusyError(signInError) ? TEMPORARY_LOGIN_ERROR : 'Wrong password' };
         }
         if (signInData.user?.id && signInData.session?.access_token) {
-          const result = await finishLogin(signInData.user.id, signInData.session.access_token);
+          const result = await finishLogin(signInData.user.id, signInData.session.access_token, signInData.user);
           if (result.suspended) {
             return { success: false, error: 'Your account has been suspended. Please contact support.' };
           }
-          if (result.accessDenied) {
-            return { success: false, error: 'Admin accounts must sign in at /admin.html.' };
-          }
+          if (result.accessDenied) return { success: false, error: 'Admin accounts must sign in at /admin.html.' };
         } else {
           return { success: false, error: TEMPORARY_LOGIN_ERROR };
         }
@@ -433,7 +482,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       if (data.user && data.session?.access_token) {
-        const result = await finishLogin(data.user.id, data.session.access_token);
+        const result = await finishLogin(data.user.id, data.session.access_token, data.user);
         if (result?.suspended) {
           return { success: false, error: 'Your account has been suspended. Please contact support.' };
         }
@@ -458,7 +507,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } finally {
       loginInProgress.current = false;
     }
-  }, [loadProfile]);
+  }, [loadProfile, setUser, withProfileLoading]);
 
   const signup = useCallback(async (data: { name: string; username: string; email: string; password: string; transactionPassword: string; referralCode?: string; phone?: string }): Promise<{ success: boolean; error?: string }> => {
     const bonus = getRegistrationBonus();
@@ -541,7 +590,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [user, loadProfile]);
 
   return (
-    <AuthContext.Provider value={{ user, isAuthenticated: !!user, isAuthReady, login, signup, logout, updateUser, refreshProfile }}>
+    <AuthContext.Provider value={{ user, isAuthenticated: !!user, isAuthReady, isProfileLoading, login, signup, logout, updateUser, refreshProfile }}>
       {children}
     </AuthContext.Provider>
   );
@@ -556,6 +605,7 @@ export function useAuth() {
       user: null,
       isAuthenticated: false,
       isAuthReady: true,
+      isProfileLoading: false,
       login: async () => ({ success: false, error: 'Wrong password' }),
       signup: async () => ({ success: false, error: 'Wrong password' }),
       logout: async () => {},

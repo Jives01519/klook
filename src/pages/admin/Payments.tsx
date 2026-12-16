@@ -17,6 +17,7 @@ import {
   SUPER_ADMIN_EMAIL,
   fetchWalletAddressesFromCloud,
   getWalletAddresses,
+  isAdminRole,
   type DepositWalletAddresses,
 } from '@/lib/userStore';
 import { updateUpgradeRequest, getUpgradeRequests, clearUpgradeTarget } from '@/lib/upgradeStore';
@@ -522,7 +523,7 @@ export default function Payments() {
               <Input placeholder="Name, username or email..." value={userSearch} onChange={e => setUserSearch(e.target.value)} />
               <div className="max-h-40 overflow-auto rounded-md border bg-card">
                 {allProfiles
-                  .filter(p => p.role !== 'admin' && p.email.toLowerCase() !== SUPER_ADMIN_EMAIL)
+                  .filter(p => !isAdminRole(p.role) && p.email.toLowerCase() !== SUPER_ADMIN_EMAIL)
                   .filter(p => !userSearch || `${p.name} ${p.username} ${p.email}`.toLowerCase().includes(userSearch.toLowerCase()))
                   .slice(0, 30)
                   .map(p => (

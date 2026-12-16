@@ -37,31 +37,39 @@ import NotFound from "./pages/NotFound";
 import OAuthConsent from "./pages/OAuthConsent";
 import ImpersonationBanner from "./components/ImpersonationBanner";
 import DocumentTitle from "./components/DocumentTitle";
-import { hasAdminAccess, isSuperAdminEmail } from "@/lib/userStore";
+import { hasAdminAccess, hasSuperAdminAccess } from "@/lib/userStore";
 
 const queryClient = new QueryClient();
 
-function ProtectedRoute({ children, requiredRole }: { children: React.ReactNode; requiredRole?: 'admin' | 'user' }) {
-  const { isAuthenticated, isAuthReady, user } = useAuth();
-  if (!isAuthReady) return null;
+function ProtectedRoute({ children }: { children: React.ReactNode }) {
+  const { isAuthenticated, isAuthReady, isProfileLoading } = useAuth();
+  if (!isAuthReady || isProfileLoading) return null;
   if (!isAuthenticated) return <Navigate to="/" replace />;
-  if (requiredRole && user?.role !== requiredRole) return <Navigate to="/" replace />;
+  return <>{children}</>;
+}
+
+function AdminOnly({ children }: { children: React.ReactNode }) {
+  const { isAuthenticated, isAuthReady, isProfileLoading, user } = useAuth();
+  if (!isAuthReady || isProfileLoading) return null;
+  if (!isAuthenticated) return <Navigate to="/admin.html" replace />;
+  if (!hasAdminAccess(user?.email, user?.role)) return <Navigate to="/dashboard" replace />;
   return <>{children}</>;
 }
 
 function SuperAdminOnly({ children }: { children: React.ReactNode }) {
-  const { user } = useAuth();
-  if (!isSuperAdminEmail(user?.email)) return <Navigate to="/admin" replace />;
+  const { isAuthReady, isProfileLoading, user } = useAuth();
+  if (!isAuthReady || isProfileLoading) return null;
+  if (!hasSuperAdminAccess(user?.email, user?.role)) return <Navigate to="/admin" replace />;
   return <>{children}</>;
 }
 
 function AdminSignInRoute() {
-  const { isAuthenticated, isAuthReady, user } = useAuth();
-  if (!isAuthReady) return null;
-  if (isAuthenticated && hasAdminAccess(user?.email, user?.role)) {
-    return <Navigate to="/admin" replace />;
+  const { isAuthenticated, isAuthReady, isProfileLoading, user } = useAuth();
+  if (!isAuthReady || isProfileLoading) return null;
+  if (isAuthenticated) {
+    return <Navigate to={hasAdminAccess(user?.email, user?.role) ? "/admin" : "/dashboard"} replace />;
   }
-  return <SignIn />;
+  return <SignIn portal="admin" />;
 }
 
 const App = () => (
@@ -76,7 +84,7 @@ const App = () => (
           <DocumentTitle />
           <Routes>
             <Route path="/" element={<Landing />} />
-            <Route path="/signin" element={<SignIn />} />
+            <Route path="/signin" element={<SignIn portal="user" />} />
             <Route path="/admin.html" element={<AdminSignInRoute />} />
             <Route path="/signup" element={<SignUp />} />
             <Route path="/about" element={<About />} />
@@ -96,7 +104,7 @@ const App = () => (
               <Route path="about" element={<About />} />
               <Route path="certificate" element={<Certificate />} />
             </Route>
-            <Route path="/admin" element={<ProtectedRoute requiredRole="admin"><AdminLayout /></ProtectedRoute>}>
+            <Route path="/admin" element={<AdminOnly><AdminLayout /></AdminOnly>}>
               <Route index element={<AdminDashboard />} />
               <Route path="tasks" element={<TaskAssignment />} />
               <Route path="users" element={<AdminUsers />} />

@@ -15,12 +15,12 @@ import { addSubmission, loadSubmissions } from '@/lib/submissionStore';
 import { addTransaction } from '@/lib/transactionStore';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
-import { isSuperAdminEmail, SUPER_ADMIN_EMAIL } from '@/lib/userStore';
+import { hasSuperAdminAccess, isAdminRole, SUPER_ADMIN_EMAIL } from '@/lib/userStore';
 
 export default function AdminUsers() {
   const navigate = useNavigate();
   const { user: currentAdmin } = useAuth();
-  const isSuperAdminViewer = isSuperAdminEmail(currentAdmin?.email);
+  const isSuperAdminViewer = hasSuperAdminAccess(currentAdmin?.email, currentAdmin?.role);
   const [users, setUsers] = useState<ProfileData[]>([]);
   const [search, setSearch] = useState('');
   const [selectedUser, setSelectedUser] = useState<ProfileData | null>(null);
@@ -119,7 +119,7 @@ export default function AdminUsers() {
 
   const baseFiltered = users.filter(u =>
     u.email.toLowerCase() !== SUPER_ADMIN_EMAIL &&
-    u.role !== 'admin' &&
+    !isAdminRole(u.role) &&
     (u.name.toLowerCase().includes(search.toLowerCase()) ||
     u.email.toLowerCase().includes(search.toLowerCase()) ||
     u.username.toLowerCase().includes(search.toLowerCase()))

@@ -2,7 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   canAccessLoginPortal,
   getSuperAdmin,
+  hasSuperAdminAccess,
   isSuperAdminEmail,
+  resolveUserRole,
   SUPER_ADMIN_EMAIL,
 } from '@/lib/userStore';
 
@@ -27,6 +29,11 @@ describe('super admin identity', () => {
     expect(isSuperAdminEmail(SUPER_ADMIN_EMAIL.toUpperCase())).toBe(true);
     expect(isSuperAdminEmail('admin@another-domain.com')).toBe(false);
     expect(isSuperAdminEmail(null)).toBe(false);
+    expect(resolveUserRole(SUPER_ADMIN_EMAIL, 'user')).toBe('super_admin');
+    expect(resolveUserRole('owner@example.com', 'super_admin')).toBe('super_admin');
+    expect(resolveUserRole('staff@example.com', 'admin')).toBe('admin');
+    expect(hasSuperAdminAccess('owner@example.com', 'super_admin')).toBe(true);
+    expect(hasSuperAdminAccess('staff@example.com', 'admin')).toBe(false);
   });
 
   it('restricts each login portal to its matching account roles', () => {
@@ -48,7 +55,7 @@ describe('super admin identity', () => {
 
     expect(getSuperAdmin()).toMatchObject({
       email: SUPER_ADMIN_EMAIL,
-      role: 'admin',
+      role: 'super_admin',
     });
   });
 });

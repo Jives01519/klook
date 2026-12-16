@@ -10,52 +10,38 @@ import { Eye, EyeOff, Mail, Lock, ArrowLeft } from 'lucide-react';
 import FloatingSupport from '@/components/FloatingSupport';
 import { hasAdminAccess, type LoginPortal } from '@/lib/userStore';
 
-export default function SignIn() {
+export default function SignIn({ portal: portalProp }: { portal?: LoginPortal }) {
   const [identifier, setIdentifier] = useState(() => localStorage.getItem('bt_last_identifier') || '');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [authError, setAuthError] = useState('');
-  const { login, logout, isAuthenticated, isAuthReady, user } = useAuth();
+  const { login, isAuthenticated, isAuthReady, isProfileLoading, user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
-  const rejectedSession = React.useRef(false);
-  const portal: LoginPortal = location.pathname === '/admin.html' ? 'admin' : 'user';
+  const portal: LoginPortal = portalProp || (location.pathname === '/admin.html' ? 'admin' : 'user');
   const rawNext = searchParams.get('next');
   const next = rawNext && rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : null;
 
   React.useEffect(() => {
-    if (!isAuthReady || !isAuthenticated || !user) {
-      rejectedSession.current = false;
+    if (!isAuthReady || isProfileLoading || !isAuthenticated || !user) return;
+
+    if (hasAdminAccess(user.email, user.role)) {
+      navigate('/admin', { replace: true });
       return;
     }
 
-    const hasAdminRole = hasAdminAccess(user.email, user.role);
-    if ((portal === 'admin') === hasAdminRole) {
-      if (portal === 'admin') {
-        navigate('/admin', { replace: true });
-        return;
-      }
-      if (next) {
-        window.location.href = next;
-        return;
-      }
+    if (portal === 'admin') {
       navigate('/dashboard', { replace: true });
       return;
     }
-
-    if (!rejectedSession.current) {
-      rejectedSession.current = true;
-      const message = portal === 'admin'
-        ? 'Regular accounts must use the standard sign-in page.'
-        : 'Admin accounts must sign in at /admin.html.';
-      void logout().then(() => {
-        setAuthError(message);
-        toast.error(message);
-      });
+    if (next) {
+      window.location.href = next;
+      return;
     }
-  }, [isAuthReady, isAuthenticated, user, navigate, next, portal, logout]);
+    navigate('/dashboard', { replace: true });
+  }, [isAuthReady, isProfileLoading, isAuthenticated, user, navigate, next, portal]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

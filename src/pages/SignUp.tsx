@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAuth } from '@/context/AuthContext';
+import { hasAdminAccess } from '@/lib/userStore';
 import { toast } from 'sonner';
 import { Eye, EyeOff, User, Mail, Lock, Key, ArrowLeft, ArrowRight, Phone } from 'lucide-react';
 import FloatingSupport from '@/components/FloatingSupport';
@@ -99,7 +100,7 @@ export default function SignUp() {
 
   React.useEffect(() => {
     if (isAuthenticated) {
-      navigate(user?.role === 'admin' ? '/admin' : '/dashboard', { replace: true });
+      navigate(hasAdminAccess(user?.email, user?.role) ? '/admin' : '/dashboard', { replace: true });
     }
   }, [isAuthenticated, user, navigate]);
 

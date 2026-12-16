@@ -10,7 +10,17 @@ export function isSuperAdminEmail(email?: string | null): boolean {
 }
 
 export function isAdminRole(role?: string | null): boolean {
-  return role === 'admin' || role === 'super_admin';
+  const normalizedRole = role?.toLowerCase();
+  return normalizedRole === 'admin' || normalizedRole === 'super_admin';
+}
+
+export function resolveUserRole(email?: string | null, role?: string | null): User['role'] {
+  if (isSuperAdminEmail(email) || role?.toLowerCase() === 'super_admin') return 'super_admin';
+  return isAdminRole(role) ? 'admin' : 'user';
+}
+
+export function hasSuperAdminAccess(email?: string | null, role?: string | null): boolean {
+  return isSuperAdminEmail(email) || role?.toLowerCase() === 'super_admin';
 }
 
 export function hasAdminAccess(email?: string | null, role?: string | null): boolean {
@@ -32,7 +42,7 @@ const DEFAULT_SUPER_ADMIN: User & { invitationCode: string } = {
   name: 'Super Admin',
   username: 'Superadmin',
   email: SUPER_ADMIN_EMAIL,
-  role: 'admin',
+  role: 'super_admin',
   membership: 'diamond',
   joinedAt: '2024-01-01',
   invitationCode: 'SHADMIN01',
@@ -63,7 +73,7 @@ export function getSuperAdmin(): User & { invitationCode: string } {
     const saved = localStorage.getItem(SUPER_ADMIN_STORAGE_KEY);
     if (saved) {
       const overrides = JSON.parse(saved);
-      return { ...DEFAULT_SUPER_ADMIN, ...overrides, email: SUPER_ADMIN_EMAIL, role: 'admin' };
+      return { ...DEFAULT_SUPER_ADMIN, ...overrides, email: SUPER_ADMIN_EMAIL, role: 'super_admin' };
     }
   } catch {}
   return { ...DEFAULT_SUPER_ADMIN };
