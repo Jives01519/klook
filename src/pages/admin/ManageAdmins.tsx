@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { useNavigate } from 'react-router-dom';
-import { getSuperAdmin, isAdminRole, isSuperAdminEmail, SUPER_ADMIN_EMAIL, updateSuperAdmin } from '@/lib/userStore';
+import { getSuperAdmin, hasSuperAdminAccess, isAdminRole, SUPER_ADMIN_EMAIL, updateSuperAdmin } from '@/lib/userStore';
 import { useAuth } from '@/context/AuthContext';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
@@ -89,24 +89,27 @@ export default function ManageAdmins() {
       ...(editForm.password ? { password: editForm.password } : {}),
     };
 
-    if (cloudProfile) {
-      const { error } = await supabase.functions.invoke('admin-update-password', {
-        body: {
-          userId: cloudProfile.user_id,
-          name: nextAdmin.name,
-          username: nextAdmin.username,
-          ...(nextAdmin.password ? { password: nextAdmin.password } : {}),
-        },
-      });
-      if (error) {
-        toast.error('Login credential update failed: ' + error.message);
-        return;
-      }
+    const userId = cloudProfile?.user_id || user?.id;
+    if (!userId) {
+      toast.error('Super Admin profile is not available. Please reload and try again.');
+      return;
+    }
+    const { error, data } = await supabase.functions.invoke('admin-update-password', {
+      body: {
+        userId,
+        name: nextAdmin.name,
+        username: nextAdmin.username,
+        ...(nextAdmin.password ? { password: nextAdmin.password } : {}),
+      },
+    });
+    if (error || data?.error) {
+      toast.error('Login credential update failed: ' + (error?.message || data?.error));
+      return;
     }
 
     updateSuperAdmin(nextAdmin);
 
-    if (user?.id === admin.id || isSuperAdminEmail(user?.email)) {
+    if (user?.id === admin.id || hasSuperAdminAccess(user?.email, user?.role)) {
       updateUser({ name: editForm.name.trim(), username: editForm.username.trim() });
     }
 
@@ -121,10 +124,11 @@ export default function ManageAdmins() {
   };
 
   const handlePromoteUser = async (profile: ProfileData) => {
-    await supabase
+    const { error } = await supabase
       .from('profiles')
       .update({ role: 'admin' } as any)
       .eq('user_id', profile.user_id);
+    if (error) { toast.error(`Could not promote ${profile.name}: ${error.message}`); return; }
     toast.success(`${profile.name} promoted to Admin`);
     setPromoteOpen(false);
     setPromoteSearch('');
@@ -132,10 +136,11 @@ export default function ManageAdmins() {
   };
 
   const handleDemoteAdmin = async (profile: ProfileData) => {
-    await supabase
+    const { error } = await supabase
       .from('profiles')
       .update({ role: 'user' } as any)
       .eq('user_id', profile.user_id);
+    if (error) { toast.error(`Could not demote ${profile.name}: ${error.message}`); return; }
     toast.success(`${profile.name} demoted to User`);
     loadData();
   };

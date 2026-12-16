@@ -185,7 +185,8 @@ export async function fetchCarouselProductsFromCloud(level: MembershipLevel): Pr
       .select('value')
       .eq('key', cloudKey(level))
       .maybeSingle();
-    if (error || !data) return null;
+    if (error) throw error;
+    if (!data) return null;
     const v: any = (data as any).value;
     const items = Array.isArray(v) ? v : v?.items;
     if (Array.isArray(items)) {
@@ -194,16 +195,19 @@ export async function fetchCarouselProductsFromCloud(level: MembershipLevel): Pr
       return items as CarouselProduct[];
     }
     return null;
-  } catch { return null; }
+  } catch (error) {
+    console.error(`fetchCarouselProductsFromCloud(${level}) error`, error);
+    return null;
+  }
 }
 
 export async function saveCarouselProductsToCloud(items: CarouselProduct[], level: MembershipLevel): Promise<boolean> {
   try {
-    saveCarouselProducts(items, level); // keep local cache in sync
     const { error } = await supabase
       .from('platform_settings')
       .upsert([{ key: cloudKey(level), value: { items } as any, updated_at: new Date().toISOString() }], { onConflict: 'key' });
     if (error) { console.error('saveCarouselProductsToCloud error', error); return false; }
+    saveCarouselProducts(items, level);
     return true;
   } catch (e) { console.error(e); return false; }
 }

@@ -1,9 +1,9 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import type { User } from '@/types/membership';
 import { supabase } from '@/integrations/supabase/client';
-import { canAccessLoginPortal, getSuperAdmin, getRegistrationBonus, isAdminRole, isSuperAdminEmail, resolveUserRole, SUPER_ADMIN_EMAIL, type LoginPortal } from '@/lib/userStore';
+import { canAccessLoginPortal, getSuperAdmin, getRegistrationBonus, fetchRegistrationBonusFromCloud, isAdminRole, isSuperAdminEmail, resolveUserRole, SUPER_ADMIN_EMAIL, type LoginPortal } from '@/lib/userStore';
 import { detectAndUpdateLocation } from '@/lib/geoLocation';
-import { fetchTrialEnabled } from '@/lib/platformStateStore';
+import { fetchPlatformSetting, fetchTrialEnabled } from '@/lib/platformStateStore';
 
 const PROFILE_TIMEOUT_MS = 15_000;
 const AUTH_TIMEOUT_MS = 45_000;
@@ -510,10 +510,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [loadProfile, setUser, withProfileLoading]);
 
   const signup = useCallback(async (data: { name: string; username: string; email: string; password: string; transactionPassword: string; referralCode?: string; phone?: string }): Promise<{ success: boolean; error?: string }> => {
-    const bonus = getRegistrationBonus();
-    // If admin has enabled Trial tier, new users start as Trial with a $25 starting bonus
-    // (overrides the regular registration bonus).
-    const trialEnabled = await fetchTrialEnabled().catch(() => false);
+    let registrationsAllowed: boolean;
+    let bonus: ReturnType<typeof getRegistrationBonus>;
+    let trialEnabled: boolean;
+    try {
+      const [registrationSetting, currentBonus, trialSetting] = await Promise.all([
+        fetchPlatformSetting('registrations_allowed', { enabled: true }),
+        fetchRegistrationBonusFromCloud(),
+        fetchTrialEnabled(),
+      ]);
+      registrationsAllowed = registrationSetting.enabled;
+      bonus = currentBonus;
+      trialEnabled = trialSetting;
+    } catch (error) {
+      console.error('Unable to load registration settings:', error);
+      return { success: false, error: 'Registration is temporarily unavailable. Please try again later.' };
+    }
+
+    if (!registrationsAllowed) {
+      return { success: false, error: 'New registrations are currently disabled.' };
+    }
+
     const startingBalance = trialEnabled ? 25 : (bonus.enabled ? bonus.amount : 0);
 
     const { data: authData, error } = await supabase.auth.signUp({

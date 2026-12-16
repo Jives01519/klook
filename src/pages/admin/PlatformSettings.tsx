@@ -5,8 +5,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useNavigate } from 'react-router-dom';
-import { getRegistrationBonus, saveRegistrationBonus, getWalletAddresses, saveWalletAddresses, getWhatsAppNumber, saveWhatsAppNumber, fetchWalletAddressesFromCloud, saveWalletAddressesToCloud } from '@/lib/userStore';
-import { fetchPlatformClosed, savePlatformClosed, subscribePlatformClosed, fetchTrialEnabled, saveTrialEnabled, subscribeTrialEnabled } from '@/lib/platformStateStore';
+import { getRegistrationBonus, fetchRegistrationBonusFromCloud, saveRegistrationBonusToCloud, subscribeRegistrationBonus, getWalletAddresses, getWhatsAppNumber, fetchWhatsAppNumberFromCloud, saveWhatsAppNumberToCloud, subscribeWhatsAppNumber, fetchWalletAddressesFromCloud, saveWalletAddressesToCloud, type DepositWalletAddresses } from '@/lib/userStore';
+import { fetchPlatformSetting, savePlatformSetting, subscribePlatformSetting, fetchPlatformClosed, savePlatformClosed, subscribePlatformClosed, fetchTrialEnabled, saveTrialEnabled, subscribeTrialEnabled } from '@/lib/platformStateStore';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import CarouselPosters from './CarouselPosters';
@@ -53,7 +53,7 @@ function CollapsibleSection({ title, subtitle, icon, iconBg, children, defaultOp
               onClick={e => {
                 e.stopPropagation();
                 if (editMode && onSave) onSave();
-                onEditToggle?.();
+                else onEditToggle?.();
               }}
             >
               {editMode ? <Save className="h-4 w-4 text-green-500" /> : <Pen className="h-4 w-4 text-muted-foreground" />}
@@ -74,7 +74,13 @@ function BusinessLicenseSection() {
 
   const fetchLicenses = async () => {
     setLoading(true);
-    const { data } = await supabase.storage.from('certificates').list('licenses', { sortBy: { column: 'created_at', order: 'desc' } });
+    const { data, error } = await supabase.storage.from('certificates').list('licenses', { sortBy: { column: 'created_at', order: 'desc' } });
+    if (error) {
+      console.error('Unable to load business licenses:', error);
+      toast.error('Failed to load business licenses');
+      setLoading(false);
+      return;
+    }
     const items = (data || []).filter(f => !f.name.startsWith('.')).map(f => ({
       name: f.name,
       url: supabase.storage.from('certificates').getPublicUrl(`licenses/${f.name}`).data.publicUrl,
@@ -83,7 +89,11 @@ function BusinessLicenseSection() {
     setLoading(false);
   };
 
-  useEffect(() => { fetchLicenses(); }, []);
+  useEffect(() => {
+    void fetchLicenses();
+    const unsubscribe = subscribePlatformSetting('business_licenses_updated', () => { void fetchLicenses(); });
+    return unsubscribe;
+  }, []);
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -91,17 +101,32 @@ function BusinessLicenseSection() {
     if (!file.type.startsWith('image/')) { toast.error('Please upload a JPG or PNG image'); return; }
     setUploading(true);
     const fileName = `${Date.now()}_${file.name}`;
-    const { error } = await supabase.storage.from('certificates').upload(`licenses/${fileName}`, file);
-    if (error) { toast.error('Upload failed: ' + error.message); }
-    else { toast.success('Business license uploaded'); await fetchLicenses(); }
-    setUploading(false);
-    e.target.value = '';
+    try {
+      const { error } = await supabase.storage.from('certificates').upload(`licenses/${fileName}`, file);
+      if (error) throw error;
+      await savePlatformSetting('business_licenses_updated', { updatedAt: new Date().toISOString() });
+      toast.success('Business license uploaded');
+      await fetchLicenses();
+    } catch (error) {
+      console.error('Business license upload failed:', error);
+      toast.error(`Upload failed: ${error instanceof Error ? error.message : 'Please try again'}`);
+    } finally {
+      setUploading(false);
+      e.target.value = '';
+    }
   };
 
   const handleDelete = async (name: string) => {
     const { error } = await supabase.storage.from('certificates').remove([`licenses/${name}`]);
-    if (error) { toast.error('Delete failed'); }
-    else { toast.success('License removed'); setLicenses(prev => prev.filter(l => l.name !== name)); }
+    if (error) { toast.error(`Delete failed: ${error.message}`); return; }
+    try {
+      await savePlatformSetting('business_licenses_updated', { updatedAt: new Date().toISOString() });
+      toast.success('License removed');
+      setLicenses(prev => prev.filter(l => l.name !== name));
+    } catch (saveError) {
+      console.error('Unable to publish business license update:', saveError);
+      toast.error('License was removed, but the live update could not be published.');
+    }
   };
 
   return (
@@ -149,7 +174,13 @@ function HeroVideoSection() {
 
   const fetchVideo = async () => {
     setLoading(true);
-    const { data } = await supabase.storage.from('hero-videos').list('', { sortBy: { column: 'created_at', order: 'desc' }, limit: 1 });
+    const { data, error } = await supabase.storage.from('hero-videos').list('', { sortBy: { column: 'created_at', order: 'desc' }, limit: 1 });
+    if (error) {
+      console.error('Unable to load hero video:', error);
+      toast.error('Failed to load hero video');
+      setLoading(false);
+      return;
+    }
     const file = (data || []).filter(f => !f.name.startsWith('.'))[0];
     if (file) {
       setVideoUrl(supabase.storage.from('hero-videos').getPublicUrl(file.name).data.publicUrl);
@@ -159,7 +190,11 @@ function HeroVideoSection() {
     setLoading(false);
   };
 
-  useEffect(() => { fetchVideo(); }, []);
+  useEffect(() => {
+    void fetchVideo();
+    const unsubscribe = subscribePlatformSetting('hero_video', () => { void fetchVideo(); });
+    return unsubscribe;
+  }, []);
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -168,28 +203,52 @@ function HeroVideoSection() {
     if (file.size > 50 * 1024 * 1024) { toast.error('Video must be under 50MB'); return; }
     setUploading(true);
 
-    // Delete existing videos first
-    const { data: existing } = await supabase.storage.from('hero-videos').list('');
-    if (existing && existing.length > 0) {
-      const toRemove = existing.filter(f => !f.name.startsWith('.')).map(f => f.name);
-      if (toRemove.length > 0) await supabase.storage.from('hero-videos').remove(toRemove);
-    }
+    try {
+      const { data: existing, error: listError } = await supabase.storage.from('hero-videos').list('');
+      if (listError) throw listError;
+      const toRemove = (existing || []).filter(f => !f.name.startsWith('.')).map(f => f.name);
 
-    const fileName = `hero-bg-${Date.now()}.${file.name.split('.').pop()}`;
-    const { error } = await supabase.storage.from('hero-videos').upload(fileName, file);
-    if (error) { toast.error('Upload failed: ' + error.message); }
-    else { toast.success('Hero video uploaded successfully'); await fetchVideo(); }
-    setUploading(false);
-    e.target.value = '';
+      const fileName = `hero-bg-${Date.now()}.${file.name.split('.').pop()}`;
+      const { error } = await supabase.storage.from('hero-videos').upload(fileName, file);
+      if (error) throw error;
+      const url = supabase.storage.from('hero-videos').getPublicUrl(fileName).data.publicUrl;
+      await savePlatformSetting('hero_video', { url, updatedAt: new Date().toISOString() });
+      if (toRemove.length > 0) {
+        const { error: removeError } = await supabase.storage.from('hero-videos').remove(toRemove);
+        if (removeError) {
+          console.error('Unable to remove previous hero videos:', removeError);
+          toast.error('New hero video is live, but previous video files could not be removed.');
+        } else {
+          toast.success('Hero video uploaded successfully');
+        }
+      } else {
+        toast.success('Hero video uploaded successfully');
+      }
+      await fetchVideo();
+    } catch (error) {
+      console.error('Hero video upload failed:', error);
+      toast.error(`Upload failed: ${error instanceof Error ? error.message : 'Please try again'}`);
+    } finally {
+      setUploading(false);
+      e.target.value = '';
+    }
   };
 
   const handleDelete = async () => {
-    const { data } = await supabase.storage.from('hero-videos').list('');
+    const { data, error: listError } = await supabase.storage.from('hero-videos').list('');
+    if (listError) { toast.error(`Delete failed: ${listError.message}`); return; }
     const toRemove = (data || []).filter(f => !f.name.startsWith('.')).map(f => f.name);
     if (toRemove.length > 0) {
       const { error } = await supabase.storage.from('hero-videos').remove(toRemove);
-      if (error) { toast.error('Delete failed'); }
-      else { toast.success('Hero video removed'); setVideoUrl(null); }
+      if (error) { toast.error(`Delete failed: ${error.message}`); return; }
+    }
+    try {
+      await savePlatformSetting('hero_video', { url: '', updatedAt: new Date().toISOString() });
+      toast.success('Hero video removed');
+      setVideoUrl(null);
+    } catch (error) {
+      console.error('Unable to publish hero video removal:', error);
+      toast.error('Hero video was removed, but the live update could not be published.');
     }
   };
 
@@ -233,15 +292,62 @@ export default function PlatformSettings() {
   const [registrations, setRegistrations] = useState(true);
   const [closedToday, setClosedToday] = useState(false);
   const [trialEnabled, setTrialEnabled] = useState(false);
+  const [bonus, setBonus] = useState(getRegistrationBonus);
+  const [bonusAmount, setBonusAmount] = useState(bonus.amount.toString());
+  const [bonusEditing, setBonusEditing] = useState(false);
 
   useEffect(() => {
-    fetchPlatformClosed().then(setClosedToday);
+    let active = true;
+    fetchPlatformSetting('maintenance_mode', { enabled: false })
+      .then(value => { if (active) setMaintenance(!!value.enabled); })
+      .catch(error => { console.error('Unable to load maintenance mode:', error); toast.error('Failed to load maintenance mode'); });
+    const unsubscribe = subscribePlatformSetting<{ enabled: boolean }>('maintenance_mode', value => {
+      if (active) setMaintenance(!!value?.enabled);
+    });
+    return () => { active = false; unsubscribe(); };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetchPlatformSetting('registrations_allowed', { enabled: true })
+      .then(value => { if (active) setRegistrations(!!value.enabled); })
+      .catch(error => { console.error('Unable to load registration setting:', error); toast.error('Failed to load registration setting'); });
+    const unsubscribe = subscribePlatformSetting<{ enabled: boolean }>('registrations_allowed', value => {
+      if (active) setRegistrations(value?.enabled ?? true);
+    });
+    return () => { active = false; unsubscribe(); };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    if (!bonusEditing) fetchRegistrationBonusFromCloud()
+      .then(value => {
+        if (!active || bonusEditing) return;
+        setBonus(value);
+        setBonusAmount(value.amount.toString());
+      })
+      .catch(error => { console.error('Unable to load registration bonus:', error); toast.error('Failed to load registration bonus'); });
+    const unsubscribe = subscribeRegistrationBonus(value => {
+      setBonus(value);
+      if (!bonusEditing) setBonusAmount(value.amount.toString());
+    });
+    return () => { active = false; unsubscribe(); };
+  }, [bonusEditing]);
+
+  useEffect(() => {
+    fetchPlatformClosed().then(setClosedToday).catch(error => {
+      console.error('Unable to load closed-for-the-day setting:', error);
+      toast.error('Failed to load task availability setting');
+    });
     const unsub = subscribePlatformClosed(setClosedToday);
     return unsub;
   }, []);
 
   useEffect(() => {
-    fetchTrialEnabled().then(setTrialEnabled);
+    fetchTrialEnabled().then(setTrialEnabled).catch(error => {
+      console.error('Unable to load trial setting:', error);
+      toast.error('Failed to load trial setting');
+    });
     const unsub = subscribeTrialEnabled(setTrialEnabled);
     return unsub;
   }, []);
@@ -260,48 +366,112 @@ export default function PlatformSettings() {
     else { toast.error('Failed to update setting'); setClosedToday(!v); }
   };
 
-  const [bonus, setBonus] = useState(getRegistrationBonus);
-  const [bonusAmount, setBonusAmount] = useState(bonus.amount.toString());
-  const [bonusEditing, setBonusEditing] = useState(false);
-
   const [wallets, setWallets] = useState(getWalletAddresses);
   const [walletsEditing, setWalletsEditing] = useState(false);
 
   useEffect(() => {
-    fetchWalletAddressesFromCloud().then(setWallets);
-  }, []);
+    if (!walletsEditing) {
+      fetchWalletAddressesFromCloud().then(value => {
+        if (!walletsEditing) setWallets(value);
+      }).catch(error => {
+        console.error('Unable to load wallet addresses:', error);
+        toast.error('Failed to load deposit wallet addresses');
+      });
+    }
+    const unsubscribe = subscribePlatformSetting<Partial<DepositWalletAddresses>>('wallet_addresses', value => {
+      if (value && !walletsEditing) setWallets(current => ({ ...current, ...value }));
+    });
+    return unsubscribe;
+  }, [walletsEditing]);
 
   const [whatsapp, setWhatsapp] = useState(getWhatsAppNumber);
   const [whatsappEditing, setWhatsappEditing] = useState(false);
 
-  const handleBonusToggle = (enabled: boolean) => {
-    const updated = { ...bonus, enabled };
-    setBonus(updated);
-    saveRegistrationBonus(updated);
-    toast.success(enabled ? 'Registration bonus enabled' : 'Registration bonus disabled');
+  useEffect(() => {
+    let active = true;
+    if (!whatsappEditing) fetchWhatsAppNumberFromCloud()
+      .then(value => { if (active && !whatsappEditing) setWhatsapp(value); })
+      .catch(error => { console.error('Unable to load WhatsApp support number:', error); toast.error('Failed to load WhatsApp support number'); });
+    const unsubscribe = subscribeWhatsAppNumber(value => {
+      if (!whatsappEditing) setWhatsapp(value);
+    });
+    return () => { active = false; unsubscribe(); };
+  }, [whatsappEditing]);
+
+  const handleMaintenanceToggle = async (enabled: boolean) => {
+    const previous = maintenance;
+    setMaintenance(enabled);
+    try {
+      await savePlatformSetting('maintenance_mode', { enabled });
+      toast.success(enabled ? 'Maintenance mode enabled' : 'Maintenance mode disabled');
+    } catch (error) {
+      console.error('Unable to update maintenance mode:', error);
+      setMaintenance(previous);
+      toast.error('Failed to update maintenance mode');
+    }
   };
 
-  const handleBonusSave = () => {
+  const handleRegistrationsToggle = async (enabled: boolean) => {
+    const previous = registrations;
+    setRegistrations(enabled);
+    try {
+      await savePlatformSetting('registrations_allowed', { enabled });
+      toast.success(enabled ? 'Registrations enabled' : 'Registrations disabled');
+    } catch (error) {
+      console.error('Unable to update registration setting:', error);
+      setRegistrations(previous);
+      toast.error('Failed to update registration setting');
+    }
+  };
+
+  const handleBonusToggle = async (enabled: boolean) => {
+    const previous = bonus;
+    const updated = { ...bonus, enabled };
+    setBonus(updated);
+    try {
+      await saveRegistrationBonusToCloud(updated);
+      toast.success(enabled ? 'Registration bonus enabled' : 'Registration bonus disabled');
+    } catch (error) {
+      console.error('Unable to update registration bonus:', error);
+      setBonus(previous);
+      toast.error('Failed to update registration bonus');
+    }
+  };
+
+  const handleBonusSave = async () => {
     const amount = parseFloat(bonusAmount);
     if (isNaN(amount) || amount < 0) { toast.error('Enter a valid amount'); return; }
     const updated = { ...bonus, amount };
-    setBonus(updated);
-    saveRegistrationBonus(updated);
-    setBonusEditing(false);
-    toast.success(`Registration bonus updated to $${amount.toFixed(2)}`);
+    try {
+      await saveRegistrationBonusToCloud(updated);
+      setBonus(updated);
+      setBonusEditing(false);
+      toast.success(`Registration bonus updated to $${amount.toFixed(2)}`);
+    } catch (error) {
+      console.error('Unable to save registration bonus:', error);
+      toast.error('Failed to save registration bonus');
+    }
   };
 
   const handleWalletSave = async () => {
     const ok = await saveWalletAddressesToCloud(wallets);
-    setWalletsEditing(false);
-    if (ok) toast.success('Deposit wallet addresses updated and synced to all users');
-    else toast.error('Saved locally but failed to sync to users');
+    if (ok) {
+      setWalletsEditing(false);
+      toast.success('Deposit wallet addresses updated and synced to all users');
+    } else {
+      toast.error('Failed to save deposit wallet addresses');
+    }
   };
 
-  const handleWhatsAppSave = () => {
-    saveWhatsAppNumber(whatsapp);
-    setWhatsappEditing(false);
-    toast.success('WhatsApp number updated');
+  const handleWhatsAppSave = async () => {
+    try {
+      await saveWhatsAppNumberToCloud(whatsapp);
+      setWhatsappEditing(false);
+      toast.success('WhatsApp number updated');
+    } catch (error) {
+      console.error('Unable to save WhatsApp support number:', error);
+      toast.error('Failed to save WhatsApp support number');
+    }
   };
 
   const walletFields: { key: keyof typeof wallets; label: string; icon: string }[] = [
@@ -365,7 +535,7 @@ export default function PlatformSettings() {
         >
           <div className="flex items-center justify-between">
             <p className="text-sm">Enable maintenance mode</p>
-            <Switch checked={maintenance} onCheckedChange={(v) => { setMaintenance(v); toast.success(v ? 'Maintenance mode enabled' : 'Maintenance mode disabled'); }} />
+            <Switch checked={maintenance} onCheckedChange={handleMaintenanceToggle} />
           </div>
         </CollapsibleSection>
 
@@ -378,7 +548,7 @@ export default function PlatformSettings() {
         >
           <div className="flex items-center justify-between">
             <p className="text-sm">Allow registrations</p>
-            <Switch checked={registrations} onCheckedChange={(v) => { setRegistrations(v); toast.success(v ? 'Registrations enabled' : 'Registrations disabled'); }} />
+            <Switch checked={registrations} onCheckedChange={handleRegistrationsToggle} />
           </div>
         </CollapsibleSection>
 
@@ -390,7 +560,7 @@ export default function PlatformSettings() {
           iconBg="bg-green-500/10"
           editable
           editMode={bonusEditing}
-          onEditToggle={() => bonusEditing ? handleBonusSave() : setBonusEditing(true)}
+          onEditToggle={() => setBonusEditing(true)}
           onSave={handleBonusSave}
         >
           <div className="space-y-4">
@@ -423,7 +593,7 @@ export default function PlatformSettings() {
           iconBg="bg-primary/10"
           editable
           editMode={walletsEditing}
-          onEditToggle={() => walletsEditing ? handleWalletSave() : setWalletsEditing(true)}
+          onEditToggle={() => setWalletsEditing(true)}
           onSave={handleWalletSave}
         >
           <div className="space-y-4">
@@ -456,7 +626,7 @@ export default function PlatformSettings() {
           iconBg="bg-green-500/10"
           editable
           editMode={whatsappEditing}
-          onEditToggle={() => whatsappEditing ? handleWhatsAppSave() : setWhatsappEditing(true)}
+          onEditToggle={() => setWhatsappEditing(true)}
           onSave={handleWhatsAppSave}
         >
           <div className="space-y-2">

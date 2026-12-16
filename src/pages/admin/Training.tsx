@@ -12,7 +12,7 @@ import { toast } from 'sonner';
 import type { MembershipLevel } from '@/types/membership';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/context/AuthContext';
-import { isSuperAdminEmail, SUPER_ADMIN_EMAIL } from '@/lib/userStore';
+import { hasSuperAdminAccess, SUPER_ADMIN_EMAIL } from '@/lib/userStore';
 
 const EMAIL_FALLBACK_DOMAIN = 'training-account.app';
 const TRAINING_PROFILE_COLUMNS = 'id,user_id,name,username,email,membership,balance,invitation_code,referred_by,transaction_password,is_training,status,referral_commission_enabled';
@@ -57,7 +57,7 @@ interface TrainingProfile {
 export default function Training() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const isSuper = isSuperAdminEmail(user?.email);
+  const isSuper = hasSuperAdminAccess(user?.email, user?.role);
   const [accounts, setAccounts] = useState<TrainingProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
@@ -72,11 +72,17 @@ export default function Training() {
 
   // Load training accounts from profiles table
   const loadAccounts = async () => {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('profiles')
       .select(TRAINING_PROFILE_COLUMNS)
       .eq('is_training', true)
       .order('created_at', { ascending: false });
+    if (error) {
+      console.error('Unable to load training accounts:', error);
+      toast.error('Failed to load training accounts');
+      setLoading(false);
+      return;
+    }
     if (data) {
       setAccounts(data.map(p => ({
         id: p.id,
@@ -184,19 +190,27 @@ export default function Training() {
     };
 
     // Use the admin-update-profile edge function for privileged updates
-    await supabase.functions.invoke('admin-update-profile', {
+    const { error: profileError, data: profileData } = await supabase.functions.invoke('admin-update-profile', {
       body: { userId: editAccount.user_id, updates },
     });
+    if (profileError || profileData?.error) {
+      toast.error(`Training account update failed: ${profileError?.message || profileData.error}`);
+      return;
+    }
 
     // If password changed, update via admin API through edge function
     if (editPassword.trim()) {
-      await supabase.functions.invoke('admin-create-training', {
+      const { error: passwordError, data: passwordData } = await supabase.functions.invoke('admin-create-training', {
         body: {
           action: 'update-password',
           userId: editAccount.user_id,
           password: editPassword.trim(),
         },
       });
+      if (passwordError || passwordData?.error) {
+        toast.error(`Password update failed: ${passwordError?.message || passwordData.error}`);
+        return;
+      }
     }
 
     toast.success('Training account updated');
@@ -208,7 +222,11 @@ export default function Training() {
 
   const handleDelete = async (acc: TrainingProfile) => {
     // Delete profile and auth user
-    await supabase.from('profiles').delete().eq('user_id', acc.user_id);
+    const { error } = await supabase.from('profiles').delete().eq('user_id', acc.user_id);
+    if (error) {
+      toast.error(`Training account could not be deleted: ${error.message}`);
+      return;
+    }
     // Note: auth user remains but profile is removed, they can't login
     toast.success('Training account deleted');
     loadAccounts();

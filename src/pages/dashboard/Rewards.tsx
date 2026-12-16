@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, CalendarCheck, Gift, Sparkles, Loader2, Lock, LockOpen } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useNavigate } from 'react-router-dom';
@@ -14,6 +14,7 @@ import { recordRewardReceipt } from '@/lib/rewardReceipts';
 import SpinWheel from '@/components/events/SpinWheel';
 import MagicBoxVisual from '@/components/events/MagicBoxVisual';
 import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
 
 export default function Rewards() {
   const navigate = useNavigate();
@@ -39,7 +40,7 @@ export default function Rewards() {
     setDoneKeys(markAssignmentPlayed(user.id, eventType, assignmentId));
   };
 
-  const reload = async () => {
+  const reload = useCallback(async () => {
     if (!user) return;
     const [c, a, cl] = await Promise.all([fetchEventConfigs(), fetchUserAssignments(user.id), fetchUserClaims(user.id)]);
     setConfigs(c); setAssignments(a); setClaims(cl); setDoneKeys(readDone()); setLoading(false);
@@ -52,16 +53,19 @@ export default function Rewards() {
       if (saved && owner && owner.withdraw_enabled !== false) setPayout(saved);
       else { setPayout(null); if (saved) localStorage.removeItem(`dm_event_payout_${user.id}`); }
     } catch { /* ignore */ }
-  };
+  }, [user]);
 
-  useEffect(() => { reload(); }, [user?.id]);
-
-  // Keep the withdraw card in sync with the admin's switch.
   useEffect(() => {
     if (!user) return;
-    const t = setInterval(reload, 5000);
-    return () => clearInterval(t);
-  }, [user?.id]);
+    void reload();
+    const channel = supabase
+      .channel(`user-rewards-${user.id}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'event_configs' }, () => { void reload(); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'event_assignments', filter: `user_id=eq.${user.id}` }, () => { void reload(); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'event_claims', filter: `user_id=eq.${user.id}` }, () => { void reload(); })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [reload, user]);
 
   const savePayout = (p: { label: string; amount: number; before: number; tax: number | null; assignmentId: string }) => {
     setPayout(p);

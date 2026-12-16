@@ -91,7 +91,10 @@ export default function WalletPage() {
 
     if (!user) return;
     // Load admin-controlled deposit wallet addresses
-    fetchWalletAddressesFromCloud().then(setWalletAddrs);
+    fetchWalletAddressesFromCloud().then(setWalletAddrs).catch(error => {
+      console.error('Unable to load deposit wallet addresses:', error);
+      toast.error('Unable to load deposit wallet addresses');
+    });
     // Load user's saved wallets from cloud
     supabase.from('user_wallets').select(USER_WALLET_COLUMNS).eq('user_id', user.id).then(({ data }) => {
       if (data) setSavedWallets(data.map((w: any) => ({ id: w.id, label: w.label, crypto: w.crypto, address: w.address })));
@@ -100,8 +103,11 @@ export default function WalletPage() {
       .channel(`wallet-${user.id}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles', filter: `user_id=eq.${user.id}` }, () => loadData())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'transactions' }, () => loadData())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'platform_settings' }, () => {
-        fetchWalletAddressesFromCloud().then(setWalletAddrs);
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'platform_settings', filter: 'key=eq.wallet_addresses' }, () => {
+        fetchWalletAddressesFromCloud().then(setWalletAddrs).catch(error => {
+          console.error('Unable to refresh deposit wallet addresses:', error);
+          toast.error('Unable to refresh deposit wallet addresses');
+        });
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'user_wallets', filter: `user_id=eq.${user.id}` }, async () => {
         const { data } = await supabase.from('user_wallets').select(USER_WALLET_COLUMNS).eq('user_id', user.id);

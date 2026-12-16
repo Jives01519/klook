@@ -54,6 +54,7 @@ describe('landing contact form', () => {
       });
     });
     expect(chatStore.sendMessage.mock.calls[0][0].text).toContain('Improve online sales');
+    expect(chatStore.sendMessage.mock.calls[0][0].text).toContain('Source:');
     expect(screen.getByRole('status')).toHaveTextContent('Your message has been sent to our team');
     expect(screen.getAllByRole('link', { name: 'support@bluetuskr-work.com' }).length).toBeGreaterThan(0);
     expect(screen.queryByText(/info@/)).not.toBeInTheDocument();

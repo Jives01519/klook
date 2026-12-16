@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Bell, Megaphone, Star, RefreshCw, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/context/AuthContext';
+import { supabase } from '@/integrations/supabase/client';
 
 interface ContentItem {
   id: string;
@@ -16,16 +17,7 @@ interface ContentItem {
   expiresAt?: string;
 }
 
-const STORAGE_KEY = 'dm_admin_content';
 const DELETED_KEY = 'dm_deleted_notifications';
-
-const defaultAnnouncements: ContentItem[] = [
-  { id: 'dash-1', type: 'announcement', title: 'Priority Review', message: '🎉 New feature: Diamond members now get priority review!', date: '2026-03-27', active: true },
-  { id: 'dash-2', type: 'announcement', title: 'Maintenance', message: '📢 System maintenance scheduled for April 2nd, 2026.', date: '2026-03-27', active: true },
-  { id: 'dash-3', type: 'announcement', title: 'Fast Approvals', message: '🚀 Submit your products early to get faster approvals!', date: '2026-03-27', active: true },
-  { id: 'dash-4', type: 'announcement', title: 'Platinum Upgrade', message: '💎 Upgrade to Platinum for 50 product submissions per cycle.', date: '2026-03-26', active: true },
-  { id: 'dash-5', type: 'announcement', title: 'Leaderboard', message: '🔔 Weekly leaderboard results are now live — check Records!', date: '2026-03-26', active: true },
-];
 
 const typeIcons: Record<string, typeof Megaphone> = {
   announcement: Megaphone,
@@ -52,29 +44,55 @@ export default function Notifications() {
   });
 
   useEffect(() => {
-    // Merge admin content + default announcements
-    let adminItems: ContentItem[] = [];
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) adminItems = JSON.parse(raw).filter((i: ContentItem) => i.active);
-    } catch {}
+    let active = true;
+    const loadItems = async () => {
+      const { data, error } = await supabase
+        .from('content_items')
+        .select('id,type,title,message,created_at,active,expires_at')
+        .eq('active', true)
+        .order('created_at', { ascending: false });
+      if (error) {
+        console.error('Unable to load notifications:', error);
+        toast.error('Unable to load announcements. Please try again later.');
+        return;
+      }
 
-    // Per-user notifications (e.g., admin-added funds)
-    let userItems: ContentItem[] = [];
-    if (user?.id) {
-      try {
-        const raw = localStorage.getItem(`dm_user_notifications_${user.id}`);
-        if (raw) userItems = JSON.parse(raw).filter((i: ContentItem) => i.active);
-      } catch {}
-    }
+      const announcements = (data || []).map(item => ({
+        id: item.id,
+        type: item.type as ContentItem['type'],
+        title: item.title,
+        message: item.message,
+        date: item.created_at.split('T')[0],
+        active: item.active,
+        expiresAt: item.expires_at || undefined,
+      }));
 
-    // Combine, deduplicate by id
-    const allMap = new Map<string, ContentItem>();
-    defaultAnnouncements.forEach(i => allMap.set(i.id, i));
-    adminItems.forEach(i => allMap.set(i.id, i));
-    userItems.forEach(i => allMap.set(i.id, i));
+      let userItems: ContentItem[] = [];
+      if (user?.id) {
+        try {
+          const raw = localStorage.getItem(`dm_user_notifications_${user.id}`);
+          if (raw) userItems = JSON.parse(raw).filter((item: ContentItem) => item.active);
+        } catch (error) {
+          console.error('Unable to load local user notifications:', error);
+        }
+      }
+      const allItems = new Map<string, ContentItem>();
+      announcements.forEach(item => allItems.set(item.id, item));
+      userItems.forEach(item => allItems.set(item.id, item));
+      if (active) setItems(Array.from(allItems.values()));
+    };
 
-    setItems(Array.from(allMap.values()));
+    void loadItems();
+    const channel = supabase
+      .channel(`user-notifications-${user?.id || 'guest'}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'content_items' }, () => {
+        void loadItems();
+      })
+      .subscribe();
+    return () => {
+      active = false;
+      supabase.removeChannel(channel);
+    };
   }, [user?.id]);
 
   useEffect(() => {

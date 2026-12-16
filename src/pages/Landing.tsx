@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, Check, Menu, X } from 'lucide-react';
 import FloatingSupport from '@/components/FloatingSupport';
 import { getOrCreateGuestChatId, sendMessage } from '@/lib/chatStore';
+import { supabase } from '@/integrations/supabase/client';
+import { fetchPlatformSetting, subscribePlatformSetting } from '@/lib/platformStateStore';
 import logo from '@/assets/logo-dark.png';
 import './Landing.css';
 
@@ -194,8 +196,42 @@ export default function Landing() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [contactStatus, setContactStatus] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const [heroVideoUrl, setHeroVideoUrl] = useState('');
 
   const closeMenu = () => setMobileOpen(false);
+
+  useEffect(() => {
+    let active = true;
+    const loadVideo = async () => {
+      try {
+        const setting = await fetchPlatformSetting<{ url?: string }>('hero_video', {});
+        if (setting.url) {
+          if (active) setHeroVideoUrl(setting.url);
+          return;
+        }
+      } catch (error) {
+        console.error('Unable to load hero video setting:', error);
+      }
+
+      const { data, error } = await supabase.storage.from('hero-videos').list('', {
+        sortBy: { column: 'created_at', order: 'desc' },
+        limit: 1,
+      });
+      if (error) {
+        console.error('Unable to load hero video from storage:', error);
+        return;
+      }
+      const file = (data || []).find(item => !item.name.startsWith('.'));
+      if (active) {
+        setHeroVideoUrl(file ? supabase.storage.from('hero-videos').getPublicUrl(file.name).data.publicUrl : '');
+      }
+    };
+    void loadVideo();
+    const unsubscribe = subscribePlatformSetting<{ url?: string }>('hero_video', value => {
+      if (active) setHeroVideoUrl(value?.url || '');
+    });
+    return () => { active = false; unsubscribe(); };
+  }, []);
 
   const submitContact = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -210,6 +246,7 @@ export default function Landing() {
       `Email: ${email}`,
       `Phone: ${form.get('phone') || 'Not provided'}`,
       `Website: ${form.get('website') || 'Not provided'}`,
+      `Source: ${window.location.origin}`,
       '',
       `Message: ${form.get('message')}`,
     ].join('\n');
@@ -244,7 +281,7 @@ export default function Landing() {
     <main className="bt-home">
       <div className="bt-topbar">
         <div className="bt-wrap bt-topbar-inner">
-          <a href={site}>BlueTuskr</a>
+          <a href="/">BlueTuskr</a>
           <SiteLink href="/marketplaces">BlueTuskr Marketplaces</SiteLink>
           <span><strong>4.9</strong> on Google and Clutch · 500+ brands served</span>
         </div>
@@ -252,7 +289,7 @@ export default function Landing() {
 
       <header className="bt-header">
         <div className="bt-wrap bt-header-inner">
-          <a className="bt-brand" href={site} aria-label="BlueTuskr home">
+          <a className="bt-brand" href="/" aria-label="BlueTuskr home">
             <img src={logo} alt="BlueTuskr" />
           </a>
           <nav className="bt-nav" aria-label="Main navigation">
@@ -292,6 +329,7 @@ export default function Landing() {
       </header>
 
       <section className="bt-hero">
+        {heroVideoUrl && <video className="bt-hero-video" src={heroVideoUrl} autoPlay loop muted playsInline aria-hidden="true" />}
         <div className="bt-wrap bt-hero-inner">
           <div className="bt-hero-copy">
             <span className="bt-chip"><i />For businesses that sell online</span>
@@ -572,7 +610,7 @@ export default function Landing() {
         <div className="bt-wrap">
           <div className="bt-footer-main">
             <div className="bt-footer-brand">
-              <a href={site} aria-label="BlueTuskr home"><img src={logo} alt="BlueTuskr" /></a>
+              <a href="/" aria-label="BlueTuskr home"><img src={logo} alt="BlueTuskr" /></a>
               <p>Growth marketing for e-commerce brands.</p>
               <a href="mailto:support@bluetuskr-work.com">support@bluetuskr-work.com</a>
               <a href="tel:+16107535722">610-753-5722</a>

@@ -51,7 +51,7 @@ export default function Announcements() {
       .from('content_items')
       .select(CONTENT_ITEM_COLUMNS)
       .order('created_at', { ascending: false });
-    if (error) { toast.error('Failed to load content'); return; }
+    if (error) { toast.error('Failed to load content'); setLoading(false); return; }
     setItems((data || []).map(d => ({
       id: d.id,
       type: d.type as ContentType,
@@ -64,7 +64,16 @@ export default function Announcements() {
     setLoading(false);
   };
 
-  useEffect(() => { fetchItems(); }, []);
+  useEffect(() => {
+    void fetchItems();
+    const channel = supabase
+      .channel('admin-content-items')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'content_items' }, () => {
+        void fetchItems();
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, []);
 
   const filtered = items.filter(i => i.type === activeTab);
 
@@ -117,6 +126,7 @@ export default function Announcements() {
     setItems(prev => prev.map(i => i.id === id ? { ...i, active: !i.active } : i));
     const { error } = await supabase.from('content_items').update({ active: !item.active }).eq('id', id);
     if (error) { toast.error('Failed to update'); fetchItems(); }
+    else toast.success(item.active ? 'Item deactivated' : 'Item activated');
   };
 
   return (

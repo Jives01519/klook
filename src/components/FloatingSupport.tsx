@@ -1,21 +1,28 @@
 import { useState } from 'react';
-import { Headset } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { Headset, MessageSquare } from 'lucide-react';
 import SupportModal from './SupportModal';
 
-export default function FloatingSupport() {
+export default function FloatingSupport({ bottomNavVisible = false }: { bottomNavVisible?: boolean }) {
   const [open, setOpen] = useState(false);
+  if (typeof document === 'undefined') return null;
 
-  return (
+  return createPortal(
     <>
       <button
         onClick={() => setOpen(true)}
-        className="fixed bottom-24 md:bottom-6 right-6 z-50 flex items-center justify-center h-14 w-14 rounded-full bg-primary text-primary-foreground shadow-lg hover:scale-110 transition-transform cursor-pointer"
-        style={{ boxShadow: '0 4px 20px hsl(var(--primary) / 0.4)' }}
+        className={`group fixed right-5 z-[99] flex h-[68px] w-[68px] items-center justify-center rounded-full bg-[#100b78] text-white shadow-lg transition-transform hover:scale-105 ${
+          bottomNavVisible ? 'bottom-[calc(6rem+env(safe-area-inset-bottom))] md:bottom-6' : 'bottom-6'
+        }`}
+        style={{ boxShadow: '0 4px 20px rgba(16, 11, 120, 0.4)' }}
         aria-label="Customer Support"
+        aria-expanded={open}
       >
-        <Headset className="h-6 w-6" />
+        <MessageSquare className="h-6 w-6 group-hover:hidden" />
+        <Headset className="hidden h-6 w-6 group-hover:block" />
       </button>
-      <SupportModal open={open} onOpenChange={setOpen} />
-    </>
+      <SupportModal open={open} onOpenChange={setOpen} bottomNavVisible={bottomNavVisible} />
+    </>,
+    document.body,
   );
 }

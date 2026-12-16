@@ -6,7 +6,7 @@ import { Textarea } from '@/components/ui/textarea';
 import ChatImage from '@/components/ChatImage';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
-import { isSuperAdminEmail } from '@/lib/userStore';
+import { hasSuperAdminAccess } from '@/lib/userStore';
 import {
   getConversationList,
   getConversationMessages,
@@ -21,6 +21,7 @@ import {
 } from '@/lib/chatStore';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
 
 export default function LiveChat() {
   const navigate = useNavigate();
@@ -35,7 +36,7 @@ export default function LiveChat() {
   const bottomRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const reloadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const isSuper = isSuperAdminEmail(user?.email);
+  const isSuper = hasSuperAdminAccess(user?.email, user?.role);
 
   // Clear conv param after consuming it
   useEffect(() => {
@@ -93,7 +94,11 @@ export default function LiveChat() {
 
   useEffect(() => {
     if (activeConv) {
-      markMessagesAsRead(activeConv, 'admin').then(() => {
+      markMessagesAsRead(activeConv, 'admin').then(saved => {
+        if (!saved) {
+          toast.error('Chat read status could not be updated.');
+          return;
+        }
         setMessages(getConversationMessages(activeConv));
       });
     }
@@ -105,16 +110,21 @@ export default function LiveChat() {
 
   const handleSend = async () => {
     if (!text.trim() || !activeConv) return;
-    await sendMessage({
+    const sent = await sendMessage({
       conversationId: activeConv,
       senderId: 'admin',
       senderName: user?.name || 'Admin',
       text: text.trim(),
     });
+    if (!sent) {
+      toast.error('Message could not be sent.');
+      return;
+    }
     setText('');
     await loadChatMessages(activeConv);
     setMessages(getConversationMessages(activeConv));
     setConversations(await loadChatConversationSummaries());
+    toast.success('Message sent.');
   };
 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -124,7 +134,7 @@ export default function LiveChat() {
     const isPdf = file.type === 'application/pdf';
     if (!isImage && !isPdf) return;
     const base64 = await fileToBase64(file);
-    await sendMessage({
+    const sent = await sendMessage({
       conversationId: activeConv,
       senderId: 'admin',
       senderName: user?.name || 'Admin',
@@ -133,27 +143,40 @@ export default function LiveChat() {
       fileName: file.name,
       fileType: isImage ? 'image' : 'pdf',
     });
+    if (!sent) {
+      toast.error('Attachment could not be sent.');
+      return;
+    }
     await loadChatMessages(activeConv);
     setMessages(getConversationMessages(activeConv));
     setConversations(await loadChatConversationSummaries());
     e.target.value = '';
+    toast.success('Attachment sent.');
   };
 
   const handleDeleteMsg = async () => {
     if (deleteTarget) {
-      await deleteMessageForAll(deleteTarget);
+      if (!await deleteMessageForAll(deleteTarget)) {
+        toast.error('Message could not be deleted.');
+        return;
+      }
       setDeleteTarget(null);
       if (activeConv) setMessages(getConversationMessages(activeConv));
       setConversations(await loadChatConversationSummaries());
+      toast.success('Message deleted.');
     }
   };
 
   const handleDeleteConv = async () => {
     if (deleteConvTarget) {
-      await deleteConversation(deleteConvTarget);
+      if (!await deleteConversation(deleteConvTarget)) {
+        toast.error('Conversation could not be deleted.');
+        return;
+      }
       setDeleteConvTarget(null);
       setActiveConv(null);
       setConversations(await loadChatConversationSummaries());
+      toast.success('Conversation deleted.');
     }
   };
 

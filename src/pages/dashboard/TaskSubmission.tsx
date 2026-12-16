@@ -14,7 +14,7 @@ import { getUpgradeTarget } from '@/lib/upgradeStore';
 import { fetchProfile, holdFundsForTask, releaseOnHoldFundsToBalance, creditReferrerCloud, type ProfileData } from '@/lib/profileStore';
 import { supabase } from '@/integrations/supabase/client';
 import { fetchUserTaskAssignment, upsertTaskAssignment, type TaskAssignmentRecord } from '@/lib/taskAssignmentStore';
-import { generateWarehouseForLevelWithEdits } from '@/pages/admin/ProductWarehouse';
+import { generateWarehouseForLevelWithEdits, invalidateWarehouseEditsCache } from '@/pages/admin/ProductWarehouse';
 import { deleteUserSubmissions } from '@/lib/submissionStore';
 import { fetchPlatformClosed, subscribePlatformClosed } from '@/lib/platformStateStore';
 import { fetchUserAssignments, fetchEventConfigs, isAssignmentPlayed, type EventAssignment, type EventConfig } from '@/lib/rewardsStore';
@@ -111,15 +111,32 @@ export default function TaskSubmission() {
   useEffect(() => {
     if (!user) return;
     let cancelled = false;
-    (async () => {
+    const loadEvents = async () => {
       const [a, c] = await Promise.all([fetchUserAssignments(user.id), fetchEventConfigs()]);
       if (!cancelled) { setEventAssignments(a); setEventConfigs(c); }
-    })();
-    return () => { cancelled = true; };
+    };
+    void loadEvents();
+    const channel = supabase
+      .channel(`user-events-${user.id}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'event_assignments', filter: `user_id=eq.${user.id}` }, () => {
+        void loadEvents();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'event_configs' }, () => {
+        void loadEvents();
+      })
+      .subscribe();
+    return () => {
+      cancelled = true;
+      supabase.removeChannel(channel);
+    };
   }, [user?.id, storageVersion]);
 
   useEffect(() => {
-    fetchPlatformClosed().then(setPlatformClosed);
+    fetchPlatformClosed().then(setPlatformClosed).catch(error => {
+      console.error('Unable to load task availability setting:', error);
+      setPlatformClosed(true);
+      toast.error('Unable to verify task availability');
+    });
     const unsub = subscribePlatformClosed(setPlatformClosed);
     return unsub;
   }, []);
@@ -192,9 +209,18 @@ export default function TaskSubmission() {
         await loadSubmissions(user.id);
         setStorageVersion(v => v + 1);
       })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'warehouse_edits' }, async () => {
+        invalidateWarehouseEditsCache();
+        try {
+          await generateWarehouseForLevelWithEdits(currentMembership);
+          setStorageVersion(v => v + 1);
+        } catch (error) {
+          console.error('Unable to refresh warehouse products:', error);
+        }
+      })
       .subscribe();
     return () => { supabase.removeChannel(channel); };
-  }, [user?.id, loadCloudProfile, loadAssignment]);
+  }, [user?.id, loadCloudProfile, loadAssignment, currentMembership]);
 
   // Auto-assign: ONLY when admin has deleted the assignment (no assignment exists) and balance meets threshold.
   // When tasks reach the limit (e.g. 30/30), do NOT auto-reset — admin must clear records first.
@@ -293,7 +319,7 @@ export default function TaskSubmission() {
       setPremiumProduct(pp);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id, currentMembership, assignmentGroup, premiumProductKey]);
+  }, [user?.id, currentMembership, assignmentGroup, premiumProductKey, storageVersion]);
 
   const [carouselProducts, setCarouselProducts] = useState<CarouselProduct[]>(() => user ? getCarouselProducts(currentMembership) : []);
 

@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { getSubmissions, loadSubmissions, loadSubmissionsForUsers, deleteUserSubmissions, clearPendingProduct, clearHoldAmount, clearNegativeFlag } from '@/lib/submissionStore';
 import { MEMBERSHIP_LABELS, MEMBERSHIP_LIMITS, type MembershipLevel } from '@/types/membership';
-import { getPremiumProductsForLevel } from './ProductWarehouse';
+import { fetchPremiumWarehouseFromCloud, getPremiumProductsForLevel, subscribePremiumWarehouse } from './ProductWarehouse';
 import { setUpgradeTarget, getUpgradeTarget, clearUpgradeTarget, getNextLevels } from '@/lib/upgradeStore';
 import { toast } from 'sonner';
 import { ArrowLeft, Plus, Trash2, XCircle, FileX, User, ArrowUpCircle, Search, Sparkles } from 'lucide-react';
@@ -58,6 +58,7 @@ export default function TaskAssignment() {
   const [allUsers, setAllUsers] = useState<any[]>([]);
   const [assignedUsers, setAssignedUsers] = useState<AssignedUser[]>([]);
   const [storageVersion, setStorageVersion] = useState(0);
+  const [, setPremiumWarehouseVersion] = useState(0);
   const [wizardOpen, setWizardOpen] = useState(false);
   const [step, setStep] = useState(1);
   const [selectedTaskUser, setSelectedTaskUser] = useState<AssignedUser | null>(null);
@@ -114,6 +115,20 @@ export default function TaskAssignment() {
   const realtimeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isLoadingRef = useRef(false);
   const assignedUserIdsRef = useRef<string[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    fetchPremiumWarehouseFromCloud()
+      .then(() => { if (active) setPremiumWarehouseVersion(version => version + 1); })
+      .catch(error => {
+        console.error('Unable to load premium task products:', error);
+        toast.error('Failed to load premium task products');
+      });
+    const unsubscribe = subscribePremiumWarehouse(() => {
+      if (active) setPremiumWarehouseVersion(version => version + 1);
+    });
+    return () => { active = false; unsubscribe(); };
+  }, []);
 
   // Separate loaders so one doesn't block the other
   const loadProfiles = useCallback(async () => {
@@ -245,7 +260,7 @@ export default function TaskAssignment() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storageVersion, assignedUsers]);
 
-  const saveAssignmentsToDb = async (users: AssignedUser[]) => {
+  const saveAssignmentsToDb = async (users: AssignedUser[]): Promise<boolean> => {
     setAssignedUsers(users);
     const records = users.map(u => ({
       userId: u.userId,
@@ -262,7 +277,9 @@ export default function TaskAssignment() {
       toast.error('Failed to save task assignment. Please try again.');
       // Reload from DB to get correct state
       loadCloudData();
+      return false;
     }
+    return true;
   };
 
   const openWizard = () => {
@@ -333,20 +350,32 @@ export default function TaskAssignment() {
     }));
 
     const updated = [...assignedUsers.filter(a => !selectedUserIds.includes(a.userId)), ...newAssignments];
-    await saveAssignmentsToDb(updated);
+    if (!await saveAssignmentsToDb(updated)) return;
     setWizardOpen(false);
     toast.success(`Assigned ${selectedUserIds.length} user(s) to ${selectedGroup}`);
   };
 
   const handleDelete = async (userId: string) => {
     if (!confirm('⚠️ DELETE USER ACTIVITY: This will permanently remove the task assignment, all submission records, combo/premium assignment, pending products, and reset the user balance and earnings to $0. This action is IRREVERSIBLE. Continue?')) return;
+    if (!await deleteTaskAssignment(userId)) {
+      toast.error('Failed to delete the task assignment.');
+      await loadCloudData();
+      return;
+    }
+    if (!await deleteUserSubmissions(userId)) {
+      toast.error('The task assignment was deleted, but submission records could not be cleared.');
+      await loadCloudData();
+      return;
+    }
+    if (!await adminUpdateProfile(userId, { balance: 0, on_hold_balance: 0, negative_cleared: false })) {
+      toast.error('Activity was deleted, but the user balance could not be reset.');
+      await loadCloudData();
+      return;
+    }
     setAssignedUsers(prev => prev.filter(a => a.userId !== userId));
-    await deleteTaskAssignment(userId);
-    await deleteUserSubmissions(userId);
     clearPendingProduct(userId);
     clearHoldAmount(userId);
     clearNegativeFlag(userId);
-    await adminUpdateProfile(userId, { balance: 0, on_hold_balance: 0, negative_cleared: false });
     setCloudFunds(prev => ({ ...prev, [userId]: { balance: 0, onHold: 0 } }));
     toast.success('User activity wiped. Balance, earnings, records and combo all reset.');
   };
@@ -377,13 +406,23 @@ export default function TaskAssignment() {
 
   const handleClearRecord = async (userId: string) => {
     if (!confirm('⚠️ CLEAR RECORD: This will reset the submission counter to 0/limit, delete ALL submission records (admin + user views), and remove any assigned combo/premium task. The task assignment group remains. Continue?')) return;
-    await deleteUserSubmissions(userId);
+    if (!await deleteUserSubmissions(userId)) {
+      toast.error('Failed to clear submission records.');
+      return;
+    }
+    if (!await adminUpdateProfile(userId, { on_hold_balance: 0 })) {
+      toast.error('Records were deleted, but the user balance could not be updated.');
+      return;
+    }
+    if (!await updateTaskAssignment(userId, { premiumTasks: 0, premiumProduct: null })) {
+      toast.error('Records were cleared, but the premium task could not be removed.');
+      await loadCloudData();
+      return;
+    }
     clearPendingProduct(userId);
     clearHoldAmount(userId);
     clearNegativeFlag(userId);
-    await adminUpdateProfile(userId, { on_hold_balance: 0 });
     // Reset combo/premium counting in task assignment
-    await updateTaskAssignment(userId, { premiumTasks: 0, premiumProduct: null });
     setAssignedUsers(prev => prev.map(a => a.userId === userId ? { ...a, totalSubmitted: 0, premiumTasks: 0, premiumProduct: null } : a));
     setCloudFunds(prev => ({ ...prev, [userId]: { balance: prev[userId]?.balance ?? 0, onHold: 0 } }));
     setStorageVersion(v => v + 1);

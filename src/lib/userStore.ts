@@ -1,5 +1,6 @@
 import type { User, MembershipLevel } from '@/types/membership';
 import { supabase } from '@/integrations/supabase/client';
+import { fetchPlatformSetting, savePlatformSetting, subscribePlatformSetting } from '@/lib/platformStateStore';
 
 export const SUPER_ADMIN_EMAIL = 'admin@bluetuskr.com';
 
@@ -114,6 +115,25 @@ export function getRegistrationBonus(): RegistrationBonusSettings {
 
 export function saveRegistrationBonus(settings: RegistrationBonusSettings): void {
   localStorage.setItem(BONUS_SETTINGS_KEY, JSON.stringify(settings));
+}
+
+export async function fetchRegistrationBonusFromCloud(): Promise<RegistrationBonusSettings> {
+  const settings = await fetchPlatformSetting<RegistrationBonusSettings>('registration_bonus', getRegistrationBonus());
+  saveRegistrationBonus(settings);
+  return settings;
+}
+
+export async function saveRegistrationBonusToCloud(settings: RegistrationBonusSettings): Promise<void> {
+  await savePlatformSetting('registration_bonus', settings);
+  saveRegistrationBonus(settings);
+}
+
+export function subscribeRegistrationBonus(cb: (settings: RegistrationBonusSettings) => void): () => void {
+  return subscribePlatformSetting<RegistrationBonusSettings>('registration_bonus', value => {
+    if (!value) return;
+    saveRegistrationBonus(value);
+    cb(value);
+  });
 }
 
 export interface RegisteredUser extends User {
@@ -273,27 +293,19 @@ export function saveWalletAddresses(addresses: DepositWalletAddresses) {
 
 // ─── Cloud-synced wallet addresses (admin-controlled, visible to all users) ───
 export async function fetchWalletAddressesFromCloud(): Promise<DepositWalletAddresses> {
-  try {
-    const { data, error } = await supabase
-      .from('platform_settings')
-      .select('value')
-      .eq('key', 'wallet_addresses')
-      .maybeSingle();
-    if (error) throw error;
-    if (data?.value) {
-      const merged = { ...defaultWalletAddresses, ...(data.value as Partial<DepositWalletAddresses>) };
-      // Cache locally as fallback
-      saveWalletAddresses(merged);
-      return merged;
-    }
-  } catch (e) {
-    console.error('fetchWalletAddressesFromCloud error', e);
-  }
-  return getWalletAddresses();
+  const { data, error } = await supabase
+    .from('platform_settings')
+    .select('value')
+    .eq('key', 'wallet_addresses')
+    .maybeSingle();
+  if (error) throw error;
+  if (!data?.value) return getWalletAddresses();
+  const merged = { ...defaultWalletAddresses, ...(data.value as Partial<DepositWalletAddresses>) };
+  saveWalletAddresses(merged);
+  return merged;
 }
 
 export async function saveWalletAddressesToCloud(addresses: DepositWalletAddresses): Promise<boolean> {
-  saveWalletAddresses(addresses);
   const { error } = await supabase
     .from('platform_settings')
     .upsert({ key: 'wallet_addresses', value: addresses as any, updated_at: new Date().toISOString() }, { onConflict: 'key' });
@@ -301,6 +313,7 @@ export async function saveWalletAddressesToCloud(addresses: DepositWalletAddress
     console.error('saveWalletAddressesToCloud error', error);
     return false;
   }
+  saveWalletAddresses(addresses);
   return true;
 }
 
@@ -313,6 +326,25 @@ export function getWhatsAppNumber(): string {
 
 export function saveWhatsAppNumber(number: string) {
   localStorage.setItem(WHATSAPP_KEY, number);
+}
+
+export async function fetchWhatsAppNumberFromCloud(): Promise<string> {
+  const value = await fetchPlatformSetting<{ number: string }>('whatsapp_number', { number: getWhatsAppNumber() });
+  saveWhatsAppNumber(value.number || '');
+  return value.number || '';
+}
+
+export async function saveWhatsAppNumberToCloud(number: string): Promise<void> {
+  await savePlatformSetting('whatsapp_number', { number });
+  saveWhatsAppNumber(number);
+}
+
+export function subscribeWhatsAppNumber(cb: (number: string) => void): () => void {
+  return subscribePlatformSetting<{ number: string }>('whatsapp_number', value => {
+    const number = value?.number || '';
+    saveWhatsAppNumber(number);
+    cb(number);
+  });
 }
 
 // ─── Training Accounts ───

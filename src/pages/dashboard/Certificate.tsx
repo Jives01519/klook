@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { subscribePlatformSetting } from '@/lib/platformStateStore';
 import { ShieldCheck, Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
 
 interface License {
   name: string;
@@ -12,20 +14,31 @@ export default function Certificate() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let active = true;
     const fetchLicenses = async () => {
-      const { data } = await supabase.storage.from('certificates').list('licenses', {
+      const { data, error } = await supabase.storage.from('certificates').list('licenses', {
         sortBy: { column: 'created_at', order: 'desc' },
       });
+      if (error) {
+        console.error('Unable to load business licenses:', error);
+        toast.error('Unable to load business licenses');
+        if (active) setLoading(false);
+        return;
+      }
       const items = (data || [])
         .filter(f => !f.name.startsWith('.'))
         .map(f => ({
           name: f.name,
           url: supabase.storage.from('certificates').getPublicUrl(`licenses/${f.name}`).data.publicUrl,
         }));
-      setLicenses(items);
-      setLoading(false);
+      if (active) {
+        setLicenses(items);
+        setLoading(false);
+      }
     };
-    fetchLicenses();
+    void fetchLicenses();
+    const unsubscribe = subscribePlatformSetting('business_licenses_updated', () => { void fetchLicenses(); });
+    return () => { active = false; unsubscribe(); };
   }, []);
 
   return (

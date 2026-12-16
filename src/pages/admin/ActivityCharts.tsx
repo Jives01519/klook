@@ -40,10 +40,16 @@ export default function ActivityCharts() {
 
   const cancelEdit = () => setEditSection(null);
 
-  const saveEdit = (section: string) => {
-    if (section === 'checkin') updateData({ ...data, checkInProgram: checkInDraft, checkInTerms: checkInTermsDraft });
-    if (section === 'membership') updateData({ ...data, membershipData: membershipDraft });
-    if (section === 'employee') updateData({ ...data, employeeLevels: employeeDraft });
+  const saveEdit = async (section: string) => {
+    let updated = data;
+    if (section === 'checkin') updated = { ...data, checkInProgram: checkInDraft, checkInTerms: checkInTermsDraft };
+    if (section === 'membership') updated = { ...data, membershipData: membershipDraft };
+    if (section === 'employee') updated = { ...data, employeeLevels: employeeDraft };
+    const saved = await updateData(updated);
+    if (!saved) {
+      toast.error('Activity settings could not be saved to the server.');
+      return;
+    }
     setEditSection(null);
     toast.success('Activity data updated successfully! Changes are live for all users.');
   };

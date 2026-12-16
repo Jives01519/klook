@@ -68,10 +68,15 @@ export default function Profile() {
       return;
     }
     const reader = new FileReader();
-    reader.onloadend = () => {
+    reader.onloadend = async () => {
       const dataUrl = reader.result as string;
+      const saved = await updateProfile(user?.id || '', { avatar_url: dataUrl });
+      if (!saved) {
+        toast.error('Profile photo could not be saved to the server.');
+        return;
+      }
       updateUser({ avatar: dataUrl });
-      toast.success('Profile photo updated!');
+      toast.success('Profile photo updated and synced.');
     };
     reader.readAsDataURL(file);
   };
@@ -85,9 +90,18 @@ export default function Profile() {
     if (!editField || !editValue.trim()) return;
 
     if (isSuperAdminUser) {
-      if (editField === 'name') { updateUser({ name: editValue }); updateSuperAdmin({ name: editValue }); }
-      else if (editField === 'username') { updateUser({ username: editValue }); updateSuperAdmin({ username: editValue }); }
-      else if (editField === 'password') {
+      if (editField === 'name' || editField === 'username') {
+        const updates = editField === 'name' ? { name: editValue } : { username: editValue };
+        const { error, data } = await supabase.functions.invoke('admin-update-password', {
+          body: { userId: user.id, ...updates },
+        });
+        if (error || data?.error) {
+          toast.error(`Profile update failed: ${error?.message || data?.error}`);
+          return;
+        }
+        updateUser(updates);
+        updateSuperAdmin(updates);
+      } else if (editField === 'password') {
         const currentPassword = getSuperAdminPassword();
         const { data, error } = await supabase.functions.invoke('superadmin-sync-password', {
           body: { mode: 'change', email: getSuperAdmin().email, currentPassword, newPassword: editValue },
@@ -109,8 +123,12 @@ export default function Profile() {
       };
       const cloudUpdate = profileMap[editField];
       if (cloudUpdate) {
-        await updateProfile(user.id, cloudUpdate as any);
-        fetchProfile(user.id).then(p => setCloudProfile(p));
+        if (!await updateProfile(user.id, cloudUpdate as any)) {
+          toast.error('Profile update could not be saved to the server.');
+          return;
+        }
+        const updatedProfile = await fetchProfile(user.id);
+        if (updatedProfile) setCloudProfile(updatedProfile);
       }
       if (editField === 'name') updateUser({ name: editValue });
       else if (editField === 'email') updateUser({ email: editValue });

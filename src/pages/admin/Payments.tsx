@@ -66,15 +66,21 @@ export default function Payments() {
   useEffect(() => {
     loadTransactions().then(setTransactions);
     fetchAllProfiles().then(setAllProfiles);
-    fetchWalletAddressesFromCloud().then(setDepositAddrs);
+    fetchWalletAddressesFromCloud().then(setDepositAddrs).catch(error => {
+      console.error('Unable to load deposit wallet addresses:', error);
+      toast.error('Unable to load deposit wallet addresses');
+    });
 
     const channel = supabase
       .channel('admin-payments')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'transactions' }, () => {
         loadTransactions().then(setTransactions);
       })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'platform_settings' }, () => {
-        fetchWalletAddressesFromCloud().then(setDepositAddrs);
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'platform_settings', filter: 'key=eq.wallet_addresses' }, () => {
+        fetchWalletAddressesFromCloud().then(setDepositAddrs).catch(error => {
+          console.error('Unable to refresh deposit wallet addresses:', error);
+          toast.error('Unable to refresh deposit wallet addresses');
+        });
       })
       .subscribe();
 
@@ -178,12 +184,25 @@ export default function Payments() {
   );
 
   const handleApprove = async (tx: Transaction) => {
-    await updateTransaction(tx.id, { status: 'approved' });
+    if (!await updateTransaction(tx.id, { status: 'approved' })) {
+      toast.error('Transaction approval could not be saved.');
+      return;
+    }
     if (tx.type === 'upgrade' && tx.upgradeTo) {
       const targetLevel = tx.upgradeTo.toLowerCase() as MembershipLevel;
-      const { data: profile } = await supabase.from('profiles').select('user_id').eq('user_id', tx.userId).single();
-      if (profile) {
-        await supabase.from('profiles').update({ membership: targetLevel }).eq('user_id', tx.userId);
+      const { data: profile, error: profileError } = await supabase.from('profiles').select('user_id').eq('user_id', tx.userId).single();
+      if (profileError || !profile) {
+        await updateTransaction(tx.id, { status: 'pending' });
+        refresh();
+        toast.error(`Upgrade approval failed: ${profileError?.message || 'User profile not found'}`);
+        return;
+      }
+      const { error: updateError } = await supabase.from('profiles').update({ membership: targetLevel }).eq('user_id', tx.userId);
+      if (updateError) {
+        await updateTransaction(tx.id, { status: 'pending' });
+        refresh();
+        toast.error(`User membership could not be updated: ${updateError.message}`);
+        return;
       }
       const users = getRegisteredUsers();
       const uIdx = users.findIndex(u => u.id === tx.userId);
@@ -201,14 +220,26 @@ export default function Payments() {
     if (tx.type === 'deposit') {
       // Auto-credit deposit and clear any negative balance state
       const profile = await fetchProfile(tx.userId);
+      if (!profile) {
+        await updateTransaction(tx.id, { status: 'pending' });
+        refresh();
+        toast.error('Deposit approval failed: user profile could not be loaded.');
+        return;
+      }
       const currentBal = profile?.balance ?? 0;
       const onHold = profile?.on_hold_balance ?? 0;
       const newBal = currentBal + (tx.amount || 0) + onHold;
-      await adminUpdateProfile(tx.userId, {
+      const updated = await adminUpdateProfile(tx.userId, {
         balance: newBal,
         on_hold_balance: 0,
         negative_cleared: true,
       });
+      if (!updated) {
+        await updateTransaction(tx.id, { status: 'pending' });
+        refresh();
+        toast.error('Deposit was not credited because the balance update failed.');
+        return;
+      }
       clearPendingProduct(tx.userId);
       clearHoldAmount(tx.userId);
       clearNegativeFlag(tx.userId);
@@ -216,35 +247,49 @@ export default function Payments() {
     if (tx.type === 'withdraw') {
       // Deduct withdrawal amount from user's balance immediately on approval
       const profile = await fetchProfile(tx.userId);
+      if (!profile) {
+        await updateTransaction(tx.id, { status: 'pending' });
+        refresh();
+        toast.error('Withdrawal approval failed: user profile could not be loaded.');
+        return;
+      }
       const currentBal = profile?.balance ?? 0;
       const newBal = currentBal - (tx.amount || 0);
-      await adminUpdateProfile(tx.userId, { balance: newBal });
+      if (!await adminUpdateProfile(tx.userId, { balance: newBal })) {
+        await updateTransaction(tx.id, { status: 'pending' });
+        refresh();
+        toast.error('Withdrawal could not be applied to the user balance.');
+        return;
+      }
     }
     refresh();
     toast.success(`Transaction ${tx.id.slice(-6)} approved${tx.type === 'upgrade' ? ' — user upgraded!' : ''}`);
   };
 
   const handleReject = async (tx: Transaction) => {
-    await updateTransaction(tx.id, { status: 'rejected' });
+    if (!await updateTransaction(tx.id, { status: 'rejected' })) { toast.error('Transaction rejection could not be saved.'); return; }
     refresh();
     toast.success(`Transaction ${tx.id.slice(-6)} rejected`);
   };
 
   const handlePending = async (tx: Transaction) => {
-    await updateTransaction(tx.id, { status: 'pending' });
+    if (!await updateTransaction(tx.id, { status: 'pending' })) { toast.error('Transaction status could not be saved.'); return; }
     refresh();
     toast.success(`Transaction ${tx.id.slice(-6)} set to pending`);
   };
 
   const handleDelete = async (tx: Transaction) => {
-    await deleteTransaction(tx.id);
+    if (!await deleteTransaction(tx.id)) { toast.error('Transaction could not be deleted.'); return; }
     refresh();
     toast.success('Transaction deleted');
   };
 
   const handleTrackingSave = async () => {
     if (!trackingDialog) return;
-    await updateTransaction(trackingDialog.id, { status: trackingStatus, tracking: trackingNote || trackingDialog.tracking });
+    if (!await updateTransaction(trackingDialog.id, { status: trackingStatus, tracking: trackingNote || trackingDialog.tracking })) {
+      toast.error('Tracking could not be saved.');
+      return;
+    }
     refresh();
     toast.success('Tracking updated');
     setTrackingDialog(null);

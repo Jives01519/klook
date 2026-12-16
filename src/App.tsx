@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes, Navigate } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -38,13 +39,58 @@ import OAuthConsent from "./pages/OAuthConsent";
 import ImpersonationBanner from "./components/ImpersonationBanner";
 import DocumentTitle from "./components/DocumentTitle";
 import { hasAdminAccess, hasSuperAdminAccess } from "@/lib/userStore";
+import { fetchPlatformSetting, subscribePlatformSetting } from "@/lib/platformStateStore";
 
 const queryClient = new QueryClient();
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated, isAuthReady, isProfileLoading } = useAuth();
+  const { isAuthenticated, isAuthReady, isProfileLoading, user } = useAuth();
+  const [maintenance, setMaintenance] = useState(false);
+  const [maintenanceReady, setMaintenanceReady] = useState(false);
+  const [maintenanceError, setMaintenanceError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetchPlatformSetting('maintenance_mode', { enabled: false })
+      .then(value => {
+        if (!active) return;
+        setMaintenance(!!value.enabled);
+        setMaintenanceError(null);
+        setMaintenanceReady(true);
+      })
+      .catch(error => {
+        console.error('Unable to verify platform maintenance status:', error);
+        if (active) {
+          setMaintenanceError('Platform availability could not be verified. Please refresh shortly.');
+          setMaintenanceReady(true);
+        }
+      });
+    const unsubscribe = subscribePlatformSetting<{ enabled: boolean }>('maintenance_mode', value => {
+      if (!active) return;
+      setMaintenance(!!value?.enabled);
+      setMaintenanceError(null);
+      setMaintenanceReady(true);
+    });
+    return () => { active = false; unsubscribe(); };
+  }, []);
+
   if (!isAuthReady || isProfileLoading) return null;
   if (!isAuthenticated) return <Navigate to="/" replace />;
+  if (hasAdminAccess(user?.email, user?.role)) return <>{children}</>;
+  if (!maintenanceReady) return null;
+  if (maintenanceError) {
+    return <main className="flex min-h-screen items-center justify-center p-6 text-center text-sm text-muted-foreground" role="alert">{maintenanceError}</main>;
+  }
+  if (maintenance) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-background p-6 text-center text-foreground">
+        <div className="max-w-md space-y-3">
+          <h1 className="font-display text-2xl font-bold">We’ll be back soon</h1>
+          <p className="text-sm text-muted-foreground">BlueTuskr is temporarily unavailable while we perform maintenance. Please check back shortly.</p>
+        </div>
+      </main>
+    );
+  }
   return <>{children}</>;
 }
 

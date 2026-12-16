@@ -1,4 +1,4 @@
-import { Navigate, Outlet, useNavigate } from 'react-router-dom';
+import { Link, Navigate, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import {
   Sidebar,
@@ -56,10 +56,10 @@ function AdminSidebar() {
       <SidebarContent className="flex flex-col h-full">
         <div className="p-4">
           {!collapsed && (
-            <span className="font-display text-sm font-bold text-sidebar-foreground">
+            <Link to="/" aria-label="Return to BlueTuskr landing page" className="font-display text-sm font-bold text-sidebar-foreground">
               BlueTuskr
               <span className="text-[10px] ml-1 text-sidebar-foreground/50">Admin</span>
-            </span>
+            </Link>
           )}
         </div>
         <SidebarGroup>
@@ -103,7 +103,9 @@ export default function AdminLayout() {
         <div className="flex-1 flex flex-col">
           <header className="h-14 flex items-center border-b bg-card px-4">
             <SidebarTrigger className="mr-4" />
-            <img src={logoDark} alt="BlueTuskr" className="h-8 object-contain" />
+            <Link to="/" aria-label="Return to BlueTuskr landing page">
+              <img src={logoDark} alt="BlueTuskr" className="h-8 object-contain" />
+            </Link>
           </header>
           <main className="flex-1 p-6 overflow-auto">
             <Outlet />

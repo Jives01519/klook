@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { toast } from 'sonner';
-import { getCarouselProducts, saveCarouselProducts, fetchCarouselProductsFromCloud, saveCarouselProductsToCloud, MEMBERSHIP_LEVELS, type CarouselProduct, type ContentMembershipLevel } from '@/lib/contentStore';
+import { getCarouselProducts, fetchCarouselProductsFromCloud, saveCarouselProductsToCloud, subscribeCarouselProducts, MEMBERSHIP_LEVELS, type CarouselProduct, type ContentMembershipLevel } from '@/lib/contentStore';
 
 const brandColors: Record<string, string> = {
   SHEIN: '0 0% 10%', Amazon: '33 100% 50%', Walmart: '210 80% 45%',
@@ -65,7 +65,8 @@ export default function CarouselPosters() {
         const merged = extras.length ? [...base, ...extras] : base;
         updates[level] = merged;
         if (extras.length > 0) {
-          saveCarouselProductsToCloud(merged, level);
+          const saved = await saveCarouselProductsToCloud(merged, level);
+          if (!saved) toast.error(`Could not sync default ${levelLabels[level]} carousel products`);
         }
       }
       if (Object.keys(updates).length) {
@@ -74,10 +75,25 @@ export default function CarouselPosters() {
     })();
   }, []);
 
-  const persist = (items: CarouselProduct[]) => {
+  useEffect(() => {
+    const unsubscribers = MEMBERSHIP_LEVELS.map(level =>
+      subscribeCarouselProducts(level, items => {
+        setProductsByLevel(prev => ({ ...prev, [level]: items }));
+      })
+    );
+    return () => unsubscribers.forEach(unsubscribe => unsubscribe());
+  }, []);
+
+  const persist = async (items: CarouselProduct[]) => {
+    const previous = productsByLevel[activeLevel];
     const updated = { ...productsByLevel, [activeLevel]: items };
     setProductsByLevel(updated);
-    saveCarouselProductsToCloud(items, activeLevel);
+    const saved = await saveCarouselProductsToCloud(items, activeLevel);
+    if (!saved) {
+      setProductsByLevel(current => ({ ...current, [activeLevel]: previous }));
+      toast.error('Carousel changes could not be saved to the server.');
+    }
+    return saved;
   };
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>, target: 'add' | 'edit') => {
@@ -92,7 +108,7 @@ export default function CarouselPosters() {
     reader.readAsDataURL(file);
   };
 
-  const handleAdd = () => {
+  const handleAdd = async () => {
     if (!form.title.trim()) { toast.error('Title required'); return; }
     const product: CarouselProduct = {
       id: Date.now(), title: form.title.trim(), image: form.image,
@@ -100,20 +116,22 @@ export default function CarouselPosters() {
       tag: form.tag || 'NEW', rating: parseFloat(form.rating) || 4.5,
       reviews: parseInt(form.reviews) || 0, likes: parseInt(form.likes) || 0, sold: parseInt(form.sold) || 0,
     };
-    persist([...products, product]);
+    if (!(await persist([...products, product]))) return;
     toast.success(`Product added to ${levelLabels[activeLevel]} carousel`);
     setForm({ title: '', image: '', price: '', brand: '', tag: '', rating: '', reviews: '', likes: '', sold: '' });
     setAddOpen(false);
   };
 
-  const handleEditSave = () => {
+  const handleEditSave = async () => {
     if (!editProduct) return;
-    persist(products.map(p => p.id === editProduct.id ? editProduct : p));
+    if (!(await persist(products.map(p => p.id === editProduct.id ? editProduct : p)))) return;
     toast.success('Product updated');
     setEditProduct(null);
   };
 
-  const handleDelete = (id: number) => { persist(products.filter(p => p.id !== id)); toast.success('Product removed'); };
+  const handleDelete = async (id: number) => {
+    if (await persist(products.filter(p => p.id !== id))) toast.success('Product removed');
+  };
 
   const toggleBulk = (level: ContentMembershipLevel) => {
     if (bulkLevel === level) { setBulkLevel(null); setBulkSelection([]); }
@@ -137,9 +155,12 @@ export default function CarouselPosters() {
       if (idx === -1 || idx >= reads.length) return p;
       return { ...p, image: reads[idx] };
     });
-    const next = { ...productsByLevel, [bulkLevel]: updated };
-    setProductsByLevel(next);
-    saveCarouselProductsToCloud(updated, bulkLevel);
+    const saved = await saveCarouselProductsToCloud(updated, bulkLevel);
+    if (!saved) {
+      toast.error('Carousel images could not be saved to the server.');
+      return;
+    }
+    setProductsByLevel(prev => ({ ...prev, [bulkLevel]: updated }));
     toast.success(`Replaced ${Math.min(reads.length, bulkSelection.length)} image(s)`);
     setBulkSelection([]);
   };

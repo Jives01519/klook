@@ -10,6 +10,7 @@ import {
 } from '@/lib/rewardsStore';
 import { fetchAllProfiles, type ProfileData } from '@/lib/profileStore';
 import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
@@ -33,7 +34,16 @@ export default function EventsRewards() {
     const [c, a, p] = await Promise.all([fetchEventConfigs(), fetchEventAssignments(), fetchAllProfiles()]);
     setConfigs(c); setAssignments(a); setProfiles(p); setLoading(false);
   };
-  useEffect(() => { reload(); }, []);
+  useEffect(() => {
+    void reload();
+    const channel = supabase
+      .channel('admin-events-rewards')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'event_configs' }, () => { void reload(); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'event_assignments' }, () => { void reload(); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, () => { void reload(); })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, []);
 
   const cfg = (t: EventType) => configs.find(c => c.event_type === t);
   const setCfg = (t: EventType, updater: (c: EventConfig) => EventConfig) =>

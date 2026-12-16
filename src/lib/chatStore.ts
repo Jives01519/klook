@@ -169,31 +169,46 @@ export function getConversationMessages(conversationId: string): ChatMessage[] {
   return getChatMessages().filter(m => m.conversationId === conversationId && !m.deletedForAll);
 }
 
-export async function markMessagesAsRead(conversationId: string, readerId: string): Promise<void> {
-  await supabase
+export async function markMessagesAsRead(conversationId: string, readerId: string): Promise<boolean> {
+  const { error } = await supabase
     .from('chat_messages')
     .update({ read: true })
     .eq('conversation_id', conversationId)
     .neq('sender_id', readerId)
     .eq('read', false)
     .limit(100);
+  if (error) {
+    console.error('Error marking chat messages as read:', error);
+    return false;
+  }
   // Update cache
   _cache.forEach(m => {
     if (m.conversationId === conversationId && m.senderId !== readerId && !m.read) {
       m.read = true;
     }
   });
+  return true;
 }
 
-export async function deleteMessageForAll(messageId: string): Promise<void> {
-  await supabase.from('chat_messages').update({ deleted_for_all: true }).eq('id', messageId);
+export async function deleteMessageForAll(messageId: string): Promise<boolean> {
+  const { error } = await supabase.from('chat_messages').update({ deleted_for_all: true }).eq('id', messageId);
+  if (error) {
+    console.error('Error deleting chat message:', error);
+    return false;
+  }
   const idx = _cache.findIndex(m => m.id === messageId);
   if (idx !== -1) _cache[idx].deletedForAll = true;
+  return true;
 }
 
-export async function deleteConversation(conversationId: string): Promise<void> {
-  await supabase.from('chat_messages').update({ deleted_for_all: true }).eq('conversation_id', conversationId);
+export async function deleteConversation(conversationId: string): Promise<boolean> {
+  const { error } = await supabase.from('chat_messages').update({ deleted_for_all: true }).eq('conversation_id', conversationId);
+  if (error) {
+    console.error('Error deleting chat conversation:', error);
+    return false;
+  }
   _cache.forEach(m => { if (m.conversationId === conversationId) m.deletedForAll = true; });
+  return true;
 }
 
 export function getConversationList(): { userId: string; userName: string; lastMessage: string; lastTime: string; unreadCount: number }[] {

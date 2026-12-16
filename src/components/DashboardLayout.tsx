@@ -1,4 +1,4 @@
-import { Outlet, useNavigate, useLocation } from 'react-router-dom';
+import { Link, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import FloatingSupport from '@/components/FloatingSupport';
 import LanguageSelector from '@/components/LanguageSelector';
@@ -139,7 +139,9 @@ function TabletHeader() {
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-         <img src={logoDark} alt="BlueTuskr" className="h-8 object-contain" />
+        <Link to="/" aria-label="Return to BlueTuskr landing page">
+          <img src={logoDark} alt="BlueTuskr" className="h-8 object-contain" />
+        </Link>
       </div>
       <Button variant="ghost" size="icon" className="relative" onClick={() => navigate('/dashboard/notifications')}>
         <Bell className="h-5 w-5 text-muted-foreground" />
@@ -215,7 +217,9 @@ export default function DashboardLayout() {
     return (
       <div className="bt-app-theme min-h-screen flex flex-col w-full overflow-x-hidden bg-background text-foreground">
         <header className="h-14 flex items-center justify-between border-b bg-card px-4 sticky top-0 z-40">
-           <img src={logoDark} alt="BlueTuskr" className="h-8 object-contain" />
+          <Link to="/" aria-label="Return to BlueTuskr landing page">
+            <img src={logoDark} alt="BlueTuskr" className="h-8 object-contain" />
+          </Link>
           <div className="flex items-center gap-2">
             <LanguageSelector />
             <Button variant="ghost" size="icon" className="relative" onClick={() => navigate('/dashboard/notifications')}>
@@ -228,7 +232,7 @@ export default function DashboardLayout() {
           <Outlet />
         </main>
         <BottomNav />
-        <FloatingSupport />
+        <FloatingSupport bottomNavVisible />
       </div>
     );
   }
@@ -255,7 +259,9 @@ export default function DashboardLayout() {
           <header className="h-14 flex items-center justify-between border-b bg-card px-4">
             <div className="flex items-center">
               <SidebarTrigger className="mr-4" />
-              <img src={logoDark} alt="BlueTuskr" className="h-8 object-contain" />
+              <Link to="/" aria-label="Return to BlueTuskr landing page">
+                <img src={logoDark} alt="BlueTuskr" className="h-8 object-contain" />
+              </Link>
             </div>
             <div className="flex items-center gap-2">
               <LanguageSelector />

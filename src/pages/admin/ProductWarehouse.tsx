@@ -12,7 +12,8 @@ import { MEMBERSHIP_LABELS, type MembershipLevel } from '@/types/membership';
 import { Plus, Trash2, Package, Image as ImageIcon, Edit, Users, Upload, X, Lock, Unlock } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/context/AuthContext';
-import { isSuperAdminEmail } from '@/lib/userStore';
+import { hasSuperAdminAccess } from '@/lib/userStore';
+import { fetchPlatformSetting, savePlatformSetting, subscribePlatformSetting } from '@/lib/platformStateStore';
 
 async function uploadProductImage(file: File): Promise<string | null> {
   if (!file.type.startsWith('image/')) { toast.error('Please upload an image file'); return null; }
@@ -923,10 +924,8 @@ export function invalidateWarehouseEditsCache() {
   _editsByLevelPromise = {};
 }
 
-async function saveWarehouseEdit(edit: WarehouseEdit) {
-  const { error } = await (supabase
-    .from('warehouse_edits') as any)
-    .upsert({
+async function saveWarehouseEdits(edits: WarehouseEdit[]): Promise<boolean> {
+  const rows = edits.map(edit => ({
       id: edit.id,
       level: edit.level,
       day: String(edit.day),
@@ -939,30 +938,45 @@ async function saveWarehouseEdit(edit: WarehouseEdit) {
       is_deleted: edit.is_deleted,
       is_added: edit.is_added,
       updated_at: new Date().toISOString(),
-    }, { onConflict: 'id' });
-  if (error) console.error('Failed to save warehouse edit:', error);
+    }));
+  const { error } = await (supabase.from('warehouse_edits') as any).upsert(rows, { onConflict: 'id' });
+  if (error) {
+    console.error('Failed to save warehouse edits:', error);
+    return false;
+  }
+
   // Keep in-memory edits cache in sync so user-side reads see the change instantly
-  if (_editsCache) {
-    const idx = _editsCache.findIndex(e => e.id === edit.id);
-    if (idx >= 0) _editsCache[idx] = edit;
-    else _editsCache.push(edit);
-    _editsCacheAt = Date.now();
+  for (const edit of edits) {
+    if (_editsCache) {
+      const idx = _editsCache.findIndex(e => e.id === edit.id);
+      if (idx >= 0) _editsCache[idx] = edit;
+      else _editsCache.push(edit);
+      _editsCacheAt = Date.now();
+    }
+    const level = edit.level as MembershipLevel;
+    if (_editsByLevelCache[level]) {
+      const idx = _editsByLevelCache[level].findIndex(e => e.id === edit.id);
+      if (idx >= 0) _editsByLevelCache[level][idx] = edit;
+      else _editsByLevelCache[level].push(edit);
+      _editsByLevelCacheAt[level] = Date.now();
+    }
   }
-  const level = edit.level as MembershipLevel;
-  if (_editsByLevelCache[level]) {
-    const idx = _editsByLevelCache[level].findIndex(e => e.id === edit.id);
-    if (idx >= 0) _editsByLevelCache[level][idx] = edit;
-    else _editsByLevelCache[level].push(edit);
-    _editsByLevelCacheAt[level] = Date.now();
-  }
+  return true;
 }
 
-async function deleteWarehouseEdit(id: string) {
+async function saveWarehouseEdit(edit: WarehouseEdit): Promise<boolean> {
+  return saveWarehouseEdits([edit]);
+}
+
+async function deleteWarehouseEdit(id: string): Promise<boolean> {
   const { error } = await supabase
     .from('warehouse_edits')
     .delete()
     .eq('id', id);
-  if (error) console.error('Failed to delete warehouse edit:', error);
+  if (error) {
+    console.error('Failed to delete warehouse edit:', error);
+    return false;
+  }
   if (_editsCache) {
     _editsCache = _editsCache.filter(e => e.id !== id);
     _editsCacheAt = Date.now();
@@ -972,6 +986,7 @@ async function deleteWarehouseEdit(id: string) {
       _editsByLevelCache[level] = _editsByLevelCache[level].filter(e => e.id !== id);
       _editsByLevelCacheAt[level] = Date.now();
     }
+    return true;
   }
 }
 
@@ -1100,31 +1115,64 @@ const defaultPremiumProducts: Record<MembershipLevel, PremiumProduct[]> = {
 };
 
 const PREMIUM_STORAGE_KEY = 'dm_premium_warehouse';
+const PREMIUM_SETTING_KEY = 'premium_warehouse';
 
 function getPremiumWarehouse(): PremiumWarehouseData {
   try {
     const data = localStorage.getItem(PREMIUM_STORAGE_KEY);
     const parsed = data ? JSON.parse(data) : {};
-    // Merge with defaults so newly added levels (e.g. 'trial') are always present
-    const merged: PremiumWarehouseData = { ...defaultPremiumProducts };
-    for (const lvl of levels) {
-      merged[lvl] = Array.isArray(parsed?.[lvl]) ? parsed[lvl] : (defaultPremiumProducts[lvl] ?? []);
-    }
-    return merged;
+    return normalizePremiumWarehouse(parsed);
   } catch { return defaultPremiumProducts; }
 }
 
-function savePremiumWarehouse(data: PremiumWarehouseData) {
-  localStorage.setItem(PREMIUM_STORAGE_KEY, JSON.stringify(data));
+function normalizePremiumWarehouse(value: Partial<PremiumWarehouseData> | null | undefined): PremiumWarehouseData {
+  const merged: PremiumWarehouseData = { ...defaultPremiumProducts };
+  for (const level of levels) {
+    merged[level] = Array.isArray(value?.[level]) ? value[level]! : (defaultPremiumProducts[level] ?? []);
+  }
+  return merged;
+}
+
+async function savePremiumWarehouse(data: PremiumWarehouseData): Promise<void> {
+  await savePlatformSetting(PREMIUM_SETTING_KEY, data);
+  try {
+    localStorage.setItem(PREMIUM_STORAGE_KEY, JSON.stringify(data));
+  } catch (error) {
+    console.error('Unable to cache premium warehouse settings:', error);
+  }
 }
 
 export function getPremiumProductsForLevel(level: MembershipLevel): PremiumProduct[] {
   return getPremiumWarehouse()[level] || [];
 }
 
+export async function fetchPremiumWarehouseFromCloud(): Promise<PremiumWarehouseData> {
+  const value = await fetchPlatformSetting<Partial<PremiumWarehouseData>>(PREMIUM_SETTING_KEY, getPremiumWarehouse());
+  const normalized = normalizePremiumWarehouse(value);
+  try {
+    localStorage.setItem(PREMIUM_STORAGE_KEY, JSON.stringify(normalized));
+  } catch (error) {
+    console.error('Unable to cache premium warehouse settings:', error);
+  }
+  return normalized;
+}
+
+export function subscribePremiumWarehouse(cb: (data: PremiumWarehouseData) => void): () => void {
+  return subscribePlatformSetting<Partial<PremiumWarehouseData>>(PREMIUM_SETTING_KEY, value => {
+    if (!value) return;
+    const normalized = normalizePremiumWarehouse(value);
+    try {
+      localStorage.setItem(PREMIUM_STORAGE_KEY, JSON.stringify(normalized));
+    } catch (error) {
+      console.error('Unable to cache premium warehouse settings:', error);
+    }
+    cb(normalized);
+  });
+}
+
 export default function ProductWarehouse() {
   const { user } = useAuth();
-  const isSuper = isSuperAdminEmail(user?.email);
+  const isSuper = hasSuperAdminAccess(user?.email, user?.role);
   const [warehouse, setWarehouseState] = useState<WarehouseData>(createWarehouse);
   // Wrapper that updates in-memory cache on every change
   const setWarehouse = (updater: WarehouseData | ((prev: WarehouseData) => WarehouseData)) => {
@@ -1146,6 +1194,19 @@ export default function ProductWarehouse() {
 
   // Premium products state
   const [premiumProducts, setPremiumProducts] = useState<PremiumWarehouseData>(getPremiumWarehouse);
+  useEffect(() => {
+    let active = true;
+    fetchPremiumWarehouseFromCloud()
+      .then(value => { if (active) setPremiumProducts(value); })
+      .catch(error => {
+        console.error('Unable to load premium warehouse settings:', error);
+        toast.error('Failed to load premium warehouse settings');
+      });
+    const unsubscribe = subscribePremiumWarehouse(value => {
+      if (active) setPremiumProducts(value);
+    });
+    return () => { active = false; unsubscribe(); };
+  }, []);
   // Premium combo bulk-upload state: tap image slots in order, then upload N files
   const [premiumBulkMode, setPremiumBulkMode] = useState(false);
   const [premiumBulkSelection, setPremiumBulkSelection] = useState<{ id: string; slot: 'image' | 'image2' }[]>([]);
@@ -1219,8 +1280,6 @@ export default function ProductWarehouse() {
       toast.success('Photo uploaded');
       return;
     }
-    // Edit: update form AND immediately persist so the photo survives even without clicking Save
-    setEditForm(p => ({ ...p, image: url }));
     if (editProduct && openDay && openGroup) {
       const nextName = editForm.name.trim() || editProduct.name;
       const nextPrice = parseFloat(editForm.price);
@@ -1228,14 +1287,7 @@ export default function ProductWarehouse() {
       const price = isNaN(nextPrice) ? editProduct.price : nextPrice;
       const commission = isNaN(nextCommission) ? editProduct.commission : nextCommission;
       const description = editForm.description ?? editProduct.description;
-      setWarehouse(prev => {
-        const updated: WarehouseData = JSON.parse(JSON.stringify(prev));
-        updated[activeLevel][openDay][openGroup] = updated[activeLevel][openDay][openGroup].map(p =>
-          p.id === editProduct.id ? { ...p, image: url } : p
-        );
-        return updated;
-      });
-      await saveWarehouseEdit({
+      const saved = await saveWarehouseEdit({
         id: editProduct.id,
         level: activeLevel,
         day: openDay,
@@ -1248,8 +1300,20 @@ export default function ProductWarehouse() {
         is_deleted: false,
         is_added: false,
       });
+      if (!saved) { toast.error('Photo could not be saved to the server'); return; }
+      setEditForm(p => ({ ...p, image: url }));
+      setWarehouse(prev => {
+        const updated: WarehouseData = JSON.parse(JSON.stringify(prev));
+        updated[activeLevel][openDay][openGroup] = updated[activeLevel][openDay][openGroup].map(p =>
+          p.id === editProduct.id ? { ...p, image: url } : p
+        );
+        return updated;
+      });
       invalidateWarehouseEditsCache();
       toast.success('Photo saved');
+    } else {
+      setEditForm(p => ({ ...p, image: url }));
+      toast.success('Photo uploaded');
     }
   };
 
@@ -1264,7 +1328,7 @@ export default function ProductWarehouse() {
     });
   };
 
-  const handleEditSave = () => {
+  const handleEditSave = async () => {
     if (!editProduct || !openDay || !openGroup) return;
     const price = parseFloat(editForm.price);
     const commission = parseFloat(editForm.commission);
@@ -1275,17 +1339,7 @@ export default function ProductWarehouse() {
     const duplicateError = getLevelDuplicateError(warehouse[activeLevel], { id: editProduct.id, name: nextName, image: nextImage });
     if (duplicateError) { toast.error(duplicateError); return; }
 
-    setWarehouse(prev => {
-      const updated: WarehouseData = JSON.parse(JSON.stringify(prev));
-      updated[activeLevel][openDay][openGroup] = updated[activeLevel][openDay][openGroup].map(p =>
-        p.id === editProduct.id
-          ? { ...p, name: nextName, image: nextImage, price, description: editForm.description, commission }
-          : p
-      );
-      return updated;
-    });
-    // Persist edit to DB
-    saveWarehouseEdit({
+    const saved = await saveWarehouseEdit({
       id: editProduct.id,
       level: activeLevel,
       day: openDay,
@@ -1298,20 +1352,24 @@ export default function ProductWarehouse() {
       is_deleted: false,
       is_added: false,
     });
+    if (!saved) { toast.error('Product changes could not be saved to the server'); return; }
+    setWarehouse(prev => {
+      const updated: WarehouseData = JSON.parse(JSON.stringify(prev));
+      updated[activeLevel][openDay][openGroup] = updated[activeLevel][openDay][openGroup].map(p =>
+        p.id === editProduct.id
+          ? { ...p, name: nextName, image: nextImage, price, description: editForm.description, commission }
+          : p
+      );
+      return updated;
+    });
     toast.success('Product updated');
     setEditProduct(null);
   };
 
-  const handleDelete = (id: string, day: number, group: 'a' | 'b') => {
+  const handleDelete = async (id: string, day: number, group: 'a' | 'b') => {
     // Find the product to get its info for DB record
     const product = warehouse[activeLevel][day][group].find(p => p.id === id);
-    setWarehouse(prev => {
-      const updated: WarehouseData = JSON.parse(JSON.stringify(prev));
-      updated[activeLevel][day][group] = updated[activeLevel][day][group].filter(p => p.id !== id);
-      return updated;
-    });
-    // Persist deletion to DB
-    saveWarehouseEdit({
+    const saved = await saveWarehouseEdit({
       id,
       level: activeLevel,
       day,
@@ -1324,10 +1382,16 @@ export default function ProductWarehouse() {
       is_deleted: true,
       is_added: false,
     });
+    if (!saved) { toast.error('Product could not be removed from the server'); return; }
+    setWarehouse(prev => {
+      const updated: WarehouseData = JSON.parse(JSON.stringify(prev));
+      updated[activeLevel][day][group] = updated[activeLevel][day][group].filter(p => p.id !== id);
+      return updated;
+    });
     toast.success('Product removed');
   };
 
-  const handleAdd = () => {
+  const handleAdd = async () => {
     const price = parseFloat(newProduct.price);
     const commission = parseFloat(newProduct.commission);
     if (!newProduct.name.trim()) { toast.error('Name required'); return; }
@@ -1348,13 +1412,7 @@ export default function ProductWarehouse() {
       total: 0,
     };
 
-    setWarehouse(prev => {
-      const updated: WarehouseData = JSON.parse(JSON.stringify(prev));
-      updated[activeLevel][addDay][addGroup] = [...updated[activeLevel][addDay][addGroup], product];
-      return updated;
-    });
-    // Persist addition to DB
-    saveWarehouseEdit({
+    const saved = await saveWarehouseEdit({
       id: product.id,
       level: activeLevel,
       day: addDay,
@@ -1366,6 +1424,12 @@ export default function ProductWarehouse() {
       commission: product.commission,
       is_deleted: false,
       is_added: true,
+    });
+    if (!saved) { toast.error('Product could not be added to the server'); return; }
+    setWarehouse(prev => {
+      const updated: WarehouseData = JSON.parse(JSON.stringify(prev));
+      updated[activeLevel][addDay][addGroup] = [...updated[activeLevel][addDay][addGroup], product];
+      return updated;
     });
     toast.success('Product added');
     setNewProduct({ name: '', image: '', price: '', description: '', commission: '0.5' });
@@ -1399,16 +1463,7 @@ export default function ProductWarehouse() {
       if (!product) continue;
       replacements.push({ id, image: dataUrls[i], product });
     }
-    setWarehouse(prev => {
-      const updated: WarehouseData = JSON.parse(JSON.stringify(prev));
-      updated[activeLevel][day][group] = updated[activeLevel][day][group].map(p => {
-        const r = replacements.find(x => x.id === p.id);
-        return r ? { ...p, image: r.image } : p;
-      });
-      return updated;
-    });
-    for (const r of replacements) {
-      await saveWarehouseEdit({
+    const saved = await saveWarehouseEdits(replacements.map(r => ({
         id: r.id,
         level: activeLevel,
         day,
@@ -1420,18 +1475,35 @@ export default function ProductWarehouse() {
         commission: r.product.commission,
         is_deleted: false,
         is_added: false,
+      })));
+    if (!saved) { toast.error('Product images could not be saved to the server'); return; }
+    setWarehouse(prev => {
+      const updated: WarehouseData = JSON.parse(JSON.stringify(prev));
+      updated[activeLevel][day][group] = updated[activeLevel][day][group].map(p => {
+        const r = replacements.find(x => x.id === p.id);
+        return r ? { ...p, image: r.image } : p;
       });
-    }
+      return updated;
+    });
     toast.success(`Replaced ${replacements.length} image${replacements.length === 1 ? '' : 's'}`);
     invalidateWarehouseEditsCache();
     exitBulkMode();
   };
 
   // Premium product handlers
-  const persistPremium = (items: PremiumProduct[]) => {
+  const persistPremium = async (items: PremiumProduct[]): Promise<boolean> => {
+    const previous = premiumProducts;
     const updated = { ...premiumProducts, [activeLevel]: items };
     setPremiumProducts(updated);
-    savePremiumWarehouse(updated);
+    try {
+      await savePremiumWarehouse(updated);
+      return true;
+    } catch (error) {
+      console.error('Unable to save premium warehouse settings:', error);
+      setPremiumProducts(previous);
+      toast.error('Premium warehouse changes could not be saved to the server.');
+      return false;
+    }
   };
 
   const handlePremiumFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, target: 'add' | 'edit' | 'add2' | 'edit2') => {
@@ -1445,13 +1517,13 @@ export default function ProductWarehouse() {
     else if (target === 'add2') setNewPremium(p => ({ ...p, image2: url }));
     else if (target === 'edit' || target === 'edit2') {
       const key = target === 'edit' ? 'image' : 'image2';
-      setEditPremiumForm(p => ({ ...p, [key]: url }));
-      // Auto-persist so the photo isn't lost if dialog closes before Save
       if (editPremium) {
-        persistPremium(premiumProducts[activeLevel].map(p =>
+        const saved = await persistPremium(premiumProducts[activeLevel].map(p =>
           p.id === editPremium.id ? { ...p, [key]: url } : p
         ));
+        if (!saved) return;
       }
+      setEditPremiumForm(p => ({ ...p, [key]: url }));
     }
     toast.success('Photo uploaded');
   };
@@ -1461,7 +1533,7 @@ export default function ProductWarehouse() {
     setEditPremiumForm({ name: p.name, image: p.image, price: p.price.toString(), commission: p.commission.toString(), description: p.description, name2: p.name2 || '', image2: p.image2 || '', price2: (p.price2 || 0).toString() });
   };
 
-  const handlePremiumEditSave = () => {
+  const handlePremiumEditSave = async () => {
     if (!editPremium) return;
     const price = parseFloat(editPremiumForm.price);
     const price2 = parseFloat(editPremiumForm.price2);
@@ -1469,19 +1541,21 @@ export default function ProductWarehouse() {
     if (isNaN(price) || price < 0) { toast.error('Invalid price for Product 1'); return; }
     if (isNaN(price2) || price2 < 0) { toast.error('Invalid price for Product 2'); return; }
     if (isNaN(commission) || commission < 0) { toast.error('Invalid commission'); return; }
-    persistPremium(premiumProducts[activeLevel].map(p =>
+    const saved = await persistPremium(premiumProducts[activeLevel].map(p =>
       p.id === editPremium.id ? { ...p, name: editPremiumForm.name.trim() || p.name, image: editPremiumForm.image, price, commission, description: editPremiumForm.description, name2: editPremiumForm.name2.trim() || p.name2, image2: editPremiumForm.image2, price2 } : p
     ));
+    if (!saved) return;
     toast.success('Premium product updated');
     setEditPremium(null);
   };
 
-  const handlePremiumDelete = (id: string) => {
-    persistPremium(premiumProducts[activeLevel].filter(p => p.id !== id));
-    toast.success('Premium product removed');
+  const handlePremiumDelete = async (id: string) => {
+    if (await persistPremium(premiumProducts[activeLevel].filter(p => p.id !== id))) {
+      toast.success('Premium product removed');
+    }
   };
 
-  const handlePremiumAdd = () => {
+  const handlePremiumAdd = async () => {
     if (!newPremium.name.trim()) { toast.error('Product 1 name required'); return; }
     if (!newPremium.name2.trim()) { toast.error('Product 2 name required'); return; }
     const price = parseFloat(newPremium.price);
@@ -1489,11 +1563,12 @@ export default function ProductWarehouse() {
     const commission = parseFloat(newPremium.commission);
     if (isNaN(price) || price < 0) { toast.error('Invalid price for Product 1'); return; }
     if (isNaN(price2) || price2 < 0) { toast.error('Invalid price for Product 2'); return; }
-    persistPremium([...premiumProducts[activeLevel], {
+    const saved = await persistPremium([...premiumProducts[activeLevel], {
       id: `premium-${Date.now()}`, name: newPremium.name.trim(), image: newPremium.image,
       price, commission: isNaN(commission) ? 5 : commission, description: newPremium.description,
       name2: newPremium.name2.trim(), image2: newPremium.image2, price2,
     }]);
+    if (!saved) return;
     toast.success('Premium product added');
     setNewPremium({ name: '', image: '', price: '', commission: '', description: '', name2: '', image2: '', price2: '' });
     setAddPremiumOpen(false);
@@ -1518,7 +1593,7 @@ export default function ProductWarehouse() {
       for (const m of matches) next[m.sel.slot] = m.url;
       return next;
     });
-    persistPremium(updated);
+    if (!(await persistPremium(updated))) return;
     toast.success(`Replaced ${dataUrls.length} combo image${dataUrls.length === 1 ? '' : 's'}`);
     exitPremiumBulkMode();
   };

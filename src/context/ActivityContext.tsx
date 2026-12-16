@@ -1,4 +1,7 @@
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { createContext, useContext, useState, useEffect, useRef, ReactNode } from 'react';
+import { fetchPlatformSetting, savePlatformSetting, subscribePlatformSetting } from '@/lib/platformStateStore';
+import { useAuth } from '@/context/AuthContext';
+import { hasAdminAccess } from '@/lib/userStore';
 
 export interface CheckInMilestone {
   day: number;
@@ -64,12 +67,13 @@ function normalizeActivityData(value: unknown): ActivityData {
 
 interface ActivityContextType {
   data: ActivityData;
-  updateData: (newData: ActivityData) => void;
+  updateData: (newData: ActivityData) => Promise<boolean>;
 }
 
 const ActivityContext = createContext<ActivityContextType | undefined>(undefined);
 
 export function ActivityProvider({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
   const [data, setData] = useState<ActivityData>(() => {
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
@@ -78,29 +82,79 @@ export function ActivityProvider({ children }: { children: ReactNode }) {
       return defaultData;
     }
   });
+  const dataRef = useRef(data);
+  dataRef.current = data;
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...data, schemaVersion: ACTIVITY_SCHEMA_VERSION }));
-    window.dispatchEvent(new CustomEvent('activity-data-updated'));
-  }, [data]);
+    let active = true;
+    const applyValue = (value: unknown) => {
+      const next = normalizeActivityData(value);
+      if (!active) return;
+      setData(next);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...next, schemaVersion: ACTIVITY_SCHEMA_VERSION }));
+      } catch (error) {
+        console.error('Unable to cache activity settings:', error);
+      }
+      window.dispatchEvent(new CustomEvent('activity-data-updated'));
+    };
 
-  useEffect(() => {
+    const cachedData = { ...dataRef.current, schemaVersion: ACTIVITY_SCHEMA_VERSION };
+    fetchPlatformSetting<unknown | null>('activity_data', null)
+      .then(value => {
+        if (value) {
+          applyValue(value);
+          return;
+        }
+        applyValue(cachedData);
+        if (hasAdminAccess(user?.email, user?.role)) {
+          savePlatformSetting('activity_data', cachedData)
+            .catch(error => console.error('Unable to migrate cached activity settings:', error));
+        }
+      })
+      .catch(error => console.error('Unable to load activity settings:', error));
+    const unsubscribe = subscribePlatformSetting<unknown>('activity_data', value => {
+      if (value) applyValue(value);
+    });
+
     const handler = () => {
       try {
         const stored = localStorage.getItem(STORAGE_KEY);
         if (stored) setData(normalizeActivityData(JSON.parse(stored)));
-      } catch {}
+      } catch (error) {
+        console.error('Unable to read cached activity settings:', error);
+      }
     };
     window.addEventListener('storage', handler);
     window.addEventListener('activity-data-updated', handler);
     return () => {
+      active = false;
+      unsubscribe();
       window.removeEventListener('storage', handler);
       window.removeEventListener('activity-data-updated', handler);
     };
-  }, []);
+  }, [user?.id, user?.email, user?.role]);
+
+  const updateData = async (newData: ActivityData): Promise<boolean> => {
+    const next = normalizeActivityData({ ...newData, schemaVersion: ACTIVITY_SCHEMA_VERSION });
+    try {
+      await savePlatformSetting('activity_data', { ...next, schemaVersion: ACTIVITY_SCHEMA_VERSION });
+      setData(next);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...next, schemaVersion: ACTIVITY_SCHEMA_VERSION }));
+      } catch (error) {
+        console.error('Unable to cache saved activity settings:', error);
+      }
+      window.dispatchEvent(new CustomEvent('activity-data-updated'));
+      return true;
+    } catch (error) {
+      console.error('Unable to save activity settings:', error);
+      return false;
+    }
+  };
 
   return (
-    <ActivityContext.Provider value={{ data, updateData: setData }}>
+    <ActivityContext.Provider value={{ data, updateData }}>
       {children}
     </ActivityContext.Provider>
   );

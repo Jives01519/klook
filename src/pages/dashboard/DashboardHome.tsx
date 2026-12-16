@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import LandingFooter from '@/components/landing/LandingFooter';
 import analyticsGlobe from '@/assets/analytics-globe.png';
 import { useAuth } from '@/context/AuthContext';
-import { getRegistrationBonus } from '@/lib/userStore';
+import { getRegistrationBonus, fetchRegistrationBonusFromCloud, subscribeRegistrationBonus } from '@/lib/userStore';
 import logoAmazon from '@/assets/logo-amazon.png';
 import logoEbay from '@/assets/logo-ebay.png';
 import logoShein from '@/assets/logo-shein.png';
@@ -31,31 +31,49 @@ const quickActions = [
   { label: 'FAQ', icon: HelpCircle, action: 'navigate-faq' as const },
 ];
 
-const defaultAnnouncements = [
-  '🎉 New feature: Diamond members now get priority review!',
-  '📢 System maintenance scheduled for April 2nd, 2026.',
-  '🚀 Submit your products early to get faster approvals!',
-];
-
 export default function DashboardHome() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [supportOpen, setSupportOpen] = useState(false);
   const [showBonusPopup, setShowBonusPopup] = useState(false);
-  const bonus = getRegistrationBonus();
-  const [announcements, setAnnouncements] = useState<string[]>(defaultAnnouncements);
+  const [bonus, setBonus] = useState(getRegistrationBonus);
+  const [announcements, setAnnouncements] = useState<string[]>([]);
 
   useEffect(() => {
-    supabase
-      .from('content_items')
-      .select('message')
-      .eq('type', 'announcement')
-      .eq('active', true)
-      .then(({ data }) => {
-        if (data && data.length > 0) {
-          setAnnouncements(data.map(d => d.message));
-        }
-      });
+    let active = true;
+    const loadAnnouncements = async () => {
+      const { data, error } = await supabase
+        .from('content_items')
+        .select('message')
+        .eq('type', 'announcement')
+        .eq('active', true)
+        .order('created_at', { ascending: false });
+      if (error) {
+        console.error('Unable to load announcements:', error);
+        return;
+      }
+      if (active) setAnnouncements((data || []).map(item => item.message));
+    };
+    void loadAnnouncements();
+    const channel = supabase
+      .channel(`dashboard-announcements-${user?.id || 'guest'}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'content_items' }, () => {
+        void loadAnnouncements();
+      })
+      .subscribe();
+    return () => {
+      active = false;
+      supabase.removeChannel(channel);
+    };
+  }, [user?.id]);
+
+  useEffect(() => {
+    let active = true;
+    fetchRegistrationBonusFromCloud()
+      .then(value => { if (active) setBonus(value); })
+      .catch(error => console.error('Unable to load registration bonus:', error));
+    const unsubscribe = subscribeRegistrationBonus(value => setBonus(value));
+    return () => { active = false; unsubscribe(); };
   }, []);
 
   useEffect(() => {

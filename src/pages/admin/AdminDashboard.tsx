@@ -33,6 +33,7 @@ export default function AdminDashboard() {
         prevUsers = count;
         setTotalUsers(count);
       } else {
+        console.error('Unable to refresh admin overview user count:', error);
         setTotalUsers(prevUsers);
       }
     };
@@ -43,12 +44,13 @@ export default function AdminDashboard() {
         prevProducts = count;
         setTotalProducts(count);
       } else {
+        console.error('Unable to refresh admin overview product count:', error);
         setTotalProducts(prevProducts);
       }
     };
 
     const fetchMessages = async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('chat_messages')
         .select('id,conversation_id,sender_name,text,timestamp,file_name')
         .neq('sender_id', 'admin')
@@ -57,6 +59,10 @@ export default function AdminDashboard() {
         .order('timestamp', { ascending: false })
         .limit(50);
 
+      if (error) {
+        console.error('Unable to refresh admin overview chat alerts:', error);
+        return;
+      }
       if (data) {
         const msgs: IncomingMessage[] = data.map((m: any) => ({
           id: m.id,
@@ -77,6 +83,8 @@ export default function AdminDashboard() {
     const channel = supabase
       .channel('admin-dashboard-chat-alerts')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages', filter: 'sender_id=neq.admin' }, fetchMessages)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, fetchUsers)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'warehouse_edits' }, fetchProducts)
       .subscribe();
 
     const interval = setInterval(() => {
