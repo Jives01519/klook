@@ -14,6 +14,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/context/AuthContext';
 import { hasSuperAdminAccess } from '@/lib/userStore';
 import { fetchPlatformSetting, savePlatformSetting, subscribePlatformSetting } from '@/lib/platformStateStore';
+import { getWarehouseProductPhoto } from '@/lib/warehouseProductPhotos';
 
 async function uploadProductImage(file: File): Promise<string | null> {
   if (!file.type.startsWith('image/')) { toast.error('Please upload an image file'); return null; }
@@ -684,7 +685,8 @@ function generateExpandedPool(level: MembershipLevel): { name: string; price: nu
   for (let i = 0; i < base.length; i++) {
     const item = base[i];
     // Use original Unsplash URL if valid, otherwise generate a unique photo
-    const img = item.img.startsWith('https://') ? item.img : uniqueProductPhoto(`${level}-base-${i}`);
+    const img = getWarehouseProductPhoto(level, item.name)
+      ?? (item.img.startsWith('https://') ? item.img : uniqueProductPhoto(`${level}-base-${i}`));
     pool.push({ ...item, price: clampPrice(item.price, level), img });
     usedNames.add(item.name);
   }
@@ -709,8 +711,8 @@ function generateExpandedPool(level: MembershipLevel): { name: string; price: nu
       if (usedNames.has(variantName)) continue;
       usedNames.add(variantName);
 
-      // Each variant gets a unique real photo via picsum seed
-      const variantImg = uniqueProductPhoto(`${level}-v${variantRound}-${pool.length}`);
+      const variantImg = getWarehouseProductPhoto(level, item.name)
+        ?? uniqueProductPhoto(`${level}-v${variantRound}-${pool.length}`);
 
       const rng = seededRandom(variantRound * 1000 + pool.length);
       const priceFactor = 0.85 + rng() * 0.30;
