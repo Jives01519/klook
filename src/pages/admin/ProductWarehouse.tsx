@@ -14,7 +14,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/context/AuthContext';
 import { hasSuperAdminAccess } from '@/lib/userStore';
 import { fetchPlatformSetting, savePlatformSetting, subscribePlatformSetting } from '@/lib/platformStateStore';
-import { getWarehouseProductPhoto } from '@/lib/warehouseProductPhotos';
+import { getShuffledBundledWarehouseProductPhotos, getWarehouseProductPhoto } from '@/lib/warehouseProductPhotos';
 
 async function uploadProductImage(file: File): Promise<string | null> {
   if (!file.type.startsWith('image/')) { toast.error('Please upload an image file'); return null; }
@@ -673,29 +673,53 @@ function uniqueProductPhoto(seed: string): string {
   return `https://images.unsplash.com/photo-${productPhotoIds[idx]}?w=400&h=400&fit=crop`;
 }
 
+function getBundledPhotoProducts(seed: number) {
+  return getShuffledBundledWarehouseProductPhotos(seed).map(photo => {
+    const product = levelProductSets[photo.level].find(item => item.name === photo.name);
+    if (!product) throw new Error(`Missing product details for bundled photo "${photo.name}".`);
+    return { ...product, img: photo.image };
+  });
+}
+
+const tierPhotoDeck = getBundledPhotoProducts(2026121701);
+if (tierPhotoDeck.length < platinumProducts.length + diamondProducts.length) {
+  throw new Error('Insufficient bundled product photos for Platinum and Diamond warehouses.');
+}
+const tierPhotoAssignments = {
+  platinum: tierPhotoDeck.slice(0, platinumProducts.length),
+  diamond: tierPhotoDeck.slice(platinumProducts.length, platinumProducts.length + diamondProducts.length),
+};
+
 // Generate a large unique pool for a level — enough for all 20 groups
 function generateExpandedPool(level: MembershipLevel): { name: string; price: number; desc: string; img: string }[] {
   const base = levelProductSets[level];
+  const tierPhotos = level === 'platinum' || level === 'diamond' ? tierPhotoAssignments[level] : null;
+  if (tierPhotos && tierPhotos.length !== base.length) {
+    throw new Error(`Bundled photo count does not match the ${level} product catalog.`);
+  }
+  const baseProducts = base.map((item, index) => {
+    const tierPhoto = tierPhotos?.[index];
+    if (tierPhoto) {
+      return { ...item, name: tierPhoto.name, desc: tierPhoto.desc, img: tierPhoto.img };
+    }
+    const image = getWarehouseProductPhoto(level, item.name)
+      ?? (item.img.startsWith('https://') ? item.img : uniqueProductPhoto(`${level}-base-${index}`));
+    return { ...item, img: image };
+  });
   const { count, dayCount } = levelConfig[level];
   const totalNeeded = count * dayCount * 2 * 2; // dayCount × 2 groups × 2 to keep room for safe variants
   const pool: { name: string; price: number; desc: string; img: string }[] = [];
   const usedNames = new Set<string>();
 
-  // Add base products with their original Unsplash photos
-  for (let i = 0; i < base.length; i++) {
-    const item = base[i];
-    // Use original Unsplash URL if valid, otherwise generate a unique photo
-    const img = getWarehouseProductPhoto(level, item.name)
-      ?? (item.img.startsWith('https://') ? item.img : uniqueProductPhoto(`${level}-base-${i}`));
-    pool.push({ ...item, price: clampPrice(item.price, level), img });
+  for (const item of baseProducts) {
+    pool.push({ ...item, price: clampPrice(item.price, level) });
     usedNames.add(item.name);
   }
 
-  // Generate variants with unique photos from picsum
   let variantRound = 0;
   while (pool.length < totalNeeded) {
     variantRound++;
-    for (const item of base) {
+    for (const item of baseProducts) {
       if (pool.length >= totalNeeded) break;
       const prefix = productPrefixes[variantRound % productPrefixes.length];
       const suffix = productSuffixes[Math.floor(variantRound / productPrefixes.length) % productSuffixes.length];
@@ -712,7 +736,9 @@ function generateExpandedPool(level: MembershipLevel): { name: string; price: nu
       usedNames.add(variantName);
 
       const variantImg = getWarehouseProductPhoto(level, item.name)
-        ?? uniqueProductPhoto(`${level}-v${variantRound}-${pool.length}`);
+        ?? (item.img.startsWith('/warehouse-products/')
+          ? item.img
+          : uniqueProductPhoto(`${level}-v${variantRound}-${pool.length}`));
 
       const rng = seededRandom(variantRound * 1000 + pool.length);
       const priceFactor = 0.85 + rng() * 0.30;
@@ -1077,7 +1103,7 @@ const createWarehouse = (): WarehouseData => {
   return _warehouseCache;
 };
 
-const defaultPremiumProducts: Record<MembershipLevel, PremiumProduct[]> = {
+const defaultPremiumProductsBase: Record<MembershipLevel, PremiumProduct[]> = {
   trial: [],
   normal: [
     { id: 'pn1', name: 'Deluxe Tea Sampler', image: '', price: 35, commission: 5, description: 'Premium tea collection with 20 varieties', name2: 'Bamboo Kitchen Set', image2: '', price2: 42 },
@@ -1116,6 +1142,25 @@ const defaultPremiumProducts: Record<MembershipLevel, PremiumProduct[]> = {
   ],
 };
 
+const premiumPhotoDeck = getBundledPhotoProducts(2026121702);
+let premiumPhotoIndex = 0;
+const defaultPremiumProducts = levels.reduce((products, level) => {
+  products[level] = (defaultPremiumProductsBase[level] ?? []).map(item => {
+    const first = premiumPhotoDeck[premiumPhotoIndex++];
+    const second = premiumPhotoDeck[premiumPhotoIndex++];
+    if (!first || !second) throw new Error('Insufficient bundled photos for premium product combos.');
+    return {
+      ...item,
+      name: first.name,
+      image: first.img,
+      description: first.desc,
+      name2: second.name,
+      image2: second.img,
+    };
+  });
+  return products;
+}, {} as Record<MembershipLevel, PremiumProduct[]>);
+
 const PREMIUM_STORAGE_KEY = 'dm_premium_warehouse';
 const PREMIUM_SETTING_KEY = 'premium_warehouse';
 
@@ -1130,7 +1175,21 @@ function getPremiumWarehouse(): PremiumWarehouseData {
 function normalizePremiumWarehouse(value: Partial<PremiumWarehouseData> | null | undefined): PremiumWarehouseData {
   const merged: PremiumWarehouseData = { ...defaultPremiumProducts };
   for (const level of levels) {
-    merged[level] = Array.isArray(value?.[level]) ? value[level]! : (defaultPremiumProducts[level] ?? []);
+    const items = Array.isArray(value?.[level]) ? value[level]! : (defaultPremiumProducts[level] ?? []);
+    merged[level] = items.map(item => {
+      const defaults = defaultPremiumProducts[level].find(product => product.id === item.id);
+      if (!defaults) return item;
+
+      const useDefaultImage = !item.image?.trim();
+      const useDefaultImage2 = !item.image2?.trim();
+      return {
+        ...item,
+        ...(useDefaultImage
+          ? { name: defaults.name, image: defaults.image, description: defaults.description }
+          : {}),
+        ...(useDefaultImage2 ? { name2: defaults.name2, image2: defaults.image2 } : {}),
+      };
+    });
   }
   return merged;
 }

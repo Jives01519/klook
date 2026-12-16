@@ -1,5 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import type { MembershipLevel as RootMembershipLevel } from '@/types/membership';
+import { getShuffledBundledWarehouseProductPhotos } from '@/lib/warehouseProductPhotos';
 
 export interface HomepageContentItem {
   id: string;
@@ -28,7 +29,17 @@ export interface CarouselProduct {
   sold: number;
 }
 
-const defaultCarouselProducts: CarouselProduct[] = [
+const carouselPhotoDeck = getShuffledBundledWarehouseProductPhotos(2026121710);
+
+function assignCarouselPhotos(products: CarouselProduct[], offset: number): CarouselProduct[] {
+  return products.map((product, index) => {
+    const photo = carouselPhotoDeck[offset + index];
+    if (!photo) throw new Error('Insufficient bundled photos for carousel products.');
+    return { ...product, title: photo.name, image: photo.image };
+  });
+}
+
+const defaultCarouselProductSeeds: CarouselProduct[] = [
   { id: 1, title: 'Premium Wireless Headphones', price: 39.99, image: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=200&h=200&fit=crop', brand: 'Amazon', tag: 'BOGO50', rating: 4.8, reviews: 12453, likes: 8921, sold: 45200 },
   { id: 2, title: 'Organic Skincare Night Cream', price: 29.99, image: 'https://images.unsplash.com/photo-1556228578-0d85b1a4d571?w=200&h=200&fit=crop', brand: 'SHEIN', tag: 'NEW', rating: 4.6, reviews: 8734, likes: 6540, sold: 32100 },
   { id: 3, title: 'Running Performance Sneakers', price: 49.99, image: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=200&h=200&fit=crop', brand: 'Nike', tag: 'HOT', rating: 4.9, reviews: 21500, likes: 15800, sold: 67800 },
@@ -47,7 +58,7 @@ const defaultCarouselProducts: CarouselProduct[] = [
   { id: 16, title: 'LED Desk Lamp Foldable', price: 21.99, image: 'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=200&h=200&fit=crop', brand: 'eBay', tag: 'NEW', rating: 4.6, reviews: 4900, likes: 3700, sold: 16800 },
 ];
 
-const silverProducts: CarouselProduct[] = [
+const silverProductSeeds: CarouselProduct[] = [
   { id: 101, title: 'Bose QuietComfort Headphones', price: 329.00, image: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=200&h=200&fit=crop', brand: 'Amazon', tag: 'HOT', rating: 4.8, reviews: 14200, likes: 9800, sold: 38500 },
   { id: 102, title: 'Premium Skincare Gift Set', price: 189.00, image: 'https://images.unsplash.com/photo-1556228578-0d85b1a4d571?w=200&h=200&fit=crop', brand: 'SHEIN', tag: 'NEW', rating: 4.7, reviews: 9300, likes: 7100, sold: 24800 },
   { id: 103, title: 'Nike Air Max Premium', price: 249.00, image: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=200&h=200&fit=crop', brand: 'Nike', tag: 'HOT', rating: 4.9, reviews: 18700, likes: 13400, sold: 41200 },
@@ -66,7 +77,7 @@ const silverProducts: CarouselProduct[] = [
   { id: 116, title: 'Philips Hue Desk Lamp', price: 149.00, image: 'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=200&h=200&fit=crop', brand: 'eBay', tag: 'NEW', rating: 4.7, reviews: 4200, likes: 3200, sold: 12800 },
 ];
 
-const goldProducts: CarouselProduct[] = [
+const goldProductSeeds: CarouselProduct[] = [
   { id: 201, title: 'Apple AirPods Max', price: 549.00, image: 'https://images.unsplash.com/photo-1606220945770-b5b6c2c55bf1?w=200&h=200&fit=crop', brand: 'Amazon', tag: 'HOT', rating: 4.9, reviews: 22100, likes: 17800, sold: 45200 },
   { id: 202, title: 'La Mer Moisturizing Set', price: 695.00, image: 'https://images.unsplash.com/photo-1556228578-0d85b1a4d571?w=200&h=200&fit=crop', brand: 'SHEIN', tag: 'NEW', rating: 4.8, reviews: 7400, likes: 6100, sold: 12800 },
   { id: 203, title: 'Nike Limited Edition Jordans', price: 749.00, image: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=200&h=200&fit=crop', brand: 'Nike', tag: 'HOT', rating: 4.9, reviews: 19800, likes: 16200, sold: 23400 },
@@ -85,7 +96,7 @@ const goldProducts: CarouselProduct[] = [
   { id: 216, title: 'Artemide Designer Lamp', price: 449.00, image: 'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=200&h=200&fit=crop', brand: 'eBay', tag: 'NEW', rating: 4.7, reviews: 3100, likes: 2500, sold: 8400 },
 ];
 
-const platinumProducts: CarouselProduct[] = [
+const platinumProductSeeds: CarouselProduct[] = [
   { id: 301, title: 'Bang & Olufsen Beoplay H95', price: 1299.00, image: 'https://images.unsplash.com/photo-1606220945770-b5b6c2c55bf1?w=200&h=200&fit=crop', brand: 'Amazon', tag: 'HOT', rating: 4.9, reviews: 8400, likes: 7100, sold: 12300 },
   { id: 302, title: 'SK-II Pitera Luxury Collection', price: 1850.00, image: 'https://images.unsplash.com/photo-1556228578-0d85b1a4d571?w=200&h=200&fit=crop', brand: 'SHEIN', tag: 'NEW', rating: 4.8, reviews: 3200, likes: 2700, sold: 5400 },
   { id: 303, title: 'Nike x Dior Air Jordan 1', price: 2499.00, image: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=200&h=200&fit=crop', brand: 'Nike', tag: 'HOT', rating: 4.9, reviews: 12300, likes: 10800, sold: 8700 },
@@ -104,7 +115,7 @@ const platinumProducts: CarouselProduct[] = [
   { id: 316, title: 'Flos Designer Heritage Lamp', price: 1690.00, image: 'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=200&h=200&fit=crop', brand: 'eBay', tag: 'NEW', rating: 4.9, reviews: 1500, likes: 1300, sold: 2800 },
 ];
 
-const diamondProducts: CarouselProduct[] = [
+const diamondProductSeeds: CarouselProduct[] = [
   { id: 401, title: 'Focal Utopia Reference Headphones', price: 4990.00, image: 'https://images.unsplash.com/photo-1606220945770-b5b6c2c55bf1?w=200&h=200&fit=crop', brand: 'Amazon', tag: 'HOT', rating: 5.0, reviews: 1800, likes: 1600, sold: 2400 },
   { id: 402, title: 'La Prairie Platinum Rare Collection', price: 6850.00, image: 'https://images.unsplash.com/photo-1556228578-0d85b1a4d571?w=200&h=200&fit=crop', brand: 'SHEIN', tag: 'NEW', rating: 4.9, reviews: 980, likes: 820, sold: 1450 },
   { id: 403, title: 'Louis Vuitton x Nike Air Force 1', price: 5990.00, image: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=200&h=200&fit=crop', brand: 'Nike', tag: 'HOT', rating: 5.0, reviews: 2400, likes: 2100, sold: 1800 },
@@ -123,8 +134,22 @@ const diamondProducts: CarouselProduct[] = [
   { id: 416, title: 'Lalique Crystal Sculpture Lamp', price: 6490.00, image: 'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=200&h=200&fit=crop', brand: 'eBay', tag: 'NEW', rating: 5.0, reviews: 580, likes: 510, sold: 920 },
 ];
 
+const defaultCarouselProducts = assignCarouselPhotos(defaultCarouselProductSeeds, 0);
+const silverProducts = assignCarouselPhotos(silverProductSeeds, 16);
+const goldProducts = assignCarouselPhotos(goldProductSeeds, 32);
+const platinumProducts = assignCarouselPhotos(platinumProductSeeds, 48);
+const diamondProducts = assignCarouselPhotos(diamondProductSeeds, 64);
+
 const trialProducts: CarouselProduct[] = [];
 type _Lvl = 'trial' | 'normal' | 'silver' | 'gold' | 'platinum' | 'diamond';
+const legacyLevelDefaults: Record<_Lvl, CarouselProduct[]> = {
+  trial: trialProducts,
+  normal: defaultCarouselProductSeeds,
+  silver: silverProductSeeds,
+  gold: goldProductSeeds,
+  platinum: platinumProductSeeds,
+  diamond: diamondProductSeeds,
+};
 const levelDefaults: Record<_Lvl, CarouselProduct[]> = {
   trial: trialProducts,
   normal: defaultCarouselProducts,
@@ -137,6 +162,19 @@ const levelDefaults: Record<_Lvl, CarouselProduct[]> = {
 type MembershipLevel = RootMembershipLevel;
 const MEMBERSHIP_LEVELS: MembershipLevel[] = ['trial', 'normal', 'silver', 'gold', 'platinum', 'diamond'];
 
+function normalizeCarouselProductPhotos(products: CarouselProduct[], level: MembershipLevel): CarouselProduct[] {
+  const defaultPhotos = new Map((levelDefaults[level] ?? []).map(product => [product.id, product]));
+  const legacyPhotos = new Map((legacyLevelDefaults[level] ?? []).map(product => [product.id, product]));
+  return products.map(product => {
+    const defaultPhoto = defaultPhotos.get(product.id);
+    const legacyPhoto = legacyPhotos.get(product.id);
+    if (!product || typeof product.image !== 'string' || !defaultPhoto || !legacyPhoto || product.image !== legacyPhoto.image) {
+      return product;
+    }
+    return { ...product, title: defaultPhoto.title, image: defaultPhoto.image };
+  });
+}
+
 // Keep using localStorage for carousel products for now (they contain no sensitive data and work well sync)
 function getCarouselKey(level: MembershipLevel): string {
   return `dm_carousel_products_${level}`;
@@ -146,12 +184,12 @@ export function getCarouselProducts(level?: MembershipLevel): CarouselProduct[] 
   if (!level) {
     try {
       const data = localStorage.getItem('dm_carousel_products');
-      return data ? JSON.parse(data) : defaultCarouselProducts;
+      return normalizeCarouselProductPhotos(data ? JSON.parse(data) : defaultCarouselProducts, 'normal');
     } catch { return defaultCarouselProducts; }
   }
   try {
     const data = localStorage.getItem(getCarouselKey(level));
-    if (data) return JSON.parse(data);
+    if (data) return normalizeCarouselProductPhotos(JSON.parse(data), level);
     return levelDefaults[level] || defaultCarouselProducts;
   } catch { return levelDefaults[level] || defaultCarouselProducts; }
 }
@@ -190,9 +228,10 @@ export async function fetchCarouselProductsFromCloud(level: MembershipLevel): Pr
     const v: any = (data as any).value;
     const items = Array.isArray(v) ? v : v?.items;
     if (Array.isArray(items)) {
+      const normalized = normalizeCarouselProductPhotos(items as CarouselProduct[], level);
       // mirror to localStorage cache so sync getter returns same data
-      try { localStorage.setItem(getCarouselKey(level), JSON.stringify(items)); } catch {}
-      return items as CarouselProduct[];
+      try { localStorage.setItem(getCarouselKey(level), JSON.stringify(normalized)); } catch {}
+      return normalized;
     }
     return null;
   } catch (error) {
@@ -219,8 +258,9 @@ export function subscribeCarouselProducts(level: MembershipLevel, cb: (items: Ca
       const v = payload.new?.value;
       const items = Array.isArray(v) ? v : v?.items;
       if (Array.isArray(items)) {
-        try { localStorage.setItem(getCarouselKey(level), JSON.stringify(items)); } catch {}
-        cb(items as CarouselProduct[]);
+        const normalized = normalizeCarouselProductPhotos(items as CarouselProduct[], level);
+        try { localStorage.setItem(getCarouselKey(level), JSON.stringify(normalized)); } catch {}
+        cb(normalized);
       }
     })
     .subscribe();
