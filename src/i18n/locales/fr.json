@@ -1,0 +1,99 @@
+{
+  "nav": {
+    "signIn": "Connexion",
+    "getStarted": "Commencer"
+  },
+  "hero": {
+    "title1": "Votre partenaire",
+    "title2": "Marketing E-Commerce",
+    "subtitle": "En tant qu'extension de votre équipe, nous développons et exécutons des stratégies marketing personnalisées qui font évoluer les marques numériques.",
+    "happyBrands": "250+ marques satisfaites"
+  },
+  "features": {
+    "heading": "ÉTENDRE LA PORTÉE DES ENTREPRISES E-COMMERCE"
+  },
+  "services": {
+    "whoWeHelp": "Qui nous aidons",
+    "heading": "Votre entreprise. Vos meilleurs résultats.",
+    "subtitle": "Tout ce que nous faisons est axé sur la génération d'opportunités plus qualifiées et de plus grande valeur pour les entreprises qui réussissent grâce au marketing numérique.",
+    "seo": "SEO",
+    "paidMedia": "Médias payants",
+    "socialMedia": "Réseaux sociaux",
+    "webDev": "Développement Web",
+    "emailMarketing": "Marketing par e-mail",
+    "videoMarketing": "Marketing vidéo",
+    "conversionOpt": "Optimisation des conversions",
+    "influencerMarketing": "Marketing d'influence",
+    "contentStrategy": "Stratégie de contenu",
+    "viewAll": "Voir tous les services →"
+  },
+  "stats": {
+    "heading": "DES STRATÉGIES QUI FONT AVANCER VOTRE E-COMMERCE",
+    "subtitle": "Reconnus dans de nombreuses industries, nous fournissons des résultats axés sur la stratégie.",
+    "revenueGenerated": "Revenus générés",
+    "managedBudget": "Budget publicitaire géré",
+    "experts": "Experts marketing internes",
+    "happyBrands": "Marques numériques satisfaites"
+  },
+  "testimonials": {
+    "googleReviews": "Avis Google",
+    "reviewUs": "Évaluez-nous sur Google",
+    "readMore": "Lire la suite",
+    "showLess": "Voir moins"
+  },
+  "footer": {
+    "solutions": "Solutions",
+    "resources": "Ressources",
+    "termsConditions": "Conditions générales",
+    "privacyPolicy": "Politique de confidentialité",
+    "copyright": "Copyright 2026 © BlueTuskr."
+  },
+  "dashboard": {
+    "dashboard": "Tableau de bord",
+    "starting": "Démarrer",
+    "records": "Archives",
+    "wallet": "Portefeuille",
+    "notifications": "Notifications",
+    "profile": "Profil",
+    "menu": "Menu",
+    "logout": "Déconnexion",
+    "home": "Accueil"
+  },
+  "contact": {
+    "heading": "Prêt à développer votre marque ? Contactez-nous aujourd'hui !",
+    "subtitle": "Discutez avec l'un de nos spécialistes du potentiel de votre marque.",
+    "firstName": "Prénom *",
+    "lastName": "Nom de famille",
+    "email": "E-mail *",
+    "phone": "Téléphone *",
+    "website": "URL du site Web de l'entreprise",
+    "message": "Sur quoi aimeriez-vous vous concentrer ?",
+    "submit": "Soumettre"
+  },
+  "proof": {
+    "tagline": "Nous fournissons une croissance réelle",
+    "heading": "Des preuves, pas des promesses.",
+    "viewProof": "Voir les preuves →",
+    "noDownload": "Aucun téléchargement ou e-mail requis",
+    "stat1": "augmentation des demandes qualifiées",
+    "stat2": "augmentation du trafic des moteurs de recherche",
+    "stat3": "augmentation des cas signés par mois"
+  },
+  "team": {
+    "tagline": "Travailler collectivement pour vous",
+    "heading": "Une équipe spécialisée derrière votre entreprise",
+    "description": "Vous n'obtenez pas un généraliste. Vous obtenez une équipe pluridisciplinaire de spécialistes SEO, contenu, analyse et publicité payante.",
+    "cta": "Parlez à notre équipe"
+  },
+  "founder": {
+    "tagline": "Parlez directement à la direction",
+    "heading": "Accès à la stratégie senior, pas seulement aux juniors",
+    "description": "Vous aurez un accès direct aux dirigeants et aux stratèges seniors impliqués de la planification à l'exécution.",
+    "quote": "\"Le marketing numérique est compétitif, et la visibilité n'est pas optionnelle — c'est la survie.\"",
+    "ceoTitle": "PDG et fondateur",
+    "cta": "Contactez-nous"
+  },
+  "language": {
+    "label": "Langue"
+  }
+}

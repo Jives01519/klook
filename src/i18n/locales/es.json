@@ -1,0 +1,99 @@
+{
+  "nav": {
+    "signIn": "Iniciar sesión",
+    "getStarted": "Comenzar"
+  },
+  "hero": {
+    "title1": "Tu socio de",
+    "title2": "Marketing E-Commerce",
+    "subtitle": "Como extensión de tu equipo, desarrollamos y ejecutamos estrategias de marketing personalizadas que escalan marcas digitales.",
+    "happyBrands": "250+ marcas satisfechas"
+  },
+  "features": {
+    "heading": "AMPLIANDO EL ALCANCE DE LOS NEGOCIOS E-COMMERCE"
+  },
+  "services": {
+    "whoWeHelp": "A quién ayudamos",
+    "heading": "Tu negocio. Tus mejores resultados.",
+    "subtitle": "Todo lo que hacemos está enfocado en generar oportunidades más cualificadas y de mayor valor para negocios que ganan cuando el marketing digital funciona.",
+    "seo": "SEO",
+    "paidMedia": "Medios pagados",
+    "socialMedia": "Redes sociales",
+    "webDev": "Desarrollo Web",
+    "emailMarketing": "Email Marketing",
+    "videoMarketing": "Video Marketing",
+    "conversionOpt": "Optimización de conversión",
+    "influencerMarketing": "Marketing de influencers",
+    "contentStrategy": "Estrategia de contenido",
+    "viewAll": "Ver todos los servicios →"
+  },
+  "stats": {
+    "heading": "ESTRATEGIAS QUE IMPULSAN TU NEGOCIO E-COMMERCE",
+    "subtitle": "Confiados en muchas industrias, entregamos resultados impulsados por la estrategia.",
+    "revenueGenerated": "Ingresos generados",
+    "managedBudget": "Presupuesto publicitario gestionado",
+    "experts": "Expertos en marketing internos",
+    "happyBrands": "Marcas digitales satisfechas"
+  },
+  "testimonials": {
+    "googleReviews": "Reseñas de Google",
+    "reviewUs": "Evalúanos en Google",
+    "readMore": "Leer más",
+    "showLess": "Ver menos"
+  },
+  "footer": {
+    "solutions": "Soluciones",
+    "resources": "Recursos",
+    "termsConditions": "Términos y condiciones",
+    "privacyPolicy": "Política de privacidad",
+    "copyright": "Copyright 2026 © BlueTuskr."
+  },
+  "dashboard": {
+    "dashboard": "Panel",
+    "starting": "Iniciar",
+    "records": "Registros",
+    "wallet": "Billetera",
+    "notifications": "Notificaciones",
+    "profile": "Perfil",
+    "menu": "Menú",
+    "logout": "Cerrar sesión",
+    "home": "Inicio"
+  },
+  "contact": {
+    "heading": "¿Listo para escalar tu marca? ¡Contáctanos hoy!",
+    "subtitle": "Habla con uno de nuestros especialistas sobre el potencial de tu marca.",
+    "firstName": "Nombre *",
+    "lastName": "Apellido",
+    "email": "Correo electrónico *",
+    "phone": "Teléfono *",
+    "website": "URL del sitio web de la empresa",
+    "message": "¿En qué te gustaría enfocarte?",
+    "submit": "Enviar"
+  },
+  "proof": {
+    "tagline": "Entregamos crecimiento real",
+    "heading": "Pruebas sobre promesas.",
+    "viewProof": "Ver pruebas →",
+    "noDownload": "Sin descarga ni correo electrónico requerido",
+    "stat1": "aumento en consultas calificadas",
+    "stat2": "aumento en tráfico de motores de búsqueda",
+    "stat3": "aumento en casos firmados por mes"
+  },
+  "team": {
+    "tagline": "Trabajando colectivamente para ti",
+    "heading": "Un equipo especializado detrás de tu negocio",
+    "description": "No obtienes un generalista. Obtienes un equipo multidisciplinario de especialistas en SEO, contenido, análisis y publicidad pagada.",
+    "cta": "Habla con nuestro equipo"
+  },
+  "founder": {
+    "tagline": "Habla directamente con el liderazgo",
+    "heading": "Acceso a estrategia senior, no solo a juniors",
+    "description": "Tendrás acceso directo a ejecutivos y estrategas senior involucrados desde la planificación hasta la ejecución.",
+    "quote": "\"El marketing digital es competitivo, y la visibilidad no es opcional — es supervivencia.\"",
+    "ceoTitle": "CEO y fundador",
+    "cta": "Contáctanos"
+  },
+  "language": {
+    "label": "Idioma"
+  }
+}

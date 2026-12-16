@@ -1,0 +1,4 @@
+project_id = "aclbpwkmpwtdnkcpmvmm"
+
+[functions.superadmin-sync-password]
+verify_jwt = false

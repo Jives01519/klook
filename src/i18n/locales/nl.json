@@ -1,0 +1,99 @@
+{
+  "nav": {
+    "signIn": "Inloggen",
+    "getStarted": "Aan de slag"
+  },
+  "hero": {
+    "title1": "Uw E-Commerce",
+    "title2": "Marketingpartner",
+    "subtitle": "Als verlengstuk van uw team ontwikkelen en voeren wij op maat gemaakte marketingstrategieën uit die digitale merken opschalen.",
+    "happyBrands": "250+ tevreden merken"
+  },
+  "features": {
+    "heading": "HET BEREIK VAN E-COMMERCE BEDRIJVEN UITBREIDEN"
+  },
+  "services": {
+    "whoWeHelp": "Wie we helpen",
+    "heading": "Uw bedrijf. Uw beste resultaten.",
+    "subtitle": "Alles wat we doen is gericht op het genereren van meer gekwalificeerde kansen voor bedrijven die winnen wanneer digitale marketing werkt.",
+    "seo": "SEO",
+    "paidMedia": "Betaalde media",
+    "socialMedia": "Sociale media",
+    "webDev": "Webontwikkeling",
+    "emailMarketing": "E-mailmarketing",
+    "videoMarketing": "Videomarketing",
+    "conversionOpt": "Conversie-optimalisatie",
+    "influencerMarketing": "Influencer-marketing",
+    "contentStrategy": "Contentstrategie",
+    "viewAll": "Bekijk alle diensten →"
+  },
+  "stats": {
+    "heading": "STRATEGIEËN DIE UW E-COMMERCE BEDRIJF VOORUIT HELPEN",
+    "subtitle": "Vertrouwd in vele industrieën, leveren wij resultaten gedreven door strategie.",
+    "revenueGenerated": "Gegenereerde omzet",
+    "managedBudget": "Beheerd advertentiebudget",
+    "experts": "Interne marketing-experts",
+    "happyBrands": "Tevreden digitale merken"
+  },
+  "testimonials": {
+    "googleReviews": "Google Beoordelingen",
+    "reviewUs": "Beoordeel ons op Google",
+    "readMore": "Lees meer",
+    "showLess": "Minder tonen"
+  },
+  "footer": {
+    "solutions": "Oplossingen",
+    "resources": "Bronnen",
+    "termsConditions": "Algemene voorwaarden",
+    "privacyPolicy": "Privacybeleid",
+    "copyright": "Copyright 2026 © BlueTuskr."
+  },
+  "dashboard": {
+    "dashboard": "Dashboard",
+    "starting": "Starten",
+    "records": "Registraties",
+    "wallet": "Portemonnee",
+    "notifications": "Meldingen",
+    "profile": "Profiel",
+    "menu": "Menu",
+    "logout": "Uitloggen",
+    "home": "Home"
+  },
+  "contact": {
+    "heading": "Klaar om uw merk te schalen? Neem vandaag nog contact op!",
+    "subtitle": "Spreek met een van onze specialisten over het potentieel van uw merk.",
+    "firstName": "Voornaam *",
+    "lastName": "Achternaam",
+    "email": "E-mail *",
+    "phone": "Telefoon *",
+    "website": "Bedrijfswebsite URL",
+    "message": "Waarop wilt u zich richten?",
+    "submit": "Verzenden"
+  },
+  "proof": {
+    "tagline": "Wij leveren echte groei",
+    "heading": "Bewijs boven beloften.",
+    "viewProof": "Bewijs bekijken →",
+    "noDownload": "Geen download of e-mail vereist",
+    "stat1": "toename in gekwalificeerde aanvragen",
+    "stat2": "toename in zoekmachineverkeer",
+    "stat3": "toename in ondertekende zaken per maand"
+  },
+  "team": {
+    "tagline": "Collectief voor u werkend",
+    "heading": "Een gespecialiseerd team achter uw bedrijf",
+    "description": "U krijgt geen generalist. U krijgt een multidisciplinair team van SEO-, content-, analyse- en betaalde specialisten.",
+    "cta": "Praat met ons team"
+  },
+  "founder": {
+    "tagline": "Spreek direct met het leiderschap",
+    "heading": "Toegang tot senior strategie, niet alleen junioren",
+    "description": "U heeft direct toegang tot leidinggevenden en senior strategen die betrokken zijn van plan tot uitvoering.",
+    "quote": "\"Digitale marketing is competitief, en zichtbaarheid is geen optie — het is overleven.\"",
+    "ceoTitle": "CEO en oprichter",
+    "cta": "Neem contact met ons op"
+  },
+  "language": {
+    "label": "Taal"
+  }
+}

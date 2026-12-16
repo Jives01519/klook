@@ -1,0 +1,144 @@
+import { useEffect, useState } from 'react';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { toast } from 'sonner';
+import SpinWheel from './SpinWheel';
+import MagicBoxVisual from './MagicBoxVisual';
+import {
+  recordClaim, type EventAssignment, type EventConfig, type SpinSegment, type MagicTier,
+} from '@/lib/rewardsStore';
+import { addToBalance } from '@/lib/profileStore';
+import { recordRewardReceipt } from '@/lib/rewardReceipts';
+
+interface Props {
+  open: boolean;
+  userId: string;
+  userName: string;
+  assignment: EventAssignment | null;
+  config: EventConfig | null;
+  onCompleted: () => void;
+}
+
+/**
+ * Mandatory in-flow event popup. Fires at the exact submission position the admin
+ * configured — the user must play it through before the task can continue.
+ */
+export default function EventPlayDialog({ open, userId, userName, assignment, config, onCompleted }: Props) {
+  const [angle, setAngle] = useState(0);
+  const [spinning, setSpinning] = useState(false);
+  const [boxState, setBoxState] = useState<'idle' | 'shaking' | 'opened'>('idle');
+  const [boxPick, setBoxPick] = useState<number | null>(null);
+  const [boxPrize, setBoxPrize] = useState<string | null>(null);
+  const [result, setResult] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setAngle(0); setSpinning(false); setBoxState('idle');
+      setBoxPick(null); setBoxPrize(null); setResult(null); setBusy(false);
+    }
+  }, [open, assignment?.id]);
+
+  if (!assignment || !config) return null;
+  const type = assignment.event_type;
+  const conf: any = config.config || {};
+  const segments: SpinSegment[] = conf.segments || [];
+  const tiers: MagicTier[] = conf.tiers || [];
+
+  const settle = async (amount: number, label: string) => {
+    await recordClaim(userId, type, amount, label);
+    if (amount > 0) {
+      await addToBalance(userId, amount);
+      await recordRewardReceipt(userId, userName, type, amount);
+    }
+    setResult(amount > 0 ? `${label} — +$${amount.toFixed(2)}` : `${label} — no win this time`);
+    toast[amount > 0 ? 'success' : 'error'](amount > 0 ? `You won $${amount.toFixed(2)}!` : 'Better luck next time!');
+    setBusy(false);
+  };
+
+  const doSpin = () => {
+    if (busy || spinning || segments.length === 0) return;
+    setBusy(true); setSpinning(true);
+    const forcedIdx = segments.findIndex(s => s.label === assignment.forced_outcome);
+    const idx = forcedIdx >= 0 ? forcedIdx : Math.floor(Math.random() * segments.length);
+    const segDeg = 360 / segments.length;
+    const jitter = (Math.random() - 0.5) * segDeg * 0.6;
+    setAngle(360 * 7 + (360 - (idx * segDeg + segDeg / 2)) + jitter);
+    setTimeout(() => { setSpinning(false); settle(segments[idx].amount, segments[idx].label); }, 5300);
+  };
+
+  const doOpen = (pick: number) => {
+    if (busy || boxState !== 'idle') return;
+    setBusy(true); setBoxPick(pick); setBoxState('shaking');
+    const tier = tiers.find(t => t.key === assignment.forced_outcome) || tiers[0];
+    if (!tier) { setBusy(false); setBoxPick(null); setBoxState('idle'); return; }
+    setTimeout(() => {
+      setBoxState('opened');
+      setBoxPrize(tier.amount > 0 ? `+$${tier.amount.toFixed(2)}` : 'No win');
+      settle(tier.amount, `${tier.icon} ${tier.label}`);
+    }, 1700);
+  };
+
+  const doCheckin = async () => {
+    if (busy) return;
+    setBusy(true);
+    await settle(Number(conf.reward || 0), 'Daily Check-in');
+  };
+
+  const title = type === 'spin' ? 'Spin & Win' : type === 'magic_box' ? 'Magic Box' : 'Daily Check-in';
+  const subtitle = result
+    ? 'Reward credited to your wallet'
+    : 'Complete this event to continue your submission';
+
+  return (
+    <Dialog open={open} onOpenChange={() => { /* mandatory — cannot dismiss */ }}>
+      <DialogContent
+        className="sm:max-w-md border-0 p-0 overflow-hidden [&>button]:hidden"
+        onPointerDownOutside={(e) => e.preventDefault()}
+        onEscapeKeyDown={(e) => e.preventDefault()}
+      >
+        <div className="bg-[hsl(235,60%,10%)] text-white px-6 py-6 space-y-5">
+          <div className="text-center space-y-1">
+            <DialogTitle className="font-display text-2xl font-black tracking-tight text-white">{title}</DialogTitle>
+            <p className="text-xs text-white/60">{subtitle}</p>
+          </div>
+
+          {type === 'spin' && <SpinWheel segments={segments} angle={angle} spinning={spinning} />}
+          {type === 'magic_box' && (
+            <MagicBoxVisual state={boxState} selected={boxPick} prize={boxPrize} onSelect={doOpen} />
+          )}
+          {type === 'checkin' && (
+            <div className="text-center py-6 rounded-2xl bg-white/5 border border-white/10">
+              <p className="text-xs text-white/60">Today's Reward</p>
+              <p className="text-4xl font-display font-black text-emerald-400">${Number(conf.reward || 0).toFixed(2)}</p>
+            </div>
+          )}
+
+          {result && (
+            <div className="text-center rounded-xl bg-amber-400/15 border border-amber-400/30 py-3 px-4">
+              <p className="font-display font-bold text-amber-300">{result}</p>
+            </div>
+          )}
+
+          {result ? (
+            <Button className="w-full h-11" onClick={onCompleted}>Continue submission</Button>
+          ) : type === 'magic_box' ? (
+            <p className="text-center text-xs text-white/60 py-2">
+              {busy ? 'Opening…' : 'Tap one of the boxes to reveal your reward'}
+            </p>
+          ) : (
+            <Button
+              className="w-full h-11"
+              disabled={busy}
+              onClick={type === 'spin' ? doSpin : doCheckin}
+            >
+              {busy
+                ? type === 'spin' ? 'Spinning…' : 'Claiming…'
+                : type === 'spin' ? 'Spin the wheel' : 'Check in now'}
+            </Button>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

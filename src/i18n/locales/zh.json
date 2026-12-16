@@ -1,0 +1,99 @@
+{
+  "nav": {
+    "signIn": "登录",
+    "getStarted": "开始使用"
+  },
+  "hero": {
+    "title1": "您的电子商务",
+    "title2": "营销合作伙伴",
+    "subtitle": "作为您团队的延伸，我们开发和执行定制营销策略，帮助数字品牌实现规模化增长。",
+    "happyBrands": "250+ 满意品牌"
+  },
+  "features": {
+    "heading": "扩展电子商务企业的影响力"
+  },
+  "services": {
+    "whoWeHelp": "我们帮助谁",
+    "heading": "您的业务。您的最佳成果。",
+    "subtitle": "我们所做的一切都专注于为企业创造更多高质量、高价值的机会。",
+    "seo": "搜索引擎优化",
+    "paidMedia": "付费媒体",
+    "socialMedia": "社交媒体",
+    "webDev": "网站开发",
+    "emailMarketing": "邮件营销",
+    "videoMarketing": "视频营销",
+    "conversionOpt": "转化优化",
+    "influencerMarketing": "网红营销",
+    "contentStrategy": "内容策略",
+    "viewAll": "查看所有服务 →"
+  },
+  "stats": {
+    "heading": "推动您的电子商务业务向前发展的策略",
+    "subtitle": "受到众多行业信赖，我们提供由策略驱动的结果。",
+    "revenueGenerated": "创造的收入",
+    "managedBudget": "管理的广告预算",
+    "experts": "内部营销专家",
+    "happyBrands": "满意的数字品牌"
+  },
+  "testimonials": {
+    "googleReviews": "Google 评价",
+    "reviewUs": "在 Google 上评价我们",
+    "readMore": "阅读更多",
+    "showLess": "收起"
+  },
+  "footer": {
+    "solutions": "解决方案",
+    "resources": "资源",
+    "termsConditions": "条款与条件",
+    "privacyPolicy": "隐私政策",
+    "copyright": "版权所有 2026 © BlueTuskr。"
+  },
+  "dashboard": {
+    "dashboard": "仪表板",
+    "starting": "开始",
+    "records": "记录",
+    "wallet": "钱包",
+    "notifications": "通知",
+    "profile": "个人资料",
+    "menu": "菜单",
+    "logout": "退出登录",
+    "home": "首页"
+  },
+  "contact": {
+    "heading": "准备好扩展您的品牌了吗？今天就联系我们！",
+    "subtitle": "与我们的专家讨论您品牌的潜力。",
+    "firstName": "名字 *",
+    "lastName": "姓氏",
+    "email": "邮箱 *",
+    "phone": "电话 *",
+    "website": "公司网站网址",
+    "message": "您想关注什么？",
+    "submit": "提交"
+  },
+  "proof": {
+    "tagline": "我们提供真实的增长",
+    "heading": "用证据说话，而非承诺。",
+    "viewProof": "查看证据 →",
+    "noDownload": "无需下载或提供邮箱",
+    "stat1": "合格案例咨询量增加",
+    "stat2": "搜索引擎流量增加",
+    "stat3": "每月签约案例增加"
+  },
+  "team": {
+    "tagline": "共同为您服务",
+    "heading": "您业务背后的专业团队",
+    "description": "您得到的不是一个通才，而是一个由SEO、内容、分析和付费广告专家组成的跨学科团队。",
+    "cta": "与我们的团队交谈"
+  },
+  "founder": {
+    "tagline": "直接与领导层对话",
+    "heading": "获得高级策略支持，而非仅是初级员工",
+    "description": "您将直接接触从规划到执行全程参与的高管和高级策略师。",
+    "quote": "\"数字营销竞争激烈，可见度不是可选项——而是生存之道。\"",
+    "ceoTitle": "首席执行官兼创始人",
+    "cta": "联系我们"
+  },
+  "language": {
+    "label": "语言"
+  }
+}

@@ -1,0 +1,1 @@
+ALTER TABLE public.profiles ALTER COLUMN credit_score SET DEFAULT 100;

@@ -1,0 +1,381 @@
+import { useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, CalendarCheck, Gift, Sparkles, Loader2, Lock, LockOpen } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '@/context/AuthContext';
+import {
+  fetchEventConfigs, fetchUserAssignments, fetchUserClaims, recordClaim, segmentAmount,
+  readPlayedKeys, markAssignmentPlayed,
+  type EventConfig, type EventAssignment, type EventClaim, type SpinConfig, type MagicBoxConfig, type CheckinConfig,
+} from '@/lib/rewardsStore';
+import { addToBalance, getBalance } from '@/lib/profileStore';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { recordRewardReceipt } from '@/lib/rewardReceipts';
+import SpinWheel from '@/components/events/SpinWheel';
+import MagicBoxVisual from '@/components/events/MagicBoxVisual';
+import { toast } from 'sonner';
+
+export default function Rewards() {
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const [configs, setConfigs] = useState<EventConfig[]>([]);
+  const [assignments, setAssignments] = useState<EventAssignment[]>([]);
+  const [claims, setClaims] = useState<EventClaim[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [spinning, setSpinning] = useState(false);
+  const [spinAngle, setSpinAngle] = useState(0);
+  const [openingBox, setOpeningBox] = useState(false);
+  const [boxResult, setBoxResult] = useState<string | null>(null);
+  const [boxPick, setBoxPick] = useState<number | null>(null);
+  const [boxPrize, setBoxPrize] = useState<string | null>(null);
+  const [claimedNow, setClaimedNow] = useState(false);
+  const [payout, setPayout] = useState<{ label: string; amount: number; before: number; tax: number | null; assignmentId?: string } | null>(null);
+  const [withdrawOpen, setWithdrawOpen] = useState(false);
+  const [doneKeys, setDoneKeys] = useState<string[]>([]);
+
+  const readDone = (): string[] => (user ? readPlayedKeys(user.id) : []);
+  const markDone = (eventType: string, assignmentId: string) => {
+    if (!user) return;
+    setDoneKeys(markAssignmentPlayed(user.id, eventType, assignmentId));
+  };
+
+  const reload = async () => {
+    if (!user) return;
+    const [c, a, cl] = await Promise.all([fetchEventConfigs(), fetchUserAssignments(user.id), fetchUserClaims(user.id)]);
+    setConfigs(c); setAssignments(a); setClaims(cl); setDoneKeys(readDone()); setLoading(false);
+    // Restore the pending withdrawal card: it stays until the admin disables the
+    // withdraw option or deletes the event assignment.
+    try {
+      const raw = localStorage.getItem(`dm_event_payout_${user.id}`);
+      const saved = raw ? JSON.parse(raw) : null;
+      const owner = saved ? a.find(x => x.id === saved.assignmentId) : undefined;
+      if (saved && owner && owner.withdraw_enabled !== false) setPayout(saved);
+      else { setPayout(null); if (saved) localStorage.removeItem(`dm_event_payout_${user.id}`); }
+    } catch { /* ignore */ }
+  };
+
+  useEffect(() => { reload(); }, [user?.id]);
+
+  // Keep the withdraw card in sync with the admin's switch.
+  useEffect(() => {
+    if (!user) return;
+    const t = setInterval(reload, 5000);
+    return () => clearInterval(t);
+  }, [user?.id]);
+
+  const savePayout = (p: { label: string; amount: number; before: number; tax: number | null; assignmentId: string }) => {
+    setPayout(p);
+    if (user) { try { localStorage.setItem(`dm_event_payout_${user.id}`, JSON.stringify(p)); } catch { /* ignore */ } }
+  };
+
+  const cfgFor = (t: EventConfig['event_type']) => configs.find(c => c.event_type === t);
+  const rawAssignedFor = (t: EventConfig['event_type']) => assignments.find(a => a.event_type === t);
+  /** True once the current assignment has been played — the card stays visible
+   *  (only an admin deleting the assignment removes it) but controls are dead. */
+  const playedFor = (t: EventConfig['event_type']) => {
+    const a = rawAssignedFor(t);
+    return !!a && doneKeys.includes(`${t}:${a.id}`);
+  };
+  /** Assignment that is still playable. */
+  const assignedFor = (t: EventConfig['event_type']) => (playedFor(t) ? undefined : rawAssignedFor(t));
+
+  if (loading) {
+    return <div className="flex items-center justify-center h-64"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
+  }
+
+  // ----- Check-in -----
+  const checkinCfg = cfgFor('checkin');
+  const checkinConf = (checkinCfg?.config || {}) as CheckinConfig;
+  const checkinAssigned = !!rawAssignedFor('checkin');
+  const checkinPlayed = playedFor('checkin');
+  const checkinEnabled = !!checkinCfg?.enabled;
+
+  const handleCheckin = async () => {
+    const a = assignedFor('checkin');
+    if (!user || !a) return;
+    markDone('checkin', a.id);
+    const reward = Number(checkinConf.reward || 0);
+    const before = await getBalance(user.id);
+    await recordClaim(user.id, 'checkin', reward, `+$${reward}`);
+    if (reward > 0) await addToBalance(user.id, reward);
+    await recordRewardReceipt(user.id, user.name, 'checkin', reward);
+    toast.success(`Check-in success! +$${reward.toFixed(2)}`);
+    savePayout({ label: 'Daily Check-in', amount: reward, before, tax: a.tax_amount ?? null, assignmentId: a.id });
+    setClaimedNow(true);
+    reload();
+  };
+
+  // ----- Spin -----
+  const spinCfg = cfgFor('spin');
+  const spinConf = (spinCfg?.config || { segments: [] }) as SpinConfig;
+  const segments = spinConf.segments || [];
+  // stays visible while the current spin animation plays, then locks for good
+  const spinAssigned = !!rawAssignedFor('spin') || spinning;
+  const spinPlayed = playedFor('spin');
+  const spinEnabled = !!spinCfg?.enabled;
+
+  const handleSpin = async () => {
+    const spinAssignment = assignedFor('spin');
+    if (!user || !spinAssignment || spinning || segments.length === 0) return;
+    setSpinning(true);
+    const before = await getBalance(user.id);
+    const taxSet = spinAssignment.tax_amount ?? null;
+    const forcedIdx = segments.findIndex(s => s.label === spinAssignment.forced_outcome);
+    const idx = forcedIdx >= 0 ? forcedIdx : Math.floor(Math.random() * segments.length);
+    const seg = segments[idx];
+    const segAmt = segmentAmount(seg.label);
+    const segDeg = 360 / segments.length;
+    const jitter = (Math.random() - 0.5) * segDeg * 0.6;
+    const target = 360 * 7 + (360 - (idx * segDeg + segDeg / 2)) + jitter;
+    setSpinAngle(target);
+    markDone('spin', spinAssignment.id);
+    setTimeout(async () => {
+      await recordClaim(user.id, 'spin', segAmt, seg.label);
+      if (segAmt > 0) await addToBalance(user.id, segAmt);
+      await recordRewardReceipt(user.id, user.name, 'spin', segAmt);
+      toast[segAmt > 0 ? 'success' : 'error'](segAmt > 0 ? `You won ${seg.label}!` : 'Better luck next time!');
+      savePayout({ label: `Spin & Win — ${seg.label}`, amount: segAmt, before, tax: taxSet, assignmentId: spinAssignment.id });
+      setSpinning(false);
+      setClaimedNow(true);
+      reload();
+    }, 5300);
+  };
+
+  // ----- Magic Box -----
+  const boxCfg = cfgFor('magic_box');
+  const boxConf = (boxCfg?.config || { tiers: [] }) as MagicBoxConfig;
+  const tiers = boxConf.tiers || [];
+  const boxAssignment = assignedFor('magic_box');
+  const boxAssigned = !!rawAssignedFor('magic_box') || openingBox || !!boxResult;
+  const boxPlayed = playedFor('magic_box');
+  const boxEnabled = !!boxCfg?.enabled;
+
+  const handleOpenBox = async (pick: number) => {
+    if (!user || !boxAssignment || openingBox) return;
+    if (boxResult) return;
+    setBoxPick(pick);
+    setOpeningBox(true);
+    setBoxResult(null);
+    markDone('magic_box', boxAssignment.id);
+    const before = await getBalance(user.id);
+    const taxSet = boxAssignment.tax_amount ?? null;
+    const tier = tiers.find(t => t.key === boxAssignment.forced_outcome) || tiers[0];
+    if (!tier) { setOpeningBox(false); return; }
+    setTimeout(async () => {
+      await recordClaim(user.id, 'magic_box', tier.amount, tier.label);
+      if (tier.amount > 0) await addToBalance(user.id, tier.amount);
+      await recordRewardReceipt(user.id, user.name, 'magic_box', tier.amount);
+      setBoxPrize(tier.amount > 0 ? `+$${tier.amount.toFixed(2)}` : 'No win');
+      setBoxResult(`${tier.icon} ${tier.label} — ${tier.amount > 0 ? `+$${tier.amount.toFixed(2)}` : 'Lose'}`);
+      toast[tier.amount > 0 ? 'success' : 'error'](`${tier.label}: ${tier.amount > 0 ? `+$${tier.amount.toFixed(2)}` : 'Lose'}`);
+      savePayout({ label: `Magic Box — ${tier.label}`, amount: tier.amount, before, tax: taxSet, assignmentId: boxAssignment.id });
+      setOpeningBox(false);
+      setClaimedNow(true);
+      reload();
+    }, 1700);
+  };
+
+  const UNAVAILABLE_MSG: Record<string, string> = {
+    checkin: 'Daily Check-in is currently unavailable',
+    spin: 'Spin & Win currently unavailable',
+    magic_box: 'Magic Box is currently unavailable',
+  };
+  const notifyUnavailable = (type: 'checkin' | 'spin' | 'magic_box') => {
+    toast.error(UNAVAILABLE_MSG[type], { description: 'Please check back later.' });
+  };
+  const LockBadge = ({ open }: { open: boolean }) => (
+    <div
+      className={`h-8 w-8 rounded-full flex items-center justify-center ${
+        open ? 'bg-emerald-500/15 text-emerald-600' : 'bg-muted text-muted-foreground'
+      }`}
+      title={open ? 'Unlocked' : 'Locked'}
+    >
+      {open ? <LockOpen className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
+    </div>
+  );
+
+  return (
+    <div className="max-w-3xl mx-auto space-y-4 animate-fade-in pb-20">
+      <div className="flex items-center gap-3">
+        <Button variant="ghost" size="icon" onClick={() => navigate(-1)}><ArrowLeft className="h-5 w-5" /></Button>
+        <div>
+          <h1 className="font-display text-xl font-bold">Daily Events & Rewards</h1>
+          <p className="text-xs text-muted-foreground">Check-in, Spin & Win, and Magic Box</p>
+        </div>
+      </div>
+
+      {/* Check-in */}
+      {payout && (
+        <div className="rounded-2xl border bg-card p-5 shadow-sm space-y-3 animate-fade-in">
+          <h3 className="font-display font-bold">{payout.label}</h3>
+          <div className="space-y-2 text-sm">
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground">Account balance</span>
+              <span className="font-semibold">${payout.before.toFixed(2)}</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground">+ Reward amount</span>
+              <span className="font-semibold text-emerald-600">+${payout.amount.toFixed(2)}</span>
+            </div>
+            <div className="flex items-center justify-between border-t pt-2">
+              <span className="font-medium">Total balance</span>
+              <span className="font-display text-lg font-black">${(payout.before + payout.amount).toFixed(2)}</span>
+            </div>
+          </div>
+          <Button className="w-full" onClick={() => setWithdrawOpen(true)}>Withdraw</Button>
+        </div>
+      )}
+
+      <Dialog open={withdrawOpen} onOpenChange={setWithdrawOpen}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="font-display">Withdraw funds</DialogTitle>
+          </DialogHeader>
+          {payout && (
+            <div className="space-y-4">
+              <div className="rounded-xl border bg-muted/30 p-4 text-center">
+                <p className="text-xs text-muted-foreground">Total withdrawable amount</p>
+                <p className="font-display text-3xl font-black">${(payout.before + payout.amount).toFixed(2)}</p>
+              </div>
+              {payout.tax !== null && payout.tax > 0 ? (
+                <>
+                  <div className="flex items-center justify-between rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm">
+                    <span className="font-medium">Withdrawal tax due</span>
+                    <span className="font-display font-black text-amber-600">${payout.tax.toFixed(2)}</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Pay the withdrawal tax to release your funds. Taxes are paid from your deposit wallet.
+                  </p>
+                  <Button className="w-full" onClick={() => { setWithdrawOpen(false); navigate('/dashboard/wallet'); }}>
+                    Pay tax ${payout.tax.toFixed(2)}
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <p className="text-xs text-muted-foreground text-center">No tax is required for this withdrawal.</p>
+                  <Button className="w-full" onClick={() => { setWithdrawOpen(false); navigate('/dashboard/wallet'); }}>
+                    Continue to withdrawal
+                  </Button>
+                </>
+              )}
+              <Button variant="ghost" className="w-full" onClick={() => setWithdrawOpen(false)}>Not now</Button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {claimedNow && (
+        <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 flex items-center justify-between gap-3 animate-fade-in">
+          <p className="text-sm font-medium">Reward claimed — this event is now closed.</p>
+          <Button size="sm" onClick={() => navigate('/dashboard/submit')}>Continue task</Button>
+        </div>
+      )}
+      <div
+        className={`rounded-2xl border bg-card p-5 shadow-sm ${
+          !checkinEnabled || !checkinAssigned ? 'cursor-pointer hover:bg-muted/30 transition-colors' : ''
+        }`}
+        onClick={() => { if (!checkinEnabled || !checkinAssigned) notifyUnavailable('checkin'); }}
+      >
+        <div className="flex items-center gap-3 mb-4">
+          <div className="h-10 w-10 rounded-xl bg-emerald-500/10 flex items-center justify-center">
+            <CalendarCheck className="h-5 w-5 text-emerald-500" />
+          </div>
+          <div className="flex-1">
+            <h2 className="font-display font-bold">Daily Check-in</h2>
+            <p className="text-xs text-muted-foreground">Claim your daily reward</p>
+          </div>
+          <LockBadge open={checkinEnabled && checkinAssigned && !checkinPlayed} />
+        </div>
+        {checkinEnabled && checkinAssigned && (
+            <div className="space-y-3">
+              <div className="text-center py-6 rounded-xl bg-gradient-to-br from-emerald-500/10 to-emerald-500/5 border border-emerald-500/20">
+                <p className="text-xs text-muted-foreground">Today's Reward</p>
+                <p className="text-3xl font-display font-black text-emerald-600">${Number(checkinConf.reward || 0).toFixed(2)}</p>
+              </div>
+              <Button className="w-full" onClick={handleCheckin} disabled={checkinPlayed}>
+                {checkinPlayed ? 'Already checked in' : 'Check in now'}
+              </Button>
+            </div>
+          )}
+      </div>
+
+      {/* Spin */}
+      <div
+        className={`rounded-2xl border bg-card p-5 shadow-sm ${
+          !spinEnabled || !spinAssigned || segments.length === 0 ? 'cursor-pointer hover:bg-muted/30 transition-colors' : ''
+        }`}
+        onClick={() => { if (!spinEnabled || !spinAssigned || segments.length === 0) notifyUnavailable('spin'); }}
+      >
+        <div className="flex items-center gap-3 mb-4">
+          <div className="h-10 w-10 rounded-xl bg-violet-500/10 flex items-center justify-center">
+            <Sparkles className="h-5 w-5 text-violet-500" />
+          </div>
+          <div className="flex-1">
+            <h2 className="font-display font-bold">Spin & Win</h2>
+            <p className="text-xs text-muted-foreground">Spin the wheel for a chance to win</p>
+          </div>
+          <LockBadge open={spinEnabled && spinAssigned && !spinPlayed && segments.length > 0} />
+        </div>
+        {spinEnabled && spinAssigned && segments.length > 0 && (
+            <div className="space-y-4">
+              <SpinWheel segments={segments} angle={spinAngle} spinning={spinning} />
+              <Button className="w-full" onClick={handleSpin} disabled={spinning || spinPlayed}>
+                {spinning ? 'Spinning…' : spinPlayed ? 'Already spun' : 'Spin'}
+              </Button>
+            </div>
+          )}
+      </div>
+
+      {/* Magic Box */}
+      <div
+        className={`rounded-2xl border bg-card p-5 shadow-sm ${
+          !boxEnabled || !boxAssigned ? 'cursor-pointer hover:bg-muted/30 transition-colors' : ''
+        }`}
+        onClick={() => { if (!boxEnabled || !boxAssigned) notifyUnavailable('magic_box'); }}
+      >
+        <div className="flex items-center gap-3 mb-4">
+          <div className="h-10 w-10 rounded-xl bg-amber-500/10 flex items-center justify-center">
+            <Gift className="h-5 w-5 text-amber-500" />
+          </div>
+          <div className="flex-1">
+            <h2 className="font-display font-bold">Magic Box</h2>
+            <p className="text-xs text-muted-foreground">Open your mystery reward</p>
+          </div>
+          <LockBadge open={boxEnabled && boxAssigned && !boxPlayed} />
+        </div>
+        {boxEnabled && boxAssigned && (
+            <div className="space-y-3">
+              <div className="text-center py-8 rounded-xl bg-gradient-to-br from-amber-500/15 to-amber-500/5 border border-amber-500/20">
+                <MagicBoxVisual
+                  state={openingBox ? 'shaking' : (boxResult || boxPlayed) ? 'opened' : 'idle'}
+                  selected={boxPick}
+                  prize={boxPrize}
+                  onSelect={boxPlayed ? () => {} : handleOpenBox}
+                />
+                {boxResult && <p className="mt-3 font-display font-bold text-lg">{boxResult}</p>}
+              </div>
+              <p className="text-center text-xs text-muted-foreground">
+                {openingBox ? 'Opening…' : (boxResult || boxPlayed) ? 'Box opened' : 'Tap a box to open it'}
+              </p>
+            </div>
+          )}
+      </div>
+
+      {/* History */}
+      {claims.length > 0 && (
+        <div className="rounded-2xl border bg-card p-5">
+          <h3 className="font-display font-bold mb-3">Recent Rewards</h3>
+          <div className="space-y-2">
+            {claims.slice(0, 8).map(c => (
+              <div key={c.id} className="flex items-center justify-between text-sm py-2 border-b last:border-0">
+                <span className="capitalize">{c.event_type.replace('_',' ')}</span>
+                <span className="text-muted-foreground text-xs">{new Date(c.claimed_at).toLocaleString()}</span>
+                <span className={`font-semibold ${c.amount > 0 ? 'text-green-600' : 'text-muted-foreground'}`}>{c.amount > 0 ? `+$${c.amount.toFixed(2)}` : c.result}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
