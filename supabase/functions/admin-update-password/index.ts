@@ -24,7 +24,7 @@ Deno.serve(async (req) => {
 
     const { data: profile } = await supabaseAdmin
       .from("profiles").select("role").eq("user_id", user.id).single();
-    if (!profile || profile.role !== "admin") {
+    if (!profile || !["admin", "super_admin"].includes(profile.role)) {
       return new Response(JSON.stringify({ error: "Forbidden" }), {
         status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });

@@ -28,7 +28,7 @@ Deno.serve(async (req) => {
           .select("role")
           .eq("user_id", user.id)
           .single();
-        if (!profile || profile.role !== "admin") {
+        if (!profile || !["admin", "super_admin"].includes(profile.role)) {
           return new Response(JSON.stringify({ error: "Unauthorized" }), {
             status: 403,
             headers: { ...corsHeaders, "Content-Type": "application/json" },
