@@ -14,7 +14,8 @@ export interface ChatTextDocument {
   blocks: ChatTextBlock[];
 }
 
-const CHAT_FORMAT_PREFIX = '[[bluetuskr-chat-v1]]';
+const CHAT_FORMAT_PREFIX = '[[klook-chat-v1]]';
+const CHAT_FORMAT_PATTERN = /^\[\[[a-z0-9-]+-chat-v1\]\]/i;
 
 function normalizeColor(color: unknown): string | undefined {
   if (typeof color !== 'string' || !color) return undefined;
@@ -35,9 +36,9 @@ function isChatTextDocument(value: unknown): value is ChatTextDocument {
 }
 
 export function parseChatTextDocument(text: string): ChatTextDocument | null {
-  if (!text.startsWith(CHAT_FORMAT_PREFIX)) return null;
+  if (!CHAT_FORMAT_PATTERN.test(text)) return null;
   try {
-    const parsed: unknown = JSON.parse(text.slice(CHAT_FORMAT_PREFIX.length));
+    const parsed: unknown = JSON.parse(text.slice(text.indexOf(']]') + 2));
     if (!isChatTextDocument(parsed)) return null;
     const blocks = parsed.blocks.map((block): ChatTextBlock => {
       if (!block || typeof block !== 'object' || !Array.isArray((block as ChatTextBlock).runs)) {

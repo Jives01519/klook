@@ -23,31 +23,26 @@ import checkinProgramImg from '@/assets/checkin-program.png';
 import membershipChartImg from '@/assets/membership-chart.png';
 import depositBonusPoster from '@/assets/deposit-bonus-poster.png';
 
-const levelConfig: Record<string, { img: string; border: string; btnBg: string; btnText: string; btnBorder: string }> = {
+const levelConfig: Record<string, { img: string; border: string }> = {
   Normal: {
     img: badgeNormal,
-    border: 'border-slate-500/40',
-    btnBg: 'bg-gradient-to-r from-slate-600 to-slate-700', btnText: 'text-white', btnBorder: 'border-slate-400/50',
+    border: 'border-slate-200',
   },
   Silver: {
     img: badgeSilver,
-    border: 'border-slate-300/50',
-    btnBg: 'bg-gradient-to-r from-slate-300 to-slate-500', btnText: 'text-slate-900', btnBorder: 'border-slate-200/60',
+    border: 'border-slate-200',
   },
   Gold: {
     img: badgeGold,
-    border: 'border-amber-500/50',
-    btnBg: 'bg-gradient-to-r from-yellow-400 to-amber-600', btnText: 'text-white', btnBorder: 'border-amber-300/60',
+    border: 'border-amber-200',
   },
   Platinum: {
     img: badgePlatinum,
-    border: 'border-fuchsia-500/40',
-    btnBg: 'bg-gradient-to-r from-purple-500 to-fuchsia-600', btnText: 'text-white', btnBorder: 'border-fuchsia-300/60',
+    border: 'border-fuchsia-200',
   },
   Diamond: {
     img: badgeDiamond,
-    border: 'border-cyan-400/50',
-    btnBg: 'bg-gradient-to-r from-cyan-300 to-sky-500', btnText: 'text-slate-900', btnBorder: 'border-cyan-200/60',
+    border: 'border-cyan-200',
   },
 };
 
@@ -191,40 +186,39 @@ export default function ActivityInfo() {
                 const cfg = levelConfig[lvl.level] || levelConfig.Normal;
                 const stats = data.membershipData.find(m => m.level === lvl.level);
                 return (
-                  <div key={lvl.level} className={`relative overflow-hidden rounded-2xl border-2 ${cfg.border} p-6 hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 bg-gradient-to-br from-[hsl(220,30%,10%)] via-[hsl(225,28%,13%)] to-[hsl(220,30%,8%)] shadow-xl`}>
-                    <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_rgba(255,255,255,0.06),_transparent_60%)] pointer-events-none" />
-                    <div className="absolute top-3 right-3 text-[10px] font-bold tracking-[0.2em] text-white/30 uppercase">Tier</div>
+                  <div key={lvl.level} className={`relative overflow-hidden rounded-2xl border ${cfg.border} bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md`}>
+                    <div className="absolute right-3 top-3 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">Tier</div>
                     <div className="relative flex flex-col items-center text-center mb-5">
                       <div className="relative mb-3 flex items-center justify-center">
                         <img
                           src={cfg.img}
                           alt={`${lvl.level} badge`}
-                          className="relative h-20 w-20 sm:h-24 sm:w-24 md:h-28 md:w-28 object-contain drop-shadow-[0_6px_14px_rgba(0,0,0,0.55)]"
+                          className="relative h-20 w-20 object-contain sm:h-24 sm:w-24 md:h-28 md:w-28"
                         />
                       </div>
-                      <h4 className="font-display font-black text-xl text-white tracking-wider uppercase">{lvl.level}</h4>
-                      <div className="mt-1 h-px w-12 bg-gradient-to-r from-transparent via-white/40 to-transparent" />
+                      <h4 className="font-display text-xl font-black uppercase tracking-wider text-slate-900">{lvl.level}</h4>
+                      <div className="mt-1 h-px w-12 bg-orange-200" />
                     </div>
                     {stats && (
-                      <div className="relative grid grid-cols-3 gap-2 mb-5 rounded-xl border border-white/10 bg-white/[0.03] p-3 backdrop-blur-sm">
+                      <div className="relative mb-5 grid grid-cols-3 gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
                         <div className="text-center">
-                          <p className="text-[9px] font-bold tracking-widest text-white/40 uppercase mb-1">Deposit</p>
-                          <p className="text-sm font-black text-white">{stats.deposit}</p>
+                          <p className="mb-1 text-[9px] font-bold uppercase tracking-widest text-slate-500">Deposit</p>
+                          <p className="text-sm font-black text-slate-900">{stats.deposit}</p>
                         </div>
-                        <div className="text-center border-x border-white/10">
-                          <p className="text-[9px] font-bold tracking-widest text-white/40 uppercase mb-1">Tasks</p>
-                          <p className="text-sm font-black text-white">{stats.dailyTasks}<span className="text-white/40 font-bold">/day</span></p>
+                        <div className="border-x border-slate-200 text-center">
+                          <p className="mb-1 text-[9px] font-bold uppercase tracking-widest text-slate-500">Tasks</p>
+                          <p className="text-sm font-black text-slate-900">{stats.dailyTasks}<span className="font-bold text-slate-500">/day</span></p>
                         </div>
                         <div className="text-center">
-                          <p className="text-[9px] font-bold tracking-widest text-white/40 uppercase mb-1">Profit</p>
-                          <p className="text-sm font-black text-white">{stats.commission}</p>
+                          <p className="mb-1 text-[9px] font-bold uppercase tracking-widest text-slate-500">Profit</p>
+                          <p className="text-sm font-black text-slate-900">{stats.commission}</p>
                         </div>
                       </div>
                     )}
                     <ul className="relative space-y-3 mb-5">
                       {lvl.perks.map(p => (
-                        <li key={p} className="text-sm text-white/75 flex items-start gap-2.5 font-medium leading-relaxed">
-                          <span className="text-white/40 mt-1 text-xs">◆</span>
+                        <li key={p} className="flex items-start gap-2.5 text-sm font-medium leading-relaxed text-slate-600">
+                          <span className="mt-1 text-xs text-primary">◆</span>
                           {p}
                         </li>
                       ))}
@@ -232,7 +226,7 @@ export default function ActivityInfo() {
                     {lvl.level.toLowerCase() !== currentLevel.toLowerCase() && (
                       <Button
                         size="sm"
-                        className={`relative w-full font-bold uppercase tracking-wider text-xs py-5 ${cfg.btnBg} ${cfg.btnText} hover:opacity-90 hover:shadow-lg border ${cfg.btnBorder} rounded-lg shadow-md`}
+                        className="relative w-full rounded-lg bg-primary py-5 text-xs font-bold uppercase tracking-wider text-white shadow-sm hover:bg-orange-700 hover:shadow-md"
                         onClick={() => handleUpgrade(lvl.level)}
                       >
                         Upgrade to {lvl.level}

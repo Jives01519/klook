@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import logoDark from '@/assets/logo.png';
 import { useNavigate, Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,6 +10,7 @@ import { hasAdminAccess } from '@/lib/userStore';
 import { toast } from 'sonner';
 import { Eye, EyeOff, User, Mail, Lock, Key, ArrowLeft, ArrowRight, Phone } from 'lucide-react';
 import FloatingSupport from '@/components/FloatingSupport';
+import KlookLogo from '@/components/KlookLogo';
 
 const COUNTRY_CODES = [
   { code: '+1', iso: 'us', label: 'US' },
@@ -121,7 +121,11 @@ export default function SignUp() {
       const phone = phoneNumber ? `${countryCode}${phoneNumber}` : '';
       const result = await signup({ name, username, email, password, transactionPassword, referralCode, phone });
       if (result.success) {
-        toast.success('Account created successfully. Please sign in.');
+        toast.success(
+          result.emailConfirmationRequired
+            ? 'Account created. Confirm your email from the link we sent before signing in.'
+            : 'Account created successfully. Please sign in.',
+        );
         navigate('/signin', { replace: true });
       } else {
         toast.error(result.error || 'Signup failed');
@@ -151,7 +155,7 @@ export default function SignUp() {
       {/* Card Box */}
       <div className="w-full max-w-3xl rounded-2xl border-2 border-border bg-card shadow-xl p-5 sm:p-6 space-y-4">
         <div className="text-center space-y-1">
-          <img src={logoDark} alt="BlueTuskr" className="h-10 object-contain mx-auto" />
+          <KlookLogo imageClassName="mx-auto h-10" />
           <p className="text-xs font-bold text-muted-foreground tracking-wide uppercase">Create your account</p>
         </div>
 

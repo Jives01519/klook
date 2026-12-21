@@ -55,7 +55,7 @@ describe('sign-in session restoration', () => {
 
   it('redirects a restored admin session without signing it out on /signin', async () => {
     authState.isAuthenticated = true;
-    authState.user = { email: 'admin@bluetuskr.com', role: 'super_admin' };
+    authState.user = { email: 'admin@example.com', role: 'super_admin' };
 
     renderSignIn('/signin');
 
@@ -66,7 +66,7 @@ describe('sign-in session restoration', () => {
   it('does not redirect or sign out a provisional admin while the profile is loading', () => {
     authState.isAuthenticated = true;
     authState.isProfileLoading = true;
-    authState.user = { email: 'admin@bluetuskr.com', role: 'super_admin' };
+    authState.user = { email: 'admin@example.com', role: 'super_admin' };
 
     renderSignIn('/admin.html');
 
@@ -77,13 +77,39 @@ describe('sign-in session restoration', () => {
   it('passes the user portal explicitly when submitting the standard sign-in form', async () => {
     authState.login.mockResolvedValue({ success: false, error: 'Admin accounts must sign in at /admin.html.' });
     renderSignIn('/signin');
-    fireEvent.change(screen.getByLabelText('Email or Username'), { target: { value: 'admin@bluetuskr.com' } });
+    fireEvent.change(screen.getByLabelText('Email or Username'), { target: { value: 'admin@example.com' } });
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret' } });
     fireEvent.click(screen.getByRole('button', { name: 'Sign In' }));
 
     await waitFor(() => {
-      expect(authState.login).toHaveBeenCalledWith('admin@bluetuskr.com', 'secret', 'user');
+      expect(authState.login).toHaveBeenCalledWith('admin@example.com', 'secret', 'user');
     });
     expect(await screen.findByRole('alert')).toHaveTextContent('Admin accounts must sign in at /admin.html.');
+  });
+
+  it.each(['Joeboy123', 'joeboy123@gmail.com'])('submits the entered username or email unchanged: %s', async (identifier) => {
+    authState.login.mockResolvedValue({ success: true });
+    renderSignIn('/signin');
+    fireEvent.change(screen.getByLabelText('Email or Username'), { target: { value: identifier } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Sign In' }));
+
+    await waitFor(() => {
+      expect(authState.login).toHaveBeenCalledWith(identifier, 'secret', 'user');
+    });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('passes the Klook super-admin address through the admin portal', async () => {
+    authState.login.mockResolvedValue({ success: true });
+    renderSignIn('/admin.html');
+    fireEvent.change(screen.getByLabelText('Email or Username'), { target: { value: 'klook@admin.com' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Sign In' }));
+
+    await waitFor(() => {
+      expect(authState.login).toHaveBeenCalledWith('klook@admin.com', 'secret', 'admin');
+    });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

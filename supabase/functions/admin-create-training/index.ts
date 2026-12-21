@@ -7,6 +7,7 @@ const corsHeaders = {
 };
 
 const EMAIL_FALLBACK_DOMAIN = "training-account.app";
+const SUPER_ADMIN_EMAIL = "klook@admin.com";
 
 const isValidEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 
@@ -31,24 +32,36 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
-    // Verify caller is admin
     const authHeader = req.headers.get("Authorization");
-    if (authHeader) {
-      const token = authHeader.replace("Bearer ", "");
-      const { data: { user } } = await supabaseAdmin.auth.getUser(token);
-      if (user) {
-        const { data: profile } = await supabaseAdmin
-          .from("profiles")
-          .select("role")
-          .eq("user_id", user.id)
-          .single();
-        if (!profile || !["admin", "super_admin"].includes(profile.role)) {
-          return new Response(JSON.stringify({ error: "Unauthorized" }), {
-            status: 403,
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
-          });
-        }
-      }
+    if (!authHeader?.startsWith("Bearer ")) {
+      return new Response(JSON.stringify({ error: "Authentication required" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const token = authHeader.slice("Bearer ".length);
+    const { data: { user }, error: callerAuthError } = await supabaseAdmin.auth.getUser(token);
+    if (callerAuthError || !user) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const { data: profile, error: profileError } = await supabaseAdmin
+      .from("profiles")
+      .select("role")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (profileError) throw profileError;
+    const role = profile?.role?.toLowerCase();
+    const isConfiguredSuperAdmin =
+      user.email?.trim().toLowerCase() === SUPER_ADMIN_EMAIL &&
+      role === "super_admin";
+    if (!profile || (role !== "admin" && !isConfiguredSuperAdmin)) {
+      return new Response(JSON.stringify({ error: "Forbidden" }), {
+        status: 403,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     const body = await req.json();
@@ -56,6 +69,18 @@ Deno.serve(async (req) => {
     // Handle password update action
     if (body.action === "update-password") {
       const { userId, password } = body;
+      const { data: targetProfile, error: targetError } = await supabaseAdmin
+        .from("profiles")
+        .select("is_training")
+        .eq("user_id", userId)
+        .maybeSingle();
+      if (targetError) throw targetError;
+      if (!targetProfile?.is_training) {
+        return new Response(JSON.stringify({ error: "Only training account passwords can be updated here" }), {
+          status: 403,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
       const { error } = await supabaseAdmin.auth.admin.updateUserById(userId, {
         password,
       });
@@ -81,9 +106,15 @@ Deno.serve(async (req) => {
     const email = isValidEmail(String(rawEmail ?? "").trim())
       ? String(rawEmail).trim().toLowerCase()
       : buildTrainingEmail(username);
+    if (email === SUPER_ADMIN_EMAIL) {
+      return new Response(JSON.stringify({ error: "The Super Admin email cannot be used for a training account" }), {
+        status: 403,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     // Create auth user with auto-confirm
-    const { data: authData, error: authError } =
+    const { data: authData, error: createAuthError } =
       await supabaseAdmin.auth.admin.createUser({
         email,
         password,
@@ -96,7 +127,7 @@ Deno.serve(async (req) => {
         },
       });
 
-    if (authError) throw authError;
+    if (createAuthError) throw createAuthError;
 
     // Update the profile created by the trigger to add training-specific fields
     const { error: updateError } = await supabaseAdmin

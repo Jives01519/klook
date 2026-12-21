@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0" stop-color="#fff5ee"/>
+      <stop offset="1" stop-color="#ffe1ce"/>
+    </linearGradient>
+    <pattern id="dots" width="32" height="32" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.5" fill="#ff5b00" opacity=".14"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect width="1200" height="630" fill="url(#dots)"/>
+  <circle cx="1010" cy="110" r="250" fill="#ff5b00" opacity=".09"/>
+  <circle cx="1095" cy="590" r="255" fill="#ff5b00" opacity=".13"/>
+  <rect x="92" y="92" width="62" height="62" rx="20" fill="#ff5b00"/>
+  <path d="M123 105c-10 0-18 8-18 18 0 13 17 26 18 26s18-13 18-26c0-10-8-18-18-18Zm0 25a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z" fill="#fff"/>
+  <text x="174" y="143" fill="#17212b" font-family="Arial, Helvetica, sans-serif" font-size="54" font-weight="800" letter-spacing="-3">Klook</text>
+  <text x="92" y="312" fill="#17212b" font-family="Arial, Helvetica, sans-serif" font-size="88" font-weight="800" letter-spacing="-4">Find your perfect stay.</text>
+  <text x="96" y="385" fill="#59646c" font-family="Arial, Helvetica, sans-serif" font-size="31">Hotels, resorts, and places to feel at home.</text>
+  <rect x="96" y="455" width="203" height="8" rx="4" fill="#ff5b00"/>
+</svg>

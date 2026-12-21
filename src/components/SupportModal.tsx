@@ -23,8 +23,8 @@ interface SupportModalProps {
   bottomNavVisible?: boolean;
 }
 
-const CONSENT_KEY = 'bluetuskr_support_chat_consent';
-const quickReplies = ['Get a Performance Review', 'Talk to a person', "I'm a current client"];
+const CONSENT_KEY = 'klook_support_chat_consent';
+const quickReplies = ['Help with a booking', 'Talk to a person', "I'm planning a trip"];
 
 export default function SupportModal({ open, onOpenChange, bottomNavVisible = false }: SupportModalProps) {
   const { user } = useAuth();
@@ -207,13 +207,13 @@ export default function SupportModal({ open, onOpenChange, bottomNavVisible = fa
           : `${bottomNavVisible ? 'bottom-[calc(6rem+env(safe-area-inset-bottom))]' : 'bottom-6'} right-4 h-[min(600px,calc(100dvh-56px))] w-[min(516px,calc(100vw-32px))] rounded-2xl sm:bottom-6 sm:right-6`
       }`}
     >
-      <header className="flex h-[90px] shrink-0 items-center gap-3 bg-[#100b78] px-4 text-white">
-        <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-white bg-[#17127f]">
+      <header className="flex h-[90px] shrink-0 items-center gap-3 bg-[#FF5B00] px-4 text-white">
+        <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-white bg-[#e65200]">
           <Headset className="h-6 w-6" aria-hidden="true" />
-          <span className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-[#100b78] bg-[#35c978]" />
+          <span className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-[#FF5B00] bg-[#35c978]" />
         </div>
         <div className="min-w-0 flex-1">
-          <h2 id="support-chat-title" className="truncate text-sm font-bold sm:text-base">BlueTuskr Marketplaces</h2>
+          <h2 id="support-chat-title" className="truncate text-sm font-bold sm:text-base">Klook support</h2>
           <p className="text-xs text-white/75">We&apos;re here to help</p>
         </div>
         <button
@@ -236,12 +236,12 @@ export default function SupportModal({ open, onOpenChange, bottomNavVisible = fa
 
       <div className="flex-1 space-y-3 overflow-y-auto bg-white px-4 py-5 sm:px-5">
         <div className="flex items-start gap-2.5">
-          <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#100b78] text-white">
+          <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FF5B00] text-white">
             <Headset className="h-5 w-5" />
           </div>
           <div className="space-y-2">
             <p className="w-fit max-w-[330px] rounded-2xl rounded-tl-md bg-[#f2f2f4] px-4 py-3 text-sm leading-5">
-              Hey there. Selling on Amazon or Walmart?
+              Planning a hotel stay? We can help with destinations, bookings, or your trip.
             </p>
             <p className="w-fit max-w-[330px] rounded-2xl rounded-tl-md bg-[#f2f2f4] px-4 py-3 text-sm leading-5">
               What brings you by today?
@@ -256,7 +256,7 @@ export default function SupportModal({ open, onOpenChange, bottomNavVisible = fa
               type="button"
               disabled={!consentAccepted}
               onClick={() => setText(reply)}
-              className="rounded-xl border border-[#aaaab0] px-3 py-2 text-xs font-medium text-[#687d9b] transition-colors hover:border-[#100b78] hover:text-[#100b78] disabled:cursor-not-allowed disabled:opacity-70"
+              className="rounded-xl border border-[#e5e7eb] px-3 py-2 text-xs font-medium text-slate-600 transition-colors hover:border-[#FF5B00] hover:text-[#e65200] disabled:cursor-not-allowed disabled:opacity-70"
             >
               {reply}
             </button>
@@ -267,7 +267,7 @@ export default function SupportModal({ open, onOpenChange, bottomNavVisible = fa
             href={`https://wa.me/${whatsappNumber.replace(/\D/g, '')}`}
             target="_blank"
             rel="noreferrer"
-            className="ml-[50px] inline-flex items-center gap-1.5 text-xs font-medium text-[#100b78] hover:underline"
+            className="ml-[50px] inline-flex items-center gap-1.5 text-xs font-medium text-[#e65200] hover:underline"
           >
             <MessageCircle className="h-3.5 w-3.5" />
             Chat with us on WhatsApp
@@ -278,7 +278,7 @@ export default function SupportModal({ open, onOpenChange, bottomNavVisible = fa
           const isMe = message.senderId === userId;
           return (
             <div key={message.id} className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}>
-              <div className={`max-w-[80%] rounded-2xl px-4 py-2 ${isMe ? 'rounded-br-md bg-[#100b78] text-white' : 'rounded-bl-md bg-[#f2f2f4] text-[#20212b]'}`}>
+              <div className={`max-w-[80%] rounded-2xl px-4 py-2 ${isMe ? 'rounded-br-md bg-[#FF5B00] text-white' : 'rounded-bl-md bg-[#f2f2f4] text-[#20212b]'}`}>
                 {!isMe && <p className="mb-1 text-xs font-semibold opacity-70">{message.senderName}</p>}
                 {message.fileUrl && message.fileType === 'image' && (
                   <ChatImage src={message.fileUrl} alt={message.fileName} className="mb-1 max-h-48 max-w-full rounded-lg object-cover" />
@@ -306,12 +306,12 @@ export default function SupportModal({ open, onOpenChange, bottomNavVisible = fa
         <div className="shrink-0 border-t border-[#eeeef1] bg-[#f7f5f4] px-5 py-5 text-center sm:px-7">
           <p className="text-sm leading-7 text-[#526b88]">
             This chat service uses a cookie to interact with you and maintain your chat history. Our service provider will monitor and record this chat for quality assurance (see their{' '}
-            <a className="text-blue-700 underline" href="https://www.bluetuskr.com/privacy-policy" target="_blank" rel="noreferrer">Privacy Policy</a>).
+            <a className="text-blue-700 underline" href="https://www.klook.com/privacy/" target="_blank" rel="noreferrer">Privacy Policy</a>).
           </p>
           <button
             type="button"
             onClick={acceptConsent}
-            className="mt-4 rounded-full bg-[#100b78] px-8 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#21199b]"
+            className="mt-4 rounded-full bg-[#FF5B00] px-8 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#e65200]"
           >
             I agree
           </button>
@@ -348,13 +348,13 @@ export default function SupportModal({ open, onOpenChange, bottomNavVisible = fa
               placeholder="Type a message..."
               aria-label="Type a message"
               rows={1}
-              className="max-h-28 min-h-10 flex-1 resize-none rounded-2xl border border-[#dedee5] bg-white px-4 py-2.5 text-sm outline-none focus:border-[#100b78]"
+              className="max-h-28 min-h-10 flex-1 resize-none rounded-2xl border border-[#dedee5] bg-white px-4 py-2.5 text-sm outline-none focus:border-[#FF5B00]"
             />
             <button
               type="submit"
               disabled={!text.trim() || isSending}
               aria-label="Send message"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#100b78] text-white hover:bg-[#21199b] disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FF5B00] text-white hover:bg-[#e65200] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Send className="h-4 w-4" />
             </button>

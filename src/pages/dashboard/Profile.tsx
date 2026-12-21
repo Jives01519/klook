@@ -12,11 +12,11 @@ import { Separator } from '@/components/ui/separator';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { MEMBERSHIP_LABELS } from '@/types/membership';
 import { MembershipBadge } from '@/components/MembershipBadge';
-import { getRegisteredUsers, getTrainingAccounts, updateRegisteredUser, updateSuperAdmin, getSuperAdmin, getSuperAdminPassword, isSuperAdminEmail } from '@/lib/userStore';
+import { getRegisteredUsers, getTrainingAccounts, updateRegisteredUser, updateSuperAdmin, getSuperAdmin, getSuperAdminPassword, hasSuperAdminAccess } from '@/lib/userStore';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import {
-  UserCircle, Camera, Copy, Shield, Star, Mail, Lock, KeyRound,
+  UserCircle, Camera, Copy, Shield, Star, Mail, Lock, KeyRound, ArrowLeft,
   Calendar, CreditCard, ArrowDownToLine, ArrowUpFromLine, Activity,
   Award, HelpCircle, FileText, LogOut, Eye, EyeOff, Pencil, Check, X, DollarSign, ChevronDown, CalendarCheck, ChevronRight
 } from 'lucide-react';
@@ -35,7 +35,7 @@ export default function Profile() {
   const [cloudProfile, setCloudProfile] = useState<ProfileData | null>(null);
   const [accountOpen, setAccountOpen] = useState(true);
 
-  const isSuperAdminUser = isSuperAdminEmail(user?.email);
+  const isSuperAdminUser = hasSuperAdminAccess(user?.email, user?.role);
 
   useEffect(() => {
     if (user && !isSuperAdminUser) {
@@ -162,10 +162,10 @@ export default function Profile() {
   const menuItems = [
     { icon: ArrowDownToLine, label: 'Deposit', color: 'text-green-500', action: () => navigate('/dashboard/wallet') },
     { icon: ArrowUpFromLine, label: 'Withdraw', color: 'text-orange-500', action: () => navigate('/dashboard/wallet') },
-    { icon: Activity, label: 'Activities', color: 'text-violet-500', action: () => navigate('/dashboard/activity') },
-    { icon: Award, label: 'Certification', color: 'text-cyan-500', action: () => toast.info('Certification coming soon') },
+    { icon: Activity, label: 'Activities', color: 'text-violet-500', action: () => navigate('/dashboard/activities') },
+    { icon: Award, label: 'Certification', color: 'text-cyan-500', action: () => navigate('/dashboard/certificate') },
     { icon: HelpCircle, label: 'FAQ', color: 'text-amber-500', action: () => navigate('/dashboard/faq') },
-    { icon: FileText, label: 'About Us', color: 'text-blue-500', action: () => toast.info('About Us coming soon') },
+    { icon: FileText, label: 'About Us', color: 'text-blue-500', action: () => navigate('/dashboard/about') },
   ];
 
   // Editable row component
@@ -220,63 +220,76 @@ export default function Profile() {
   };
 
   return (
-    <div className="max-w-2xl mx-auto space-y-4 animate-fade-in pb-24">
+    <div className="mx-auto max-w-4xl space-y-5 animate-fade-in pb-24">
+      <div className="flex items-center gap-3">
+        <Button variant="ghost" size="icon" aria-label="Go back to home" onClick={() => navigate('/dashboard')} className="shrink-0 rounded-full">
+          <ArrowLeft className="h-5 w-5" />
+        </Button>
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">Your account</p>
+          <h1 className="font-display text-2xl font-black tracking-tight text-slate-900">Profile</h1>
+        </div>
+      </div>
+
       {/* Profile Header Card */}
-      <Card className="border-2 rounded-xl overflow-hidden">
-        <div className="h-20 bg-gradient-to-r from-primary/20 via-primary/10 to-accent/20 relative" />
-        <CardContent className="pt-0 pb-4 -mt-10 px-4">
+      <Card className="overflow-hidden rounded-2xl border border-klook-line bg-white shadow-sm">
+        <div className="relative h-20 bg-gradient-to-r from-orange-100 via-orange-50 to-white" />
+        <CardContent className="-mt-10 px-4 pb-5 pt-0 sm:px-6">
           <div className="flex items-end gap-3">
             <div className="relative">
               <input ref={fileInputRef} type="file" accept="image/*" onChange={handleAvatarChange} className="hidden" />
               {user.avatar ? (
-                <img src={user.avatar} alt={user.name} className="h-16 w-16 rounded-full object-cover border-3 border-background shadow-lg" />
+                <img src={user.avatar} alt={user.name} className="h-[72px] w-[72px] rounded-full border-4 border-white object-cover shadow-md" />
               ) : (
-                <div className="h-16 w-16 rounded-full bg-primary/10 flex items-center justify-center border-3 border-background shadow-lg">
-                  <UserCircle className="h-8 w-8 text-primary" />
+                <div className="flex h-[72px] w-[72px] items-center justify-center rounded-full border-4 border-white bg-orange-50 shadow-md">
+                  <UserCircle className="h-9 w-9 text-primary" />
                 </div>
               )}
               <button
+                type="button"
+                aria-label="Change profile photo"
                 onClick={() => fileInputRef.current?.click()}
-                className="absolute -bottom-1 -right-1 h-6 w-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-md hover:scale-110 transition-transform"
+                className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md transition-transform hover:scale-110"
               >
-                <Camera className="h-3 w-3" />
+                <Camera className="h-3.5 w-3.5" />
               </button>
             </div>
             <div className="flex-1 min-w-0 pb-1">
-              <h2 className="font-display font-black text-lg truncate">{user.name}</h2>
+              <h2 className="truncate font-display text-xl font-black text-slate-900">{user.name}</h2>
               <div className="flex items-center gap-2 mt-0.5">
                 <MembershipBadge level={user.membership} />
-                <span className="text-xs text-muted-foreground">@{user.username}</span>
+                <span className="truncate text-xs text-slate-500">@{user.username}</span>
               </div>
             </div>
           </div>
 
           {/* Stats Row */}
-          <div className="grid grid-cols-3 gap-2 mt-4">
-            <div className="text-center p-2 rounded-lg bg-muted/50 border">
-              <p className="text-[10px] text-muted-foreground font-medium">Balance</p>
-              <p className="font-display font-black text-base text-green-500">${((fullUser as any)?.balance ?? 0).toFixed(2)}</p>
+          <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="rounded-xl border border-klook-line bg-slate-50 p-3 text-center">
+              <p className="text-[10px] font-semibold text-slate-500">Balance</p>
+              <p className="font-display text-lg font-black text-emerald-600">${((fullUser as any)?.balance ?? 0).toFixed(2)}</p>
             </div>
-            <div className="text-center p-2 rounded-lg border-2 border-primary/20 bg-gradient-to-br from-primary/10 to-primary/20">
-              <div className="flex items-center justify-center gap-1 mb-0.5">
-                <DollarSign className="h-3 w-3 text-blue-200" />
-                <p className="text-[10px] text-blue-200 font-bold uppercase">Today's Earnings</p>
+            <div className="rounded-xl border border-orange-200 bg-orange-50 p-3 text-center">
+              <div className="mb-0.5 flex items-center justify-center gap-1">
+                <DollarSign className="h-3 w-3 text-primary" />
+                <p className="text-[10px] font-bold uppercase text-orange-800">Today&apos;s Earnings</p>
               </div>
-              <p className="font-display font-black text-base text-blue-100">${getTodaySubmissions(user.id).reduce((sum, s) => sum + s.profit, 0).toFixed(2)}</p>
+              <p className="font-display text-lg font-black text-primary">${getTodaySubmissions(user.id).reduce((sum, s) => sum + s.profit, 0).toFixed(2)}</p>
             </div>
-            <div className="text-center p-2 rounded-lg bg-muted/50 border">
-              <p className="text-[10px] text-muted-foreground font-medium">Member Since</p>
-              <p className="font-display font-bold text-xs">{user.joinedAt}</p>
+            <div className="rounded-xl border border-klook-line bg-slate-50 p-3 text-center">
+              <p className="text-[10px] font-semibold text-slate-500">Member Since</p>
+              <p className="font-display text-sm font-bold text-slate-900">{user.joinedAt || '—'}</p>
             </div>
           </div>
 
           {/* Referral Code */}
-          <div className="mt-3 flex items-center justify-between p-2.5 rounded-lg bg-primary/5 border border-primary/20">
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="flex items-center justify-between rounded-xl border border-orange-100 bg-orange-50/60 p-3">
             <div className="flex items-center gap-2">
               <Shield className="h-4 w-4 text-primary" />
               <div>
-                <p className="text-[10px] text-muted-foreground font-medium">Referral Code</p>
-                <p className="font-mono font-bold text-sm">{fullUser?.invitationCode || 'N/A'}</p>
+                <p className="text-[10px] font-medium text-slate-500">Referral Code</p>
+                <p className="font-mono text-sm font-bold text-slate-900">{fullUser?.invitationCode || 'N/A'}</p>
               </div>
             </div>
             <Button variant="ghost" size="sm" onClick={copyCode} className="h-7 px-2">
@@ -285,36 +298,21 @@ export default function Profile() {
           </div>
 
           {/* Credit Score */}
-          <div className="mt-3 flex items-center justify-between p-2.5 rounded-lg bg-muted/50 border">
+          <div className="flex items-center justify-between rounded-xl border border-klook-line bg-slate-50 p-3">
             <div className="flex items-center gap-2">
               <CreditCard className="h-4 w-4 text-purple-500" />
               <div>
-                <p className="text-[10px] text-muted-foreground font-medium">Credit Score</p>
-                <p className="font-display font-black text-sm text-primary">{(fullUser as any)?.creditScore ?? 0}</p>
+                <p className="text-[10px] font-medium text-slate-500">Credit Score</p>
+                <p className="font-display text-sm font-black text-primary">{(fullUser as any)?.creditScore ?? 0}</p>
               </div>
             </div>
+          </div>
           </div>
         </CardContent>
       </Card>
 
       {/* Account Details */}
-      {/* Daily Events */}
-      <Card className="border-2 rounded-xl">
-        <CardContent className="p-2">
-          <button
-            onClick={() => navigate('/dashboard/rewards')}
-            className="w-full flex items-center justify-between py-3 px-3 hover:bg-muted/50 rounded-lg transition-colors"
-          >
-            <div className="flex items-center gap-3">
-              <CalendarCheck className="h-4.5 w-4.5 text-primary" />
-              <span className="text-sm font-semibold">Daily Events</span>
-            </div>
-            <ChevronRight className="h-4 w-4 text-muted-foreground" />
-          </button>
-        </CardContent>
-      </Card>
-
-      <Card className="border-2 rounded-xl">
+      <Card className="rounded-2xl border border-klook-line bg-white shadow-sm">
         <CardContent className="p-4">
           <button
             onClick={() => setAccountOpen(o => !o)}
@@ -347,8 +345,24 @@ export default function Profile() {
         </CardContent>
       </Card>
 
+      {/* Daily Events */}
+      <Card className="rounded-2xl border border-klook-line bg-white shadow-sm">
+        <CardContent className="p-2">
+          <button
+            onClick={() => navigate('/dashboard/rewards')}
+            className="w-full flex items-center justify-between py-3 px-3 hover:bg-muted/50 rounded-lg transition-colors"
+          >
+            <div className="flex items-center gap-3">
+              <CalendarCheck className="h-4.5 w-4.5 text-primary" />
+              <span className="text-sm font-semibold">Daily Events</span>
+            </div>
+            <ChevronRight className="h-4 w-4 text-muted-foreground" />
+          </button>
+        </CardContent>
+      </Card>
+
       {/* Quick Menu */}
-      <Card className="border-2 rounded-xl">
+      <Card className="rounded-2xl border border-klook-line bg-white shadow-sm">
         <CardContent className="p-2">
           {menuItems.map((item, i) => (
             <div key={item.label}>
@@ -366,7 +380,7 @@ export default function Profile() {
       </Card>
 
       {/* Logout */}
-      <Card className="border-2 border-destructive/20 rounded-xl">
+      <Card className="rounded-2xl border border-red-200 bg-white shadow-sm">
         <CardContent className="p-2">
           <button
             onClick={() => setConfirmDialog(true)}

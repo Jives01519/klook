@@ -1,9 +1,11 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import type { User } from '@/types/membership';
 import { supabase } from '@/integrations/supabase/client';
-import { canAccessLoginPortal, getSuperAdmin, getRegistrationBonus, fetchRegistrationBonusFromCloud, isAdminRole, isSuperAdminEmail, resolveUserRole, SUPER_ADMIN_EMAIL, type LoginPortal } from '@/lib/userStore';
+import { canAccessLoginPortal, getSuperAdmin, getRegistrationBonus, fetchRegistrationBonusFromCloud, isSuperAdminEmail, resolveUserRole, SUPER_ADMIN_EMAIL, type LoginPortal } from '@/lib/userStore';
 import { detectAndUpdateLocation } from '@/lib/geoLocation';
 import { fetchPlatformSetting, fetchTrialEnabled } from '@/lib/platformStateStore';
+import { getLoginFailureMessage, resolveLoginEmail } from '@/lib/loginHelpers';
+import { fetchOrCreateAuthProfile, type AuthProfile } from '@/lib/authProfile';
 
 const PROFILE_TIMEOUT_MS = 15_000;
 const AUTH_TIMEOUT_MS = 45_000;
@@ -50,13 +52,13 @@ async function clearSdkSession() {
   await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
 }
 
-function profileToUser(profile: any): User {
-  const email = typeof profile.email === 'string' ? profile.email : '';
+function profileToUser(profile: AuthProfile, authenticatedEmail: string): User {
+  const email = authenticatedEmail.trim().toLowerCase();
   return {
     id: profile.user_id,
     name: profile.name,
     username: profile.username,
-    email: isSuperAdminEmail(email) ? SUPER_ADMIN_EMAIL : email,
+    email,
     role: resolveUserRole(email, profile.role),
     membership: profile.membership as User['membership'],
     joinedAt: profile.joined_at?.split('T')[0] || '',
@@ -67,9 +69,9 @@ function profileToUser(profile: any): User {
 function provisionalAdminUser(authUser: AuthUserSnapshot): User | null {
   const email = authUser.email?.trim() || '';
   const appRole = typeof authUser.app_metadata?.role === 'string' ? authUser.app_metadata.role : null;
-  if (!isSuperAdminEmail(email) && !isAdminRole(appRole)) return null;
+  if (isSuperAdminEmail(email) || appRole?.toLowerCase() !== 'admin') return null;
 
-  const role = resolveUserRole(email, appRole);
+  const role = 'admin';
   const localPart = email.split('@')[0] || 'Admin';
   const metadataName = authUser.user_metadata?.name;
   const metadataUsername = authUser.user_metadata?.username;
@@ -77,7 +79,7 @@ function provisionalAdminUser(authUser: AuthUserSnapshot): User | null {
     id: authUser.id,
     name: typeof metadataName === 'string' ? metadataName : localPart,
     username: typeof metadataUsername === 'string' ? metadataUsername : localPart,
-    email: isSuperAdminEmail(email) ? SUPER_ADMIN_EMAIL : email,
+    email,
     role,
     membership: 'normal',
     joinedAt: authUser.created_at?.split('T')[0] || '',
@@ -105,12 +107,24 @@ async function fetchWithAbort(url: string, init: RequestInit, timeoutMs: number)
 }
 
 async function directPasswordSignIn(email: string, password: string) {
+  const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL ?? '').trim();
+  const publishableKey = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '').trim();
+  if (!supabaseUrl || !publishableKey) {
+    return {
+      data: { user: null, session: null },
+      error: {
+        message: 'Supabase is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY.',
+        code: 'supabase_config_missing',
+      },
+    };
+  }
+
   const response = await fetchWithAbort(
-    `${import.meta.env.VITE_SUPABASE_URL}/auth/v1/token?grant_type=password`,
+    `${supabaseUrl}/auth/v1/token?grant_type=password`,
     {
       method: 'POST',
       headers: {
-        apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+        apikey: publishableKey,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({ email, password }),
@@ -123,8 +137,10 @@ async function directPasswordSignIn(email: string, password: string) {
     return {
       data: { user: null, session: null },
       error: {
-        message: payload?.msg || payload?.message || payload?.error_description || 'Wrong password',
+        message: payload?.msg || payload?.message || payload?.error_description || payload?.error
+          || `Password sign-in request failed (HTTP ${response.status}).`,
         status: response.status,
+        code: payload?.code || payload?.error,
       },
     };
   }
@@ -144,84 +160,13 @@ async function directPasswordSignIn(email: string, password: string) {
   });
 }
 
-async function directResolveLoginEmail(identifier: string) {
-  try {
-    const response = await fetchWithAbort(
-      `${import.meta.env.VITE_SUPABASE_URL}/rest/v1/rpc/get_login_email`,
-      {
-        method: 'POST',
-        headers: {
-          apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ _identifier: identifier }),
-      },
-      PROFILE_TIMEOUT_MS
-    );
-    const payload = await response.json().catch(() => null);
-    if (response.ok) {
-      return { email: typeof payload === 'string' ? payload : null, error: null };
-    }
-  } catch {}
-
-  try {
-    const fallbackUrl = new URL(`${import.meta.env.VITE_SUPABASE_URL}/rest/v1/profiles`);
-    fallbackUrl.searchParams.set('select', 'email');
-    fallbackUrl.searchParams.set('or', `(username.eq.${identifier},email.eq.${identifier})`);
-    fallbackUrl.searchParams.set('limit', '1');
-    const fallbackResponse = await fetchWithAbort(
-      fallbackUrl.toString(),
-      {
-        method: 'GET',
-        headers: {
-          apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-        },
-      },
-      PROFILE_TIMEOUT_MS
-    );
-    const fallbackPayload = await fallbackResponse.json().catch(() => null);
-    if (!fallbackResponse.ok) {
-      const message = fallbackPayload?.message || fallbackPayload?.error || 'Login lookup failed';
-      return { email: null, error: { message, status: fallbackResponse.status } };
-    }
-    const fallbackEmail = Array.isArray(fallbackPayload) ? fallbackPayload[0]?.email : null;
-    return { email: typeof fallbackEmail === 'string' ? fallbackEmail : null, error: null };
-  } catch (error) {
-    return { email: null, error };
-  }
-}
-
-async function directFetchProfile(userId: string, accessToken: string) {
-  const url = new URL(`${import.meta.env.VITE_SUPABASE_URL}/rest/v1/profiles`);
-  url.searchParams.set('select', 'user_id,name,username,email,role,membership,joined_at,avatar_url,status');
-  url.searchParams.set('user_id', `eq.${userId}`);
-  url.searchParams.set('limit', '1');
-  const response = await fetchWithAbort(
-    url.toString(),
-    {
-      method: 'GET',
-      headers: {
-        apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-        Authorization: `Bearer ${accessToken}`,
-      },
-    },
-    PROFILE_TIMEOUT_MS
-  );
-  const payload = await response.json().catch(() => null);
-  if (!response.ok) {
-    const message = payload?.message || payload?.error || 'Profile lookup failed';
-    return { profile: null, error: { message, status: response.status } };
-  }
-  return { profile: Array.isArray(payload) ? payload[0] : null, error: null };
-}
-
 interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
   isAuthReady: boolean;
   isProfileLoading: boolean;
   login: (identifier: string, password: string, portal?: LoginPortal) => Promise<{ success: boolean; error?: string }>;
-  signup: (data: { name: string; username: string; email: string; password: string; transactionPassword: string; referralCode?: string; phone?: string }) => Promise<{ success: boolean; error?: string }>;
+  signup: (data: { name: string; username: string; email: string; password: string; transactionPassword: string; referralCode?: string; phone?: string }) => Promise<{ success: boolean; error?: string; emailConfirmationRequired?: boolean }>;
   logout: () => Promise<void>;
   updateUser: (updates: Partial<User>) => void;
   refreshProfile: () => Promise<void>;
@@ -261,32 +206,52 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // Load profile without asking the Supabase SDK for another session while an
   // auth event is still finishing. This prevents orphaned Web Lock auth calls.
-  const loadProfile = useCallback(async (userId: string, accessToken?: string) => {
+  const loadProfile = useCallback(async (
+    userId: string,
+    accessToken?: string,
+    authenticatedEmail?: string,
+    userMetadata?: Record<string, unknown>,
+  ) => {
     return withProfileLoading(async () => {
       let token = accessToken;
-      if (!token) {
+      let email = authenticatedEmail?.trim().toLowerCase() || '';
+      if (!token || !email) {
         const { data: { session } } = await supabase.auth.getSession();
-        token = session?.access_token;
+        token = token || session?.access_token;
+        email = email || session?.user.email?.trim().toLowerCase() || '';
+        userMetadata = userMetadata || session?.user.user_metadata;
       }
 
       if (!token) {
         throw new Error('No active session');
       }
+      if (!email) {
+        throw new Error('Authenticated email is unavailable');
+      }
 
-      const { profile, error } = await directFetchProfile(userId, token);
+      const { profile, error } = await fetchOrCreateAuthProfile(
+        userId,
+        token,
+        email,
+        userMetadata,
+        import.meta.env.VITE_SUPABASE_URL,
+        import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+        (url, init) => fetchWithAbort(url.toString(), init || {}, PROFILE_TIMEOUT_MS),
+      );
 
       if (error) {
         throw error;
       }
 
-      if (profile) {
-        if ((profile as any).status === 'suspended') {
-          await clearSdkSession();
-          setUser(null);
-          return { suspended: true };
-        }
-        setUser(profileToUser(profile));
+      if (!profile) {
+        throw new Error('Profile could not be initialized');
       }
+      if (profile.status === 'suspended') {
+        await clearSdkSession();
+        setUser(null);
+        return { suspended: true };
+      }
+      setUser(profileToUser(profile, email));
       return { suspended: false };
     });
   }, [setUser, withProfileLoading]);
@@ -309,7 +274,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       supabase.auth.getSession().then(({ data: { session } }) => {
         if (session?.user) {
-          loadProfile(session.user.id, session.access_token).catch((error) => console.warn('Profile sync delayed:', error));
+          loadProfile(session.user.id, session.access_token, session.user.email, session.user.user_metadata).catch((error) => console.warn('Profile sync delayed:', error));
         } else {
           setUser(null);
         }
@@ -333,7 +298,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (sessionStorage.getItem('dm_impersonating') !== 'true') {
           const provisionalUser = provisionalAdminUser(verified.user);
           if (provisionalUser) setUser(provisionalUser);
-          await loadProfile(verified.user.id, session.access_token).catch((error) => console.warn('Profile restore delayed:', error));
+          await loadProfile(verified.user.id, session.access_token, verified.user.email, verified.user.user_metadata).catch((error) => console.warn('Profile restore delayed:', error));
         }
       } else {
         // No Supabase session. If a super admin is cached locally, drop the
@@ -367,7 +332,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const provisionalUser = provisionalAdminUser(session.user);
         if (provisionalUser) setUser(provisionalUser);
         if (sessionStorage.getItem('dm_impersonating') !== 'true') {
-          loadProfile(userId, accessToken).catch((error) => console.warn('Profile sync delayed:', error));
+          loadProfile(userId, accessToken, session.user.email, session.user.user_metadata).catch((error) => console.warn('Profile sync delayed:', error));
         }
       }
     });
@@ -391,7 +356,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           ...prev,
           name: p.name ?? prev.name,
           username: p.username ?? prev.username,
-          email: p.email ?? prev.email,
+          role: resolveUserRole(prev.email, p.role),
           membership: (p.membership as User['membership']) ?? prev.membership,
           avatar: p.avatar_url || prev.avatar,
         } : prev);
@@ -405,7 +370,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       sessionStorage.removeItem('dm_impersonating');
       sessionStorage.removeItem('dm_impersonated_user');
-      const trimmedIdentifier = identifier.trim();
+      const trimmedIdentifier = (identifier ?? '').trim();
       const normalizedIdentifier = trimmedIdentifier.toLowerCase();
 
       setUser(null);
@@ -426,23 +391,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       const finishLogin = async (authUserId: string, accessToken: string, authUser?: AuthUserSnapshot) => {
         return withProfileLoading(async () => {
-          const provisionalUser = authUser ? provisionalAdminUser(authUser) : null;
-          if (provisionalUser) setUser(provisionalUser);
-          const { profile, error: profileError } = await directFetchProfile(authUserId, accessToken);
+          const { profile, error: profileError } = await fetchOrCreateAuthProfile(
+            authUserId,
+            accessToken,
+            authUser?.email || '',
+            authUser?.user_metadata,
+            import.meta.env.VITE_SUPABASE_URL,
+            import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+            (url, init) => fetchWithAbort(url.toString(), init || {}, PROFILE_TIMEOUT_MS),
+          );
           if (profileError || !profile) {
-            throw profileError || new Error('Profile not found');
+            throw profileError || new Error('Profile could not be initialized');
           }
           if (profile.status === 'suspended') {
             await clearSdkSession();
             setUser(null);
             return { suspended: true, accessDenied: false };
           }
-          if (portal && !canAccessLoginPortal(profile.email, profile.role, portal)) {
+          const authenticatedEmail = authUser?.email?.trim().toLowerCase() || '';
+          if (!authenticatedEmail) throw new Error('Authenticated email is unavailable');
+          if (portal && !canAccessLoginPortal(authenticatedEmail, profile.role, portal)) {
             await clearSdkSession();
             setUser(null);
             return { suspended: false, accessDenied: true };
           }
-          setUser(profileToUser(profile));
+          setUser(profileToUser(profile, authenticatedEmail));
           return { suspended: false, accessDenied: false };
         });
       };
@@ -451,7 +424,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const adminEmail = SUPER_ADMIN_EMAIL;
         const { data: signInData, error: signInError } = await signInWithRetry(adminEmail);
         if (signInError) {
-          return { success: false, error: isServiceBusyError(signInError) ? TEMPORARY_LOGIN_ERROR : 'Wrong password' };
+          return { success: false, error: isServiceBusyError(signInError) ? TEMPORARY_LOGIN_ERROR : getLoginFailureMessage(signInError) };
         }
         if (signInData.user?.id && signInData.session?.access_token) {
           const result = await finishLogin(signInData.user.id, signInData.session.access_token, signInData.user);
@@ -466,19 +439,34 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       // Resolve email/username through the profile + auth sync helper so updated credentials work immediately
-      let email = trimmedIdentifier;
+      let email = trimmedIdentifier.toLowerCase();
       // Only resolve via RPC when identifier is not an email (saves a roundtrip)
       if (!trimmedIdentifier.includes('@')) {
-        const { email: resolvedEmail, error: resolveError } = await directResolveLoginEmail(trimmedIdentifier);
-        if (resolveError || !resolvedEmail) {
-          return { success: false, error: resolveError && isServiceBusyError(resolveError) ? TEMPORARY_LOGIN_ERROR : 'Wrong password' };
+        const { email: resolvedEmail, error: resolveError } = await resolveLoginEmail(
+          trimmedIdentifier,
+          import.meta.env.VITE_SUPABASE_URL,
+          import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+          (url, init) => fetchWithAbort(url.toString(), init || {}, PROFILE_TIMEOUT_MS),
+        );
+        if (resolveError) {
+          return {
+            success: false,
+            error: isServiceBusyError(resolveError)
+              ? TEMPORARY_LOGIN_ERROR
+              : resolveError.code === 'supabase_config_missing'
+                ? resolveError.message
+              : 'Username lookup is unavailable. Try signing in with your email address.',
+          };
+        }
+        if (!resolvedEmail) {
+          return { success: false, error: 'No account was found for that username. Check it or try your email address.' };
         }
         email = resolvedEmail;
       }
 
       const { data, error } = await signInWithRetry(email);
       if (error) {
-        return { success: false, error: isServiceBusyError(error) ? TEMPORARY_LOGIN_ERROR : 'Wrong password' };
+        return { success: false, error: isServiceBusyError(error) ? TEMPORARY_LOGIN_ERROR : getLoginFailureMessage(error) };
       }
 
       if (data.user && data.session?.access_token) {
@@ -503,13 +491,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return { success: true };
     } catch (error) {
       console.error('Login failed:', error);
-      return { success: false, error: isServiceBusyError(error) ? TEMPORARY_LOGIN_ERROR : 'Wrong password' };
+      return { success: false, error: isServiceBusyError(error) ? TEMPORARY_LOGIN_ERROR : getLoginFailureMessage(error) };
     } finally {
       loginInProgress.current = false;
     }
   }, [loadProfile, setUser, withProfileLoading]);
 
-  const signup = useCallback(async (data: { name: string; username: string; email: string; password: string; transactionPassword: string; referralCode?: string; phone?: string }): Promise<{ success: boolean; error?: string }> => {
+  const signup = useCallback(async (data: { name: string; username: string; email: string; password: string; transactionPassword: string; referralCode?: string; phone?: string }): Promise<{ success: boolean; error?: string; emailConfirmationRequired?: boolean }> => {
     let registrationsAllowed: boolean;
     let bonus: ReturnType<typeof getRegistrationBonus>;
     let trialEnabled: boolean;
@@ -534,13 +522,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const startingBalance = trialEnabled ? 25 : (bonus.enabled ? bonus.amount : 0);
 
     const { data: authData, error } = await supabase.auth.signUp({
-      email: data.email,
+      email: data.email.trim(),
       password: data.password,
       options: {
         emailRedirectTo: window.location.origin,
         data: {
-          name: data.name,
-          username: data.username,
+          name: data.name.trim(),
+          username: data.username.trim(),
           transaction_password: data.transactionPassword,
           initial_balance: startingBalance,
         },
@@ -571,7 +559,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // Registration does not auto-login; users must sign in manually with their password.
     await clearSdkSession();
 
-    return { success: true };
+    return { success: true, emailConfirmationRequired: !authData.session };
   }, [loadProfile]);
 
   const logout = useCallback(async () => {

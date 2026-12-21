@@ -97,10 +97,10 @@ export default function EventPlayDialog({ open, userId, userName, assignment, co
         onPointerDownOutside={(e) => e.preventDefault()}
         onEscapeKeyDown={(e) => e.preventDefault()}
       >
-        <div className="bg-[hsl(235,60%,10%)] text-white px-6 py-6 space-y-5">
+        <div className="space-y-5 bg-white px-6 py-6 text-slate-900">
           <div className="text-center space-y-1">
-            <DialogTitle className="font-display text-2xl font-black tracking-tight text-white">{title}</DialogTitle>
-            <p className="text-xs text-white/60">{subtitle}</p>
+            <DialogTitle className="font-display text-2xl font-black tracking-tight text-slate-900">{title}</DialogTitle>
+            <p className="text-xs text-slate-500">{subtitle}</p>
           </div>
 
           {type === 'spin' && <SpinWheel segments={segments} angle={angle} spinning={spinning} />}
@@ -108,22 +108,22 @@ export default function EventPlayDialog({ open, userId, userName, assignment, co
             <MagicBoxVisual state={boxState} selected={boxPick} prize={boxPrize} imageUrl={conf.image_url} onSelect={doOpen} />
           )}
           {type === 'checkin' && (
-            <div className="text-center py-6 rounded-2xl bg-white/5 border border-white/10">
-              <p className="text-xs text-white/60">Today's Reward</p>
-              <p className="text-4xl font-display font-black text-emerald-400">${Number(conf.reward || 0).toFixed(2)}</p>
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 py-6 text-center">
+              <p className="text-xs text-slate-500">Today's Reward</p>
+              <p className="font-display text-4xl font-black text-primary">${Number(conf.reward || 0).toFixed(2)}</p>
             </div>
           )}
 
           {result && (
-            <div className="text-center rounded-xl bg-amber-400/15 border border-amber-400/30 py-3 px-4">
-              <p className="font-display font-bold text-amber-300">{result}</p>
+            <div className="rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-center">
+              <p className="font-display font-bold text-orange-800">{result}</p>
             </div>
           )}
 
           {result ? (
             <Button className="w-full h-11" onClick={onCompleted}>Continue submission</Button>
           ) : type === 'magic_box' ? (
-            <p className="text-center text-xs text-white/60 py-2">
+            <p className="py-2 text-center text-xs text-slate-500">
               {busy ? 'Opening…' : 'Tap one of the boxes to reveal your reward'}
             </p>
           ) : (

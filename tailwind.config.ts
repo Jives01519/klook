@@ -18,6 +18,12 @@ export default {
         body: ["DM Sans", "sans-serif"],
       },
       colors: {
+        klook: {
+          orange: "#FF5B00",
+          ink: "#111827",
+          line: "#E5E7EB",
+          surface: "#F3F4F6",
+        },
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",

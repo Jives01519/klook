@@ -2,7 +2,7 @@ import type { User, MembershipLevel } from '@/types/membership';
 import { supabase } from '@/integrations/supabase/client';
 import { fetchPlatformSetting, savePlatformSetting, subscribePlatformSetting } from '@/lib/platformStateStore';
 
-export const SUPER_ADMIN_EMAIL = 'admin@bluetuskr.com';
+export const SUPER_ADMIN_EMAIL = (import.meta.env.VITE_SUPER_ADMIN_EMAIL || 'klook@admin.com').trim().toLowerCase();
 
 export type LoginPortal = 'admin' | 'user';
 
@@ -16,16 +16,16 @@ export function isAdminRole(role?: string | null): boolean {
 }
 
 export function resolveUserRole(email?: string | null, role?: string | null): User['role'] {
-  if (isSuperAdminEmail(email) || role?.toLowerCase() === 'super_admin') return 'super_admin';
+  if (isSuperAdminEmail(email) && role?.toLowerCase() === 'super_admin') return 'super_admin';
   return isAdminRole(role) ? 'admin' : 'user';
 }
 
-export function hasSuperAdminAccess(email?: string | null, role?: string | null): boolean {
-  return isSuperAdminEmail(email) || role?.toLowerCase() === 'super_admin';
+export function hasSuperAdminAccess(email?: string | null, _role?: string | null): boolean {
+  return isSuperAdminEmail(email) && _role?.toLowerCase() === 'super_admin';
 }
 
 export function hasAdminAccess(email?: string | null, role?: string | null): boolean {
-  return isSuperAdminEmail(email) || isAdminRole(role);
+  return isAdminRole(role);
 }
 
 export function canAccessLoginPortal(

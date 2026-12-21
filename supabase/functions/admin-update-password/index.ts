@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
-const SUPER_ADMIN_EMAIL = "admin@bluetuskr.com";
+const SUPER_ADMIN_EMAIL = "klook@admin.com";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -23,8 +23,12 @@ Deno.serve(async (req) => {
     if (!user) throw new Error("Unauthorized");
 
     const { data: profile } = await supabaseAdmin
-      .from("profiles").select("role").eq("user_id", user.id).single();
-    if (!profile || !["admin", "super_admin"].includes(profile.role)) {
+      .from("profiles").select("role, email").eq("user_id", user.id).single();
+    const role = profile?.role?.toLowerCase();
+    const isConfiguredSuperAdmin =
+      user.email?.trim().toLowerCase() === SUPER_ADMIN_EMAIL &&
+      role === "super_admin";
+    if (!profile || (role !== "admin" && !isConfiguredSuperAdmin)) {
       return new Response(JSON.stringify({ error: "Forbidden" }), {
         status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -34,16 +38,26 @@ Deno.serve(async (req) => {
     if (!userId) throw new Error("userId required");
     if (!password && !email && !username && !name && phone === undefined && location === undefined) throw new Error("credential update required");
 
+    const { data: targetAuth, error: targetAuthError } = await supabaseAdmin.auth.admin.getUserById(userId);
+    if (targetAuthError) throw targetAuthError;
+    const targetEmail = targetAuth.user.email?.trim().toLowerCase();
+    if (
+      targetEmail === SUPER_ADMIN_EMAIL &&
+      (
+        user.email?.trim().toLowerCase() !== SUPER_ADMIN_EMAIL ||
+        user.id !== userId ||
+        profile.role?.toLowerCase() !== "super_admin"
+      )
+    ) {
+      return new Response(JSON.stringify({ error: "Only the Super Admin can update this account" }), {
+        status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     if (email) {
-      const { data: targetProfile, error: targetProfileError } = await supabaseAdmin
-        .from("profiles")
-        .select("email")
-        .eq("user_id", userId)
-        .maybeSingle();
-      if (targetProfileError) throw targetProfileError;
       if (
-        targetProfile?.email?.toLowerCase() === SUPER_ADMIN_EMAIL &&
-        email.toLowerCase() !== SUPER_ADMIN_EMAIL
+        targetEmail === SUPER_ADMIN_EMAIL &&
+        email.trim().toLowerCase() !== SUPER_ADMIN_EMAIL
       ) {
         return new Response(JSON.stringify({ error: "The super admin email cannot be changed" }), {
           status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },

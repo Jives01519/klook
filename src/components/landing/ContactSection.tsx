@@ -1,6 +1,5 @@
 import { motion } from 'framer-motion';
 import { useState } from 'react';
-import logo from '@/assets/logo.png';
 
 export default function ContactSection() {
   const [formData, setFormData] = useState({
@@ -18,7 +17,7 @@ export default function ContactSection() {
     const body = encodeURIComponent(
       `Name: ${formData.firstName} ${formData.lastName}\nEmail: ${formData.email}\nPhone: ${formData.phone}\nWebsite: ${formData.website}\n\nMessage:\n${formData.message}`
     );
-    window.location.href = `mailto:support@bluetuskr-work.com?subject=${subject}&body=${body}`;
+    window.location.href = `mailto:support@klook.com?subject=${subject}&body=${body}`;
   };
 
   return (
@@ -31,7 +30,7 @@ export default function ContactSection() {
             viewport={{ once: true }}
             className="text-center mb-12"
           >
-            <img src={logo} alt="BlueTuskr" className="h-10 mx-auto mb-6 invert brightness-200" />
+            <span className="mb-6 block text-2xl font-black text-white">Klook</span>
             <h2
               className="text-3xl md:text-4xl font-black text-white uppercase tracking-tight mb-4"
               style={{ fontFamily: "'Space Grotesk', sans-serif" }}

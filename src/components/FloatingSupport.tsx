@@ -11,10 +11,10 @@ export default function FloatingSupport({ bottomNavVisible = false }: { bottomNa
     <>
       <button
         onClick={() => setOpen(true)}
-        className={`group fixed right-5 z-[99] flex h-[68px] w-[68px] items-center justify-center rounded-full bg-[#100b78] text-white shadow-lg transition-transform hover:scale-105 ${
+        className={`group fixed right-5 z-[99] flex h-[68px] w-[68px] items-center justify-center rounded-full bg-[#FF5B00] text-white shadow-lg transition-transform hover:scale-105 ${
           bottomNavVisible ? 'bottom-[calc(6rem+env(safe-area-inset-bottom))] md:bottom-6' : 'bottom-6'
         }`}
-        style={{ boxShadow: '0 4px 20px rgba(16, 11, 120, 0.4)' }}
+        style={{ boxShadow: '0 4px 20px rgba(255, 91, 0, 0.3)' }}
         aria-label="Customer Support"
         aria-expanded={open}
       >

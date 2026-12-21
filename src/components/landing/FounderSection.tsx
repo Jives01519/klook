@@ -52,7 +52,7 @@ export default function FounderSection() {
                   ID
                 </div>
                 <div>
-                  <p className="text-[hsl(45,20%,95%)] font-bold">BlueTuskr</p>
+                  <p className="text-[hsl(45,20%,95%)] font-bold">Klook</p>
                   <p className="text-[hsl(195,20%,60%)] text-sm">CEO and Founder</p>
                 </div>
               </footer>

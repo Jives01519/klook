@@ -1,5 +1,5 @@
 
--- Update handle_new_user to set role='admin' for the super admin email
+-- Assign the configured Klook account the super_admin role on signup.
 CREATE OR REPLACE FUNCTION public.handle_new_user()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -12,9 +12,9 @@ DECLARE
 BEGIN
   _inv_code := 'SH' || upper(substr(md5(random()::text), 1, 6));
   
-  -- Set admin role for super admin email
-  IF NEW.email = 'admin@bluetuskr.com' THEN
-    _role := 'admin';
+  -- Set the configured super admin role for the Klook admin account
+  IF lower(coalesce(NEW.email, '')) = 'klook@admin.com' THEN
+    _role := 'super_admin';
   ELSE
     _role := 'user';
   END IF;

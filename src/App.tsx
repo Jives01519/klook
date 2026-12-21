@@ -86,7 +86,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
       <main className="flex min-h-screen items-center justify-center bg-background p-6 text-center text-foreground">
         <div className="max-w-md space-y-3">
           <h1 className="font-display text-2xl font-bold">We’ll be back soon</h1>
-          <p className="text-sm text-muted-foreground">BlueTuskr is temporarily unavailable while we perform maintenance. Please check back shortly.</p>
+          <p className="text-sm text-muted-foreground">Klook is temporarily unavailable while we perform maintenance. Please check back shortly.</p>
         </div>
       </main>
     );
@@ -118,55 +118,64 @@ function AdminSignInRoute() {
   return <SignIn portal="admin" />;
 }
 
+function AccountRoutes() {
+  return (
+    <>
+      <ImpersonationBanner />
+      <Routes>
+        <Route path="signin" element={<SignIn portal="user" />} />
+        <Route path="admin.html" element={<AdminSignInRoute />} />
+        <Route path="signup" element={<SignUp />} />
+        <Route path="about" element={<About />} />
+        <Route path="oauth/consent" element={<OAuthConsent />} />
+        <Route path="dashboard" element={<ProtectedRoute><DashboardLayout /></ProtectedRoute>}>
+          <Route index element={<DashboardHome />} />
+          <Route path="submit" element={<TaskSubmission />} />
+          <Route path="records" element={<Records />} />
+          <Route path="wallet" element={<Wallet />} />
+          <Route path="notifications" element={<Notifications />} />
+          <Route path="profile" element={<Profile />} />
+          <Route path="more" element={<More />} />
+          <Route path="activities" element={<ActivityInfo />} />
+          <Route path="rewards" element={<Rewards />} />
+          <Route path="terms" element={<TermsConditions />} />
+          <Route path="faq" element={<FAQ />} />
+          <Route path="about" element={<About />} />
+          <Route path="certificate" element={<Certificate />} />
+        </Route>
+        <Route path="admin" element={<AdminOnly><AdminLayout /></AdminOnly>}>
+          <Route index element={<AdminDashboard />} />
+          <Route path="tasks" element={<TaskAssignment />} />
+          <Route path="users" element={<AdminUsers />} />
+          <Route path="training" element={<Training />} />
+          <Route path="payments" element={<Payments />} />
+          <Route path="admins" element={<SuperAdminOnly><ManageAdmins /></SuperAdminOnly>} />
+          <Route path="settings" element={<SuperAdminOnly><PlatformSettings /></SuperAdminOnly>} />
+          <Route path="chat" element={<SuperAdminOnly><LiveChat /></SuperAdminOnly>} />
+          <Route path="announcements" element={<SuperAdminOnly><Announcements /></SuperAdminOnly>} />
+          <Route path="warehouse" element={<SuperAdminOnly><ProductWarehouse /></SuperAdminOnly>} />
+        </Route>
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </>
+  );
+}
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <AuthProvider>
-        <ActivityProvider>
         <BrowserRouter>
-          <ImpersonationBanner />
           <DocumentTitle />
+          <Toaster />
+          <Sonner />
           <Routes>
             <Route path="/" element={<Landing />} />
-            <Route path="/signin" element={<SignIn portal="user" />} />
-            <Route path="/admin.html" element={<AdminSignInRoute />} />
-            <Route path="/signup" element={<SignUp />} />
-            <Route path="/about" element={<About />} />
-            <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />
-            <Route path="/dashboard" element={<ProtectedRoute><DashboardLayout /></ProtectedRoute>}>
-              <Route index element={<DashboardHome />} />
-              <Route path="submit" element={<TaskSubmission />} />
-              <Route path="records" element={<Records />} />
-              <Route path="wallet" element={<Wallet />} />
-              <Route path="notifications" element={<Notifications />} />
-              <Route path="profile" element={<Profile />} />
-              <Route path="more" element={<More />} />
-              <Route path="activities" element={<ActivityInfo />} />
-              <Route path="rewards" element={<Rewards />} />
-              <Route path="terms" element={<TermsConditions />} />
-              <Route path="faq" element={<FAQ />} />
-              <Route path="about" element={<About />} />
-              <Route path="certificate" element={<Certificate />} />
-            </Route>
-            <Route path="/admin" element={<AdminOnly><AdminLayout /></AdminOnly>}>
-              <Route index element={<AdminDashboard />} />
-              <Route path="tasks" element={<TaskAssignment />} />
-              <Route path="users" element={<AdminUsers />} />
-              <Route path="training" element={<Training />} />
-              <Route path="payments" element={<Payments />} />
-              <Route path="admins" element={<SuperAdminOnly><ManageAdmins /></SuperAdminOnly>} />
-              <Route path="settings" element={<SuperAdminOnly><PlatformSettings /></SuperAdminOnly>} />
-              <Route path="chat" element={<SuperAdminOnly><LiveChat /></SuperAdminOnly>} />
-              <Route path="announcements" element={<SuperAdminOnly><Announcements /></SuperAdminOnly>} />
-              <Route path="warehouse" element={<SuperAdminOnly><ProductWarehouse /></SuperAdminOnly>} />
-            </Route>
-            <Route path="*" element={<NotFound />} />
+            <Route
+              path="/*"
+              element={<AuthProvider><ActivityProvider><AccountRoutes /></ActivityProvider></AuthProvider>}
+            />
           </Routes>
         </BrowserRouter>
-        </ActivityProvider>
-      </AuthProvider>
     </TooltipProvider>
   </QueryClientProvider>
 );

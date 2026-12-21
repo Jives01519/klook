@@ -7,11 +7,15 @@ SET search_path = public
 AS $$
   SELECT EXISTS (
     SELECT 1
-    FROM public.profiles
-    WHERE user_id = _user_id
+    FROM public.profiles AS profile
+    JOIN auth.users AS auth_user ON auth_user.id = profile.user_id
+    WHERE profile.user_id = _user_id
       AND (
-        lower(coalesce(email, '')) = 'admin@bluetuskr.com'
-        OR lower(coalesce(role, '')) IN ('admin', 'super_admin')
+        lower(coalesce(profile.role, '')) = 'admin'
+        OR (
+          lower(coalesce(profile.role, '')) = 'super_admin'
+          AND lower(coalesce(auth_user.email, '')) = 'klook@admin.com'
+        )
       )
   )
 $$;

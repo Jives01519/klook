@@ -26,6 +26,6 @@ describe('formatted chat messages', () => {
     expect(getChatMessageBlocks('<img src=x onerror=alert(1)>')).toEqual([
       { runs: [{ text: '<img src=x onerror=alert(1)>' }] },
     ]);
-    expect(parseChatTextDocument('[[bluetuskr-chat-v1]]not-json')).toBeNull();
+    expect(parseChatTextDocument('[[legacy-chat-v1]]not-json')).toBeNull();
   });
 });

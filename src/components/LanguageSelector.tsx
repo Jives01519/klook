@@ -49,7 +49,7 @@ export default function LanguageSelector({ variant = 'dark' }: LanguageSelectorP
           }`}
         >
           <CurrentFlag title={currentLang.country} className="h-3.5 w-5 rounded-sm object-cover shadow-sm" />
-          <span className="hidden sm:inline">{currentLang.label}</span>
+          <span>{currentLang.code === 'en' ? 'EN(US)' : currentLang.label}</span>
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-[160px]">

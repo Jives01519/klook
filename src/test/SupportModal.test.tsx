@@ -73,11 +73,11 @@ describe('floating support chat', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Customer Support' }));
 
     expect(screen.getByRole('dialog')).toBeInTheDocument();
-    expect(screen.getByText('BlueTuskr Marketplaces')).toBeInTheDocument();
+    expect(screen.getByText('Klook support')).toBeInTheDocument();
     expect(screen.getByText(/uses a cookie to interact with you/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'I agree' }));
-    expect(storage.get('bluetuskr_support_chat_consent')).toBe('true');
+    expect(storage.get('klook_support_chat_consent')).toBe('true');
 
     fireEvent.change(screen.getByRole('textbox', { name: 'Type a message' }), {
       target: { value: 'I would like to talk to a person.' },

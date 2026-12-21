@@ -1,33 +1,38 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
+const SUPER_ADMIN_EMAIL = "klook@admin.com";
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-// Super admin password management.
-//
-// Modes:
-//  - mode: "bootstrap" → only creates the auth user if it does NOT exist.
-//    Never overwrites an existing password. Safe to call on first run.
-//  - mode: "change"    → requires `currentPassword` to match the existing
-//    Supabase auth password before updating to `newPassword`. This is the
-//    ONLY way to change the super admin password and guarantees the old
-//    password stops working once a new one is set.
-const SUPER_ADMIN_EMAIL = "admin@bluetuskr.com";
-const DEFAULT_BOOTSTRAP_PASSWORD = "Worth$30M";
-
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
+
   try {
-    const body = await req.json().catch(() => ({}));
-    const mode = body.mode === "change" ? "change" : "bootstrap";
-    const email = body.email;
+    const body = await req.json();
+    if (body.mode !== "change") {
+      return new Response(JSON.stringify({ error: "Unsupported password operation" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
     if (email !== SUPER_ADMIN_EMAIL) {
       return new Response(JSON.stringify({ error: "Forbidden" }), {
         status: 403,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader?.startsWith("Bearer ")) {
+      return new Response(JSON.stringify({ error: "Authentication required" }), {
+        status: 401,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
@@ -36,83 +41,66 @@ Deno.serve(async (req) => {
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
     const admin = createClient(supabaseUrl, serviceRoleKey);
-
-    if (mode === "bootstrap") {
-      const { data: existingProfile } = await admin
-        .from("profiles")
-        .select("user_id")
-        .eq("email", SUPER_ADMIN_EMAIL)
-        .maybeSingle();
-
-      if (existingProfile?.user_id) {
-        return new Response(JSON.stringify({ success: true, alreadyExists: true }), {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-
-      // Try to create the account without listing every auth user. If it
-      // already exists, leave its password untouched and continue.
-      const { error } = await admin.auth.admin.createUser({
-        email: SUPER_ADMIN_EMAIL,
-        password: DEFAULT_BOOTSTRAP_PASSWORD,
-        email_confirm: true,
-        user_metadata: { name: "Super Admin", username: "Superadmin" },
+    const token = authHeader.slice("Bearer ".length);
+    const { data: { user }, error: authError } = await admin.auth.getUser(token);
+    if (authError || !user) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
-      if (error) {
-        const message = String(error.message || "").toLowerCase();
-        const alreadyExists =
-          message.includes("already") ||
-          message.includes("registered") ||
-          message.includes("exists") ||
-          (error as any).status === 422;
-        if (!alreadyExists) throw error;
-      }
-    } else {
-      // change mode → verify current password by attempting sign-in with anon client
-      const { currentPassword, newPassword } = body;
-      if (!currentPassword || !newPassword || typeof newPassword !== "string" || newPassword.length < 4) {
-        return new Response(JSON.stringify({ error: "currentPassword and newPassword required" }), {
-          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-      const verifyClient = createClient(supabaseUrl, anonKey);
-      const { data: verified, error: verifyErr } = await verifyClient.auth.signInWithPassword({
-        email: SUPER_ADMIN_EMAIL,
-        password: currentPassword,
+    }
+    if (user.email?.trim().toLowerCase() !== SUPER_ADMIN_EMAIL) {
+      return new Response(JSON.stringify({ error: "Forbidden" }), {
+        status: 403,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
-      if (verifyErr) {
-        return new Response(JSON.stringify({ error: "Current password is incorrect" }), {
-          status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-      if (!verified.user?.id) {
-        return new Response(JSON.stringify({ error: "Super admin not bootstrapped" }), {
-          status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-      const { error: updErr } = await admin.auth.admin.updateUserById(verified.user.id, {
-        password: newPassword,
-        email_confirm: true,
-      });
-      if (updErr) throw updErr;
     }
 
-    // Always ensure the profile row is flagged as admin
-    const { data: prof } = await admin
+    const { data: profile, error: profileError } = await admin
       .from("profiles")
-      .select("user_id")
-      .eq("email", SUPER_ADMIN_EMAIL)
+      .select("role")
+      .eq("user_id", user.id)
       .maybeSingle();
-    if (prof) {
-      await admin.from("profiles").update({ role: "admin" }).eq("user_id", prof.user_id);
+    if (profileError) throw profileError;
+    if (profile?.role?.toLowerCase() !== "super_admin") {
+      return new Response(JSON.stringify({ error: "Super admin profile is not configured" }), {
+        status: 403,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
+
+    const { currentPassword, newPassword } = body;
+    if (!currentPassword || typeof newPassword !== "string" || newPassword.length < 4) {
+      return new Response(JSON.stringify({ error: "currentPassword and a valid newPassword are required" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const verifyClient = createClient(supabaseUrl, anonKey);
+    const { data: verified, error: verifyError } = await verifyClient.auth.signInWithPassword({
+      email: SUPER_ADMIN_EMAIL,
+      password: currentPassword,
+    });
+    if (verifyError || verified.user?.id !== user.id) {
+      return new Response(JSON.stringify({ error: "Current password is incorrect" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const { error: updateError } = await admin.auth.admin.updateUserById(user.id, {
+      password: newPassword,
+      email_confirm: true,
+    });
+    if (updateError) throw updateError;
 
     return new Response(JSON.stringify({ success: true }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
-  } catch (e: any) {
-    console.error("superadmin-sync-password error", e);
-    return new Response(JSON.stringify({ error: e?.message || "Internal error" }), {
+  } catch (error) {
+    console.error("superadmin-sync-password error", error);
+    return new Response(JSON.stringify({ error: error instanceof Error ? error.message : "Internal error" }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });

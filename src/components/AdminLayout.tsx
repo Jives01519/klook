@@ -1,4 +1,4 @@
-import { Link, Navigate, Outlet, useNavigate } from 'react-router-dom';
+import { Navigate, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import {
   Sidebar,
@@ -20,8 +20,8 @@ import {
   Megaphone, LogOut
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import logoDark from '@/assets/logo-dark.png';
 import { hasAdminAccess, hasSuperAdminAccess } from '@/lib/userStore';
+import KlookLogo from '@/components/KlookLogo';
 
 const NON_SUPER_PATHS = new Set(['/admin', '/admin/users', '/admin/tasks', '/admin/payments', '/admin/training']);
 
@@ -56,10 +56,10 @@ function AdminSidebar() {
       <SidebarContent className="flex flex-col h-full">
         <div className="p-4">
           {!collapsed && (
-            <Link to="/" aria-label="Return to BlueTuskr landing page" className="font-display text-sm font-bold text-sidebar-foreground">
-              BlueTuskr
-              <span className="text-[10px] ml-1 text-sidebar-foreground/50">Admin</span>
-            </Link>
+            <div className="flex items-center gap-2">
+              <KlookLogo imageClassName="h-8" />
+              <span className="text-[10px] font-semibold text-sidebar-foreground/50">Admin</span>
+            </div>
           )}
         </div>
         <SidebarGroup>
@@ -98,14 +98,12 @@ export default function AdminLayout() {
 
   return (
     <SidebarProvider>
-      <div className="bt-app-theme min-h-screen flex w-full bg-background text-foreground">
+      <div className="klook-app-theme min-h-screen flex w-full bg-background text-foreground">
         <AdminSidebar />
         <div className="flex-1 flex flex-col">
           <header className="h-14 flex items-center border-b bg-card px-4">
             <SidebarTrigger className="mr-4" />
-            <Link to="/" aria-label="Return to BlueTuskr landing page">
-              <img src={logoDark} alt="BlueTuskr" className="h-8 object-contain" />
-            </Link>
+            <KlookLogo imageClassName="h-8" />
           </header>
           <main className="flex-1 p-6 overflow-auto">
             <Outlet />

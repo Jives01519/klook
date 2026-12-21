@@ -3,12 +3,11 @@ import { useAuth } from '@/context/AuthContext';
 import { MEMBERSHIP_LIMITS, MEMBERSHIP_LABELS, type MembershipLevel } from '@/types/membership';
 import { MembershipBadge } from '@/components/MembershipBadge';
 import { toast } from 'sonner';
-import { ArrowLeft, DollarSign, Wallet, Clock, Star, Heart, Eye } from 'lucide-react';
+import { ArrowLeft, DollarSign, Wallet, Clock, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useNavigate } from 'react-router-dom';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import { getCarouselProducts, fetchCarouselProductsFromCloud, subscribeCarouselProducts, type CarouselProduct } from '@/lib/contentStore';
 import { addSubmission, getTodaySubmissions, getGroupSubmissions, getPendingProduct, setPendingProduct, clearPendingProduct, loadSubmissions, getTaskSetProfitRangeError, type PendingProduct } from '@/lib/submissionStore';
 import { getUpgradeTarget } from '@/lib/upgradeStore';
 import { fetchProfile, holdFundsForTask, releaseOnHoldFundsToBalance, creditReferrerCloud, type ProfileData } from '@/lib/profileStore';
@@ -18,6 +17,7 @@ import { generateWarehouseForLevelWithEdits, invalidateWarehouseEditsCache } fro
 import { deleteUserSubmissions } from '@/lib/submissionStore';
 import { fetchPlatformClosed, subscribePlatformClosed } from '@/lib/platformStateStore';
 import { fetchUserAssignments, fetchEventConfigs, isAssignmentPlayed, type EventAssignment, type EventConfig } from '@/lib/rewardsStore';
+import './TaskSubmission.css';
 
 const AUTO_RESET_BALANCE: Record<MembershipLevel, number> = {
   trial: 25,
@@ -26,17 +26,6 @@ const AUTO_RESET_BALANCE: Record<MembershipLevel, number> = {
   gold: 999,
   platinum: 3999,
   diamond: 7999,
-};
-
-const brandColors: Record<string, string> = {
-  SHEIN: '0 0% 10%',
-  Amazon: '33 100% 50%',
-  Walmart: '210 80% 45%',
-  Alibaba: '25 90% 52%',
-  eBay: '0 72% 50%',
-  Target: '0 72% 50%',
-  Nike: '0 0% 15%',
-  Zara: '0 0% 10%',
 };
 
 // Get warehouse products for the user's assigned group - loads edits from DB
@@ -62,6 +51,17 @@ const levelConfig: Record<MembershipLevel, { count: number; commission: number }
   platinum: { count: 45, commission: 1.5 },
   diamond: { count: 50, commission: 2 },
 };
+
+const featuredHotels = [
+  { name: 'Harbor View Hotel', location: 'Singapore', price: 95, rating: '4.6', reviews: '7k', image: 'photo-1571896349842-33c89424de2d' },
+  { name: 'Grand Plaza Hotel', location: 'Tokyo', price: 120, rating: '4.8', reviews: '15k', image: 'photo-1542314831-068cd1dbfeeb' },
+  { name: 'Royal Orchid Suites', location: 'Bangkok', price: 185, rating: '4.9', reviews: '13k', image: 'photo-1566073771259-6a8506099945' },
+  { name: 'Sunset Boutique', location: 'Kyoto', price: 89.99, rating: '4.6', reviews: '7k', image: 'photo-1582719478250-c89cae4dc85b' },
+  { name: 'Oceanview Resort', location: 'Bali', price: 145, rating: '4.7', reviews: '8k', image: 'photo-1540541338287-41700207dee6' },
+  { name: 'City Lights Inn', location: 'Seoul', price: 75, rating: '4.4', reviews: '5k', image: 'photo-1590490360182-c33d57733427' },
+  { name: 'Golden Sands', location: 'Dubai', price: 110, rating: '4.6', reviews: '8k', image: 'photo-1571896349842-33c89424de2d' },
+  { name: 'Marina Bay Hotel', location: 'Singapore', price: 160, rating: '4.8', reviews: '11k', image: 'photo-1564501049412-61c2a3083791' },
+];
 
 export default function TaskSubmission() {
   const { user } = useAuth();
@@ -310,21 +310,6 @@ export default function TaskSubmission() {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id, currentMembership, assignmentGroup, premiumProductKey, storageVersion]);
-
-  const [carouselProducts, setCarouselProducts] = useState<CarouselProduct[]>(() => user ? getCarouselProducts(currentMembership) : []);
-
-  useEffect(() => {
-    if (!user) { setCarouselProducts([]); return; }
-    // seed immediately with local/default cache for current level
-    setCarouselProducts(getCarouselProducts(currentMembership));
-    // then fetch the canonical list from the cloud
-    let cancelled = false;
-    fetchCarouselProductsFromCloud(currentMembership).then(items => {
-      if (!cancelled && items) setCarouselProducts(items);
-    });
-    const unsub = subscribeCarouselProducts(currentMembership, items => setCarouselProducts(items));
-    return () => { cancelled = true; unsub(); };
-  }, [user?.id, currentMembership]);
 
   if (!user) return null;
 
@@ -740,16 +725,12 @@ export default function TaskSubmission() {
   const dialogProfit = isSubmittingPending && pendingProduct ? pendingProduct.profit : (lockedProduct?.profit ?? displayProfit);
   const dialogCommission = isSubmittingPending && pendingProduct ? pendingProduct.commission : (lockedProduct?.commission ?? commissionRate);
 
-  // Continuous marquee — visually scrolls non-stop. Content only changes when admin updates it.
-  // Duplicate the list so the -50% translate creates a seamless loop.
-  const scrollProducts = [...carouselProducts, ...carouselProducts];
-
   return (
     <div className="space-y-5 animate-fade-in">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate('/dashboard')}>
+          <Button variant="ghost" size="icon" aria-label="Go back to home" onClick={() => navigate('/dashboard')}>
             <ArrowLeft className="h-5 w-5" />
           </Button>
           <h1 className="font-display text-xl font-bold">Starting</h1>
@@ -757,114 +738,58 @@ export default function TaskSubmission() {
         <MembershipBadge level={currentMembership} size="md" />
       </div>
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4">
-        <div className="group relative overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/10 via-primary/5 to-transparent p-4 sm:p-5 shadow-[0_8px_30px_-12px_hsl(var(--primary)/0.35)] transition-all hover:shadow-[0_12px_40px_-12px_hsl(var(--primary)/0.55)]">
-          <div className="absolute -top-8 -right-8 h-24 w-24 rounded-full bg-primary/20 blur-2xl" />
-          <div className="relative flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/15 ring-1 ring-primary/25">
-                <Wallet className="h-4 w-4 text-primary" />
-              </div>
-              <p className="text-[10px] sm:text-xs font-bold uppercase tracking-[0.15em] text-primary/80">Balance</p>
-            </div>
-          </div>
-          <p className={`relative text-2xl sm:text-3xl font-black font-display tracking-tight ${balance < 0 ? 'text-red-400' : 'text-blue-200'}`}>
-            ${balance.toFixed(2)}
-          </p>
+      <div className="space-y-3 rounded-2xl border border-orange-200 bg-gradient-to-r from-orange-50/80 via-white to-white p-4 shadow-sm sm:p-5">
+        <div className="grid grid-cols-[36px_96px_1fr] items-center gap-3">
+          <span className="grid h-9 w-9 place-items-center rounded-xl bg-orange-100 text-primary"><Wallet className="h-4 w-4" /></span>
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-orange-800">Balance</p>
+          <p className={`font-display text-2xl font-black tracking-tight ${balance < 0 ? 'text-red-600' : 'text-slate-700'}`}>${balance.toFixed(2)}</p>
         </div>
-        <div
-          className="group relative overflow-hidden rounded-2xl border p-4 sm:p-5 transition-all"
-          style={{
-            borderColor: 'hsl(var(--membership-gold) / 0.25)',
-            background: 'linear-gradient(135deg, hsl(var(--membership-gold) / 0.12), hsl(var(--membership-gold) / 0.04) 60%, transparent)',
-            boxShadow: '0 8px 30px -12px hsl(var(--membership-gold) / 0.35)',
-          }}
-        >
-          <div className="absolute -top-8 -right-8 h-24 w-24 rounded-full blur-2xl" style={{ backgroundColor: 'hsl(var(--membership-gold) / 0.25)' }} />
-          <div className="relative flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg ring-1" style={{ backgroundColor: 'hsl(var(--membership-gold) / 0.15)', borderColor: 'hsl(var(--membership-gold) / 0.25)' }}>
-                <Clock className="h-4 w-4" style={{ color: 'hsl(var(--membership-gold))' }} />
-              </div>
-              <p className="text-[10px] sm:text-xs font-bold uppercase tracking-[0.15em]" style={{ color: 'hsl(var(--membership-gold))' }}>On Hold</p>
-            </div>
-          </div>
-          <p className="relative text-2xl sm:text-3xl font-black font-display tracking-tight" style={{ color: 'hsl(var(--membership-gold))' }}>
-            ${onHold.toFixed(2)}
-          </p>
+        <div className="grid grid-cols-[36px_96px_1fr] items-center gap-3">
+          <span className="grid h-9 w-9 place-items-center rounded-xl bg-emerald-100 text-emerald-700"><DollarSign className="h-4 w-4" /></span>
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-emerald-800">Profit</p>
+          <p className="font-display text-2xl font-black tracking-tight text-emerald-700">${todayEarnings.toFixed(2)}</p>
+        </div>
+        <div className="grid grid-cols-[36px_96px_1fr] items-center gap-3">
+          <span className="grid h-9 w-9 place-items-center rounded-xl bg-red-100 text-red-700"><Clock className="h-4 w-4" /></span>
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-red-800">Frozen</p>
+          <p className="font-display text-2xl font-black tracking-tight text-red-700">${onHold.toFixed(2)}</p>
         </div>
       </div>
 
-      {/* Moving Carousel */}
-      <div>
-        <h3 className="font-display text-base font-semibold mb-3">Top Rated & Best Selling Products</h3>
-        <div className="overflow-hidden rounded-xl border bg-card py-4">
-          <div className="product-carousel-track">
-            {scrollProducts.map((product, i) => (
-              <div
-                key={`${product.id}-${i}`}
-                className="flex-shrink-0 w-44 mx-3 rounded-xl border bg-card overflow-hidden text-left card-elevated group"
-              >
-                <div className="relative h-28 overflow-hidden">
-                  <img src={product.image} alt={product.title} className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110" />
-                  <span className="absolute top-1.5 left-1.5 text-[8px] font-bold uppercase px-1.5 py-0.5 rounded-full bg-accent text-accent-foreground">
-                    {product.tag}
-                  </span>
-                  <span
-                    className="absolute top-1.5 right-1.5 text-[8px] font-bold uppercase px-1.5 py-0.5 rounded-full text-white"
-                    style={{ backgroundColor: `hsl(${brandColors[product.brand] || '0 0% 30%'})` }}
-                  >
-                    {product.brand}
-                  </span>
-                </div>
-                <div className="p-2.5 space-y-1.5">
-                  <p className="text-[11px] font-semibold font-display line-clamp-1">{product.title}</p>
-                  <div className="flex items-center gap-1">
-                    <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
-                    <span className="text-[10px] font-bold text-foreground">{product.rating}</span>
-                    <span className="text-[9px] text-muted-foreground">({(product.reviews / 1000).toFixed(1)}k)</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-muted-foreground">
-                    <span className="flex items-center gap-0.5 text-[9px]">
-                      <Heart className="h-2.5 w-2.5 fill-destructive text-destructive" />
-                      {(product.likes / 1000).toFixed(1)}k
-                    </span>
-                    <span className="flex items-center gap-0.5 text-[9px]">
-                      <Eye className="h-2.5 w-2.5" />
-                      {(product.sold / 1000).toFixed(1)}k sold
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-bold text-primary">${product.price}</span>
-                  </div>
-                </div>
+      <section className="rounded-2xl border border-klook-line bg-white p-4 shadow-sm sm:p-6">
+        <h2 className="mb-4 font-display text-lg font-bold text-slate-900">Top Rated &amp; Best Selling Hotels</h2>
+        <div className="starting-hotel-orbit">
+          {featuredHotels.map((hotel, index) => (
+            <article key={hotel.name} className={`starting-hotel-orbit__card starting-hotel-orbit__card--${index + 1}`}>
+              <img
+                src={`https://images.unsplash.com/${hotel.image}?auto=format&fit=crop&w=360&q=80`}
+                alt={hotel.name}
+                loading="lazy"
+                onError={event => { event.currentTarget.src = '/hotels/room-placeholder.svg'; }}
+              />
+              <div className="starting-hotel-orbit__details">
+                <h3>{hotel.name}</h3>
+                <p>{hotel.location} <span>·</span> <Star aria-hidden="true" /> {hotel.rating} ({hotel.reviews})</p>
+                <strong>${hotel.price.toFixed(2)}</strong>
               </div>
-            ))}
-          </div>
+            </article>
+          ))}
+          <Button
+            onClick={handleStart}
+            disabled={submitted >= limit || isProcessing || showProduct}
+            className="starting-hotel-orbit__start group"
+          >
+            <span className="relative">Start</span>
+            <span className="starting-hotel-orbit__count">{Math.min(submitted, limit)}/{limit}</span>
+          </Button>
         </div>
-      </div>
-
-      {/* START Button */}
-      <div className="flex justify-center">
-        <Button
-          onClick={handleStart}
-          disabled={submitted >= limit || isProcessing || showProduct}
-          className="group relative overflow-hidden rounded-2xl py-6 px-12 sm:px-16 text-sm sm:text-base font-black font-display tracking-[0.2em] uppercase gap-2 bg-gradient-to-r from-primary via-primary to-primary/90 hover:from-primary/95 hover:to-primary text-primary-foreground shadow-[0_10px_40px_-10px_hsl(var(--primary)/0.6)] hover:shadow-[0_14px_50px_-10px_hsl(var(--primary)/0.8)] hover:-translate-y-0.5 transition-all duration-300 disabled:opacity-50 disabled:hover:translate-y-0"
-        >
-          <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
-          <span className="relative">Start</span>
-          <span className="relative inline-flex items-center justify-center min-w-[3rem] rounded-full bg-white/15 backdrop-blur-sm px-2.5 py-0.5 text-xs font-black ring-1 ring-white/20">
-            {Math.min(submitted, limit)}/{limit}
-          </span>
-        </Button>
-      </div>
+      </section>
 
       {/* Operating Hours Notice */}
-      <div className="rounded-xl border bg-card p-4 space-y-2">
-        <h3 className="font-display font-bold text-sm">Operating Hours</h3>
-        <p className="text-sm text-muted-foreground">• Users may optimize the Product during the daily operation hours from 10am to 22:59pm</p>
-        <div className="rounded-lg border bg-accent/10 p-3 text-center">
+      <div className="space-y-2 rounded-xl border border-klook-line bg-white p-4">
+        <h3 className="font-display text-sm font-bold text-slate-900">Operating Hours</h3>
+        <p className="text-sm text-slate-600">• Hotel stay tasks are available daily from 10:00 to 22:59.</p>
+        <div className="rounded-lg border border-orange-100 bg-orange-50/60 p-3 text-center">
           <p className="text-xs text-muted-foreground">
             <strong>Notice:</strong> For further explanation, please click "Support" on the platform to contact our online customer service
           </p>
@@ -1016,13 +941,13 @@ export default function TaskSubmission() {
           onPointerDownOutside={(e) => e.preventDefault()}
           onEscapeKeyDown={(e) => e.preventDefault()}
         >
-          <div className="bg-[hsl(235,60%,10%)] text-white px-6 py-7 space-y-5 text-center">
-            <DialogTitle className="font-display text-2xl font-black text-white">
+          <div className="space-y-5 bg-white px-6 py-7 text-center text-slate-900">
+            <DialogTitle className="font-display text-2xl font-black text-slate-900">
               {activeEvent?.event_type === 'spin' ? 'Spin & Win unlocked'
                 : activeEvent?.event_type === 'magic_box' ? 'Magic Box unlocked'
                 : 'Daily Check-in unlocked'}
             </DialogTitle>
-            <p className="text-sm text-white/70">
+            <p className="text-sm text-slate-600">
               An event has been unlocked at task #{submitted + 1}. Go to Events &amp; Rewards and claim it
               before you can continue with this submission.
             </p>
@@ -1031,7 +956,7 @@ export default function TaskSubmission() {
             </Button>
             <button
               type="button"
-              className="text-xs text-white/60 underline"
+              className="text-xs text-slate-500 underline"
               onClick={async () => {
                 const fresh = await fetchUserAssignments(user.id);
                 setEventAssignments(fresh);

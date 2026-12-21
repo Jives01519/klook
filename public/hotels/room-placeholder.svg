@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520">
+  <defs>
+    <linearGradient id="wall" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0" stop-color="#f8eee5"/>
+      <stop offset="1" stop-color="#e8d5c5"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="520" fill="url(#wall)"/>
+  <rect x="88" y="74" width="260" height="212" rx="8" fill="#d6e5e3"/>
+  <path d="M218 74v212M88 180h260" stroke="#fff" stroke-width="12"/>
+  <rect x="414" y="210" width="300" height="174" rx="18" fill="#fffaf5"/>
+  <rect x="438" y="184" width="116" height="82" rx="22" fill="#fff"/>
+  <rect x="566" y="184" width="116" height="82" rx="22" fill="#fff"/>
+  <path d="M414 282h300v104H414z" fill="#ffb28a"/>
+  <path d="M374 386h380v24H374z" fill="#9d745e"/>
+  <rect x="108" y="356" width="188" height="94" rx="10" fill="#a6b8a2"/>
+  <circle cx="172" cy="334" r="52" fill="#779477"/>
+  <circle cx="242" cy="326" r="62" fill="#91aa89"/>
+  <text x="400" y="482" fill="#735846" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="middle">A welcoming place to stay</text>
+</svg>

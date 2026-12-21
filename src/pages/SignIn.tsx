@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import logoDark from '@/assets/logo.png';
 import { useNavigate, useLocation, Link, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,6 +7,7 @@ import { useAuth } from '@/context/AuthContext';
 import { toast } from 'sonner';
 import { Eye, EyeOff, Mail, Lock, ArrowLeft } from 'lucide-react';
 import FloatingSupport from '@/components/FloatingSupport';
+import KlookLogo from '@/components/KlookLogo';
 import { hasAdminAccess, type LoginPortal } from '@/lib/userStore';
 
 export default function SignIn({ portal: portalProp }: { portal?: LoginPortal }) {
@@ -84,7 +84,7 @@ export default function SignIn({ portal: portalProp }: { portal?: LoginPortal })
       {/* Card Box */}
       <div className="w-full max-w-md rounded-2xl border-2 border-border bg-card shadow-xl p-8 space-y-6">
         <div className="text-center space-y-2">
-          <img src={logoDark} alt="BlueTuskr" className="h-16 object-contain mx-auto" />
+          <KlookLogo imageClassName="mx-auto h-12" />
           <p className="text-sm font-bold text-muted-foreground tracking-wide uppercase">Sign in to your account</p>
         </div>
 

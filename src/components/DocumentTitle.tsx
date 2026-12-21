@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 
 const TITLES: Record<string, string> = {
-  '/': 'Home',
+  '/': 'Your world of joy',
   '/signin': 'Sign In',
   '/admin.html': 'Admin Sign In',
   '/signup': 'Sign Up',
@@ -30,7 +30,7 @@ const TITLES: Record<string, string> = {
   '/admin/warehouse': 'Product Warehouse',
 };
 
-const BRAND = 'BlueTuskr';
+const BRAND = 'Klook';
 
 function titleFromPath(pathname: string): string {
   if (TITLES[pathname]) return TITLES[pathname];

@@ -17,12 +17,12 @@ const BADGE_IMG: Record<MembershipLevel, string> = {
 };
 
 const BG: Record<MembershipLevel, string> = {
-  trial:    'bg-gradient-to-r from-teal-600 to-cyan-700',
-  normal:   'bg-gradient-to-r from-slate-700 to-slate-800',
-  silver:   'bg-gradient-to-r from-slate-500 to-slate-700',
-  gold:     'bg-gradient-to-r from-amber-600 to-yellow-700',
-  platinum: 'bg-gradient-to-r from-purple-600 to-fuchsia-700',
-  diamond:  'bg-gradient-to-r from-sky-500 to-blue-700',
+  trial:    'border-teal-200 bg-teal-50 text-teal-800',
+  normal:   'border-orange-200 bg-orange-50 text-orange-800',
+  silver:   'border-slate-200 bg-slate-100 text-slate-700',
+  gold:     'border-amber-200 bg-amber-50 text-amber-800',
+  platinum: 'border-violet-200 bg-violet-50 text-violet-800',
+  diamond:  'border-sky-200 bg-sky-50 text-sky-800',
 };
 
 interface Props {
@@ -37,7 +37,7 @@ export function MembershipBadge({ level, size = 'sm', className }: Props) {
   const sizing = size === 'md' ? 'text-xs px-3 py-1 gap-1.5' : 'text-[10px] px-2 py-0.5 gap-1';
   const imgSize = size === 'md' ? 'h-5 w-5' : 'h-4 w-4';
   return (
-    <Badge className={cn('border-transparent text-white font-bold shadow-md inline-flex items-center', bg, sizing, className)}>
+    <Badge className={cn('font-bold shadow-none inline-flex items-center', bg, sizing, className)}>
       <img src={img} alt={`${level} badge`} className={cn(imgSize, 'object-contain drop-shadow')} />
       {MEMBERSHIP_LABELS[level]}
     </Badge>

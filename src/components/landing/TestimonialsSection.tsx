@@ -18,7 +18,7 @@ const reviews = [
     initialBg: 'bg-teal-600',
     time: '1 year ago',
     rating: 5,
-    text: 'Great Paid Ad partner! Andrew and the BlueTuskr team have been great additions to our marketing team. They started our Meta advertising from the ground up, and we see a significant improvement in our return on ad spend. They are responsive, creative, and data-driven. We\'re excited to continue growing with them and would highly recommend their services.',
+    text: 'A wonderful way to discover new experiences. The Klook team made planning our trip simple, and we found activities we would never have discovered on our own.',
   },
   {
     name: 'John Nonnemaker',
@@ -27,7 +27,7 @@ const reviews = [
     initialBg: 'bg-blue-600',
     time: '1 year ago',
     rating: 5,
-    text: 'I can\'t speak highly enough of Blue Tuskr and their outstanding work on our Amazon store! From start to finish, their team displayed exceptional professionalism and expertise. They revamped our product listings with compelling copy and optimized keywords, resulting in a significant boost in visibility and sales. Their strategic approach to PPC campaigns was a game changer for us.',
+    text: 'Booking was easy, the options were clear, and every activity was a highlight. Klook helped us spend less time planning and more time enjoying the trip.',
   },
   {
     name: 'Nick Tortora',
@@ -36,7 +36,7 @@ const reviews = [
     initialBg: 'bg-orange-600',
     time: '1 year ago',
     rating: 5,
-    text: 'Working with BlueTuskr has been a game-changer for our company. From the outset, their team demonstrated a deep understanding of Google Ads and tailored a strategy that was perfectly aligned with our business goals. The results have been nothing short of impressive — our click-through rates have soared, and our conversion rates have seen a substantial increase.',
+    text: 'We found so many memorable places to visit and things to do. The whole trip felt easier to plan, and we cannot wait to explore somewhere new with Klook.',
   },
   {
     name: 'Sarah Mitchell',

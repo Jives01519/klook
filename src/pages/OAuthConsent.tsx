@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import logoDark from "@/assets/logo.png";
+import KlookLogo from "@/components/KlookLogo";
 
 type OAuthNamespace = {
   getAuthorizationDetails: (id: string) => Promise<{ data: any; error: { message: string } | null }>;
@@ -76,7 +76,7 @@ export default function OAuthConsent() {
   return (
     <main className="min-h-screen flex flex-col items-center justify-center bg-background px-4">
       <div className="w-full max-w-md rounded-2xl border-2 border-border bg-card shadow-xl p-8 space-y-6 text-center">
-        <img src={logoDark} alt="BlueTuskr" className="h-14 object-contain mx-auto" />
+        <KlookLogo imageClassName="mx-auto h-10" />
         {error ? (
           <>
             <h1 className="text-xl font-black text-foreground">Authorization failed</h1>
@@ -88,7 +88,7 @@ export default function OAuthConsent() {
           <>
             <h1 className="text-xl font-black text-foreground">Connect {clientName}</h1>
             <p className="text-sm font-semibold text-muted-foreground">
-              {clientName} is asking to access your BlueTuskr account and act on your behalf. It will only see the
+              {clientName} is asking to access your Klook account and act on your behalf. It will only see the
               data your account can see.
             </p>
             <div className="flex gap-3 pt-2">

@@ -1,15 +1,8 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import Landing from '@/pages/Landing';
-
-const chatStore = vi.hoisted(() => ({
-  getOrCreateGuestChatId: vi.fn(() => 'guest_contact-form'),
-  sendMessage: vi.fn(),
-}));
-
-vi.mock('@/lib/chatStore', () => chatStore);
-vi.mock('@/components/FloatingSupport', () => ({ default: () => null }));
+import KlookHomeContent from '@/components/KlookHomeContent';
 
 function renderLanding() {
   return render(
@@ -19,55 +12,62 @@ function renderLanding() {
   );
 }
 
-function fillContactForm() {
-  fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Jamie Example' } });
-  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'jamie@example.com' } });
-  fireEvent.change(screen.getByLabelText('Phone'), { target: { value: '555-0100' } });
-  fireEvent.change(screen.getByLabelText('Company website'), { target: { value: 'https://example.com' } });
-  fireEvent.change(screen.getByLabelText('What would you like to focus on?'), {
-    target: { value: 'Improve online sales' },
-  });
-}
-
-describe('landing contact form', () => {
-  beforeEach(() => {
-    chatStore.getOrCreateGuestChatId.mockReturnValue('guest_contact-form');
-    chatStore.sendMessage.mockReset();
-  });
-
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
-  it('delivers contact details and the message to the guest live-chat conversation', async () => {
-    chatStore.sendMessage.mockResolvedValue({ id: 'message-1' });
+describe('Klook hotel homepage', () => {
+  it('renders the public hotel marketplace without user-panel navigation or membership sections', () => {
     renderLanding();
-    fillContactForm();
-    fireEvent.click(screen.getByRole('button', { name: /send message/i }));
 
-    await waitFor(() => {
-      expect(chatStore.sendMessage).toHaveBeenCalledWith({
-        conversationId: 'guest_contact-form',
-        senderId: 'guest_contact-form',
-        senderName: 'Jamie Example',
-        text: expect.stringContaining('Email: jamie@example.com'),
-      });
+    expect(screen.getAllByRole('link', { name: 'Klook home' })).toHaveLength(2);
+    expect(screen.getByRole('heading', { name: 'Your world of joy' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Offers for you' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Popular regions & destinations' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Popular landmarks & stays' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'More to explore' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Why choose Klook' })).toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'User panel quick links' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Membership Levels' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/signin');
+    expect(screen.getByRole('textbox', { name: 'Destination' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Check-in date')).toBeInTheDocument();
+    expect(screen.getByLabelText('Check-out date')).toBeInTheDocument();
+    expect(screen.getByLabelText('Guests & rooms')).toBeInTheDocument();
+  });
+
+  it('renders quick links and membership levels when shown in the user panel', () => {
+    render(
+      <MemoryRouter>
+        <KlookHomeContent isAuthenticated showUserPanelSections />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('navigation', { name: 'User panel quick links' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Starting/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Membership Levels' })).toBeInTheDocument();
+  });
+
+  it('filters featured stays and reports the submitted hotel search criteria', () => {
+    renderLanding();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Destination' }), {
+      target: { value: 'Singapore' },
     });
-    expect(chatStore.sendMessage.mock.calls[0][0].text).toContain('Improve online sales');
-    expect(chatStore.sendMessage.mock.calls[0][0].text).toContain('Source:');
-    expect(screen.getByRole('status')).toHaveTextContent('Your message has been sent to our team');
-    expect(screen.getAllByRole('link', { name: 'support@bluetuskr-work.com' }).length).toBeGreaterThan(0);
-    expect(screen.queryByText(/info@/)).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Check-in date'), { target: { value: '2026-09-10' } });
+    fireEvent.change(screen.getByLabelText('Check-out date'), { target: { value: '2026-09-12' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Search stays' }));
+
+    expect(screen.getByRole('status')).toHaveTextContent('Showing 1 featured stay for “Singapore”');
+    expect(screen.getByRole('status')).toHaveTextContent('2026-09-10 to 2026-09-12');
+    expect(screen.getByRole('heading', { name: 'Marina Bay Sands' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Mount Fuji view stays' })).not.toBeInTheDocument();
   });
 
-  it('reports a delivery failure without showing a success message', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    chatStore.sendMessage.mockResolvedValue(null);
+  it('rejects a checkout date before check-in', () => {
     renderLanding();
-    fillContactForm();
-    fireEvent.click(screen.getByRole('button', { name: /send message/i }));
+    fireEvent.change(screen.getByLabelText('Check-in date'), { target: { value: '2026-09-12' } });
+    fireEvent.change(screen.getByLabelText('Check-out date'), { target: { value: '2026-09-10' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Destination' }), {
+      target: { value: 'Singapore' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Search stays' }));
 
-    expect(await screen.findByRole('status')).toHaveTextContent('We could not send your message');
-    expect(screen.getByRole('status')).toHaveTextContent('support@bluetuskr-work.com');
+    expect(screen.getByRole('status')).toHaveTextContent('Check-out must be after check-in.');
   });
 });
