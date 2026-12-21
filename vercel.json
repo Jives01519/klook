@@ -1,7 +1,11 @@
 {
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/admin",
+      "destination": "/admin.html"
+    },
+    {
+      "source": "/((?!admin$)(?!admin\\.html$)(?!.*\\.[^/]+$).*)",
       "destination": "/index.html"
     }
   ]
