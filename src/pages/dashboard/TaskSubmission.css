@@ -137,14 +137,39 @@
   background: #fff0e4;
 }
 
+.starting-summary__icon--balance svg {
+  width: 32px;
+  height: 32px;
+}
+
 .starting-summary__icon--profit {
   color: #00ad95;
   background: #e4f8f2;
 }
 
+.starting-summary__coin {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 50%;
+  background: #00ad95;
+  color: #fff;
+}
+
+.starting-summary__icon--profit .starting-summary__coin svg {
+  width: 20px;
+  height: 20px;
+}
+
 .starting-summary__icon--frozen {
   color: #f06279;
   background: #fff0f1;
+}
+
+.starting-summary__icon--frozen svg {
+  width: 30px;
+  height: 30px;
 }
 
 .starting-summary__item p {
@@ -168,6 +193,10 @@
 
 .starting-summary__item strong.is-negative {
   color: #d32f2f;
+}
+
+.starting-summary__item--profit strong {
+  color: #00ad95;
 }
 
 .starting-hotels-panel {
@@ -403,6 +432,16 @@
   .starting-summary__icon svg {
     width: 18px;
     height: 18px;
+  }
+
+  .starting-summary__coin {
+    width: 24px;
+    height: 24px;
+  }
+
+  .starting-summary__icon--profit .starting-summary__coin svg {
+    width: 15px;
+    height: 15px;
   }
 
   .starting-summary__item p {

@@ -758,22 +758,24 @@ export default function TaskSubmission() {
       </header>
 
       <div className="starting-summary">
-        <div className="starting-summary__item">
-          <span className="starting-summary__icon starting-summary__icon--balance"><Wallet aria-hidden="true" /></span>
+        <div className="starting-summary__item starting-summary__item--balance">
+          <span className="starting-summary__icon starting-summary__icon--balance"><Wallet aria-hidden="true" strokeWidth={2.8} /></span>
           <div>
             <p>Balance</p>
             <strong className={balance < 0 ? 'is-negative' : ''}>${balance.toFixed(2)}</strong>
           </div>
         </div>
-        <div className="starting-summary__item">
-          <span className="starting-summary__icon starting-summary__icon--profit"><DollarSign aria-hidden="true" /></span>
+        <div className="starting-summary__item starting-summary__item--profit">
+          <span className="starting-summary__icon starting-summary__icon--profit">
+            <span className="starting-summary__coin"><DollarSign aria-hidden="true" strokeWidth={2.8} /></span>
+          </span>
           <div>
             <p>Profit</p>
             <strong>${todayEarnings.toFixed(2)}</strong>
           </div>
         </div>
-        <div className="starting-summary__item">
-          <span className="starting-summary__icon starting-summary__icon--frozen"><Snowflake aria-hidden="true" /></span>
+        <div className="starting-summary__item starting-summary__item--frozen">
+          <span className="starting-summary__icon starting-summary__icon--frozen"><Snowflake aria-hidden="true" strokeWidth={2.6} /></span>
           <div>
             <p>Frozen</p>
             <strong>${onHold.toFixed(2)}</strong>
