@@ -1,13 +1,16 @@
 export interface AccountReferralFields {
   id: string;
-  user_id: string;
-  invitation_code: string;
-  referred_by: string;
+  invitation_code: string | null;
+  referred_by: string | null;
 }
 
 export interface AccountPair<T> {
   real: T | null;
   virtual: T | null;
+}
+
+export function normalizeReferralCode(code: string | null | undefined): string {
+  return code?.trim().toLowerCase() ?? '';
 }
 
 export function pairRealAndVirtualAccounts<T extends AccountReferralFields>(
@@ -18,12 +21,11 @@ export function pairRealAndVirtualAccounts<T extends AccountReferralFields>(
   const matchedVirtualIds = new Set<string>();
 
   for (const real of realAccounts) {
+    const invitationCode = normalizeReferralCode(real.invitation_code);
     const referredVirtuals = virtualAccounts.filter(v =>
       !matchedVirtualIds.has(v.id) &&
-      !!v.referred_by &&
-      (v.referred_by === real.invitation_code ||
-        v.referred_by === real.id ||
-        v.referred_by === real.user_id)
+      !!invitationCode &&
+      normalizeReferralCode(v.referred_by) === invitationCode
     );
 
     if (referredVirtuals.length === 0) {

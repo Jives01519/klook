@@ -16,7 +16,7 @@ import { addTransaction } from '@/lib/transactionStore';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import { hasSuperAdminAccess, isAdminRole, SUPER_ADMIN_EMAIL } from '@/lib/userStore';
-import { pairRealAndVirtualAccounts } from '@/lib/adminAccountPairing';
+import { normalizeReferralCode, pairRealAndVirtualAccounts } from '@/lib/adminAccountPairing';
 
 export default function AdminUsers() {
   const navigate = useNavigate();
@@ -53,8 +53,11 @@ export default function AdminUsers() {
     // Batch resolve referrer names from already-loaded profiles
     const names: Record<string, string> = {};
     for (const p of profiles) {
-      if (p.referred_by && !referrerNames[p.referred_by] && !names[p.referred_by]) {
-        const referrer = profiles.find(r => r.invitation_code === p.referred_by);
+      const referralCode = normalizeReferralCode(p.referred_by);
+      if (referralCode && !referrerNames[p.referred_by] && !names[p.referred_by]) {
+        const referrer = profiles.find(r =>
+          normalizeReferralCode(r.invitation_code) === referralCode
+        );
         if (referrer) {
           names[p.referred_by] = referrer.name;
         }

@@ -105,7 +105,7 @@ Deno.serve(async (req) => {
         is_training: true,
         membership: membership || "normal",
         balance: balance || 0,
-        referred_by: referredBy || "",
+        referred_by: typeof referredBy === "string" ? referredBy.trim() : "",
         transaction_password: transactionPassword || "000000",
         referral_commission_enabled: !!referralCommissionEnabled,
       })
