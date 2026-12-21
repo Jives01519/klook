@@ -10,13 +10,11 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarProvider,
-  SidebarTrigger,
   useSidebar,
 } from '@/components/ui/sidebar';
 import { NavLink } from '@/components/NavLink';
 import KlookHeader from '@/components/KlookHeader';
 import KlookLogo from '@/components/KlookLogo';
-import FloatingSupport from '@/components/FloatingSupport';
 import { useIsMobile, useIsTablet } from '@/hooks/use-mobile';
 import {
   DropdownMenu,
@@ -38,12 +36,16 @@ const menuItems = [
   { title: 'Starting', url: '/dashboard/submit', icon: Send },
   { title: 'Deposit', url: '/dashboard/wallet', icon: ArrowDownToLine },
   { title: 'Withdraw', url: '/dashboard/wallet', icon: ArrowUpFromLine },
-  { title: 'History', url: '/dashboard/records', icon: FileText },
+  { title: 'Records', url: '/dashboard/records', icon: FileText },
   { title: 'Daily Check Events', url: '/dashboard/rewards', icon: CalendarCheck },
   { title: 'Notifications', url: '/dashboard/notifications', icon: Bell },
   { title: 'Customer Service', url: '/dashboard/faq', icon: Headset },
-  { title: 'Settings', url: '/dashboard/profile', icon: Settings },
+  { title: 'Profile', url: '/dashboard/profile', icon: Settings },
 ];
+
+const profileMenuItems = menuItems.filter(item =>
+  item.title !== 'Daily Check Events' && item.title !== 'Notifications',
+);
 
 const bottomNavItems = [
   { title: 'Home', url: '/dashboard', icon: Home },
@@ -129,7 +131,7 @@ function DashboardSidebar() {
           <SidebarGroupLabel className="text-slate-500">Your account</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {menuItems.map(item => (
+              {profileMenuItems.map(item => (
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton asChild>
                     <NavLink
@@ -149,15 +151,9 @@ function DashboardSidebar() {
         </SidebarGroup>
 
         <div className="mt-auto border-t border-border p-4">
-          {!collapsed && user && (
-            <div className="mb-3 min-w-0">
-              <p className="truncate text-xs font-semibold text-slate-800">{user.name}</p>
-              <p className="truncate text-[11px] text-slate-500">{user.email}</p>
-            </div>
-          )}
           <Button variant="ghost" size="sm" onClick={handleLogout} className="w-full justify-start text-slate-600 hover:bg-slate-50 hover:text-slate-900">
             <LogOut className="mr-2 h-4 w-4" />
-            {!collapsed && 'Sign out'}
+            {!collapsed && 'Logout'}
           </Button>
         </div>
       </SidebarContent>
@@ -171,17 +167,19 @@ export default function DashboardLayout() {
   const { user } = useAuth();
   const location = useLocation();
   const isHome = location.pathname === '/dashboard';
-  const isProfile = location.pathname === '/dashboard/profile';
+  const isStarting = location.pathname === '/dashboard/submit';
+  const isDailyEvents = location.pathname === '/dashboard/rewards';
+  const isFullScreenDashboardPage = isStarting || isDailyEvents;
+  const showAccountSidebar = location.pathname === '/dashboard/profile' || location.pathname === '/dashboard/faq';
 
   if (isMobile) {
     return (
       <div className="klook-app-theme flex min-h-screen w-full flex-col overflow-x-hidden bg-white text-foreground">
-        <KlookHeader user={user} />
-        <main className={`flex-1 overflow-x-hidden ${isHome ? '' : 'p-4'} pb-20`}>
+        {!isFullScreenDashboardPage && <KlookHeader user={user} />}
+        <main className={`flex-1 overflow-x-hidden ${isHome || isFullScreenDashboardPage ? '' : 'p-4'} pb-20`}>
           <Outlet />
         </main>
         <BottomNav />
-        <FloatingSupport bottomNavVisible />
       </div>
     );
   }
@@ -189,11 +187,10 @@ export default function DashboardLayout() {
   if (isTablet) {
     return (
       <div className="klook-app-theme flex min-h-screen w-full flex-col overflow-x-hidden bg-white text-foreground">
-        <TabletHeader showNavigation={isProfile} />
-        <main className={`flex-1 overflow-x-hidden ${isHome ? '' : 'p-4 sm:p-6'}`}>
+        {!isFullScreenDashboardPage && <TabletHeader showNavigation={showAccountSidebar} />}
+        <main className={`flex-1 overflow-x-hidden ${isHome || isFullScreenDashboardPage ? '' : 'p-4 sm:p-6'}`}>
           <Outlet />
         </main>
-        <FloatingSupport />
       </div>
     );
   }
@@ -201,14 +198,13 @@ export default function DashboardLayout() {
   return (
     <SidebarProvider>
       <div className="klook-app-theme flex min-h-screen w-full overflow-x-hidden bg-white text-foreground">
-        {isProfile && <DashboardSidebar />}
+        {showAccountSidebar && <DashboardSidebar />}
         <div className="flex min-w-0 flex-1 flex-col">
-          <KlookHeader user={user} leading={isProfile ? <SidebarTrigger className="mr-1 text-slate-600" /> : undefined} />
-          <main className={`flex-1 overflow-x-hidden ${isHome ? '' : 'p-4 sm:p-6'}`}>
+          {!showAccountSidebar && !isFullScreenDashboardPage && <KlookHeader user={user} />}
+          <main className={`flex-1 overflow-x-hidden ${isHome || isFullScreenDashboardPage ? '' : 'p-4 sm:p-6'}`}>
             <Outlet />
           </main>
         </div>
-        <FloatingSupport />
       </div>
     </SidebarProvider>
   );

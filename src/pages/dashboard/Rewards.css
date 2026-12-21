@@ -1,0 +1,511 @@
+.daily-events-page {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+  gap: 18px;
+  overflow: hidden;
+  padding: 18px clamp(18px, 3vw, 42px) 48px;
+  color: #102b67;
+  background:
+    radial-gradient(ellipse 42% 23% at 0% 0%, #ff5100 0 99%, transparent 100%),
+    radial-gradient(ellipse 29% 20% at 100% 0%, #05c6c5 0 99%, transparent 100%),
+    radial-gradient(ellipse 49% 15% at 13% 108%, #ffc20c 0 99%, transparent 100%),
+    radial-gradient(ellipse 44% 17% at 100% 106%, #ff5400 0 99%, transparent 100%),
+    radial-gradient(ellipse 5% 23% at 0% 31%, #5848dd 0 99%, transparent 100%),
+    linear-gradient(180deg, #fff 0%, #fffaf8 100%);
+}
+
+.daily-events-page__header {
+  position: relative;
+  display: flex;
+  width: min(100%, 1280px);
+  min-height: 84px;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto;
+}
+
+.daily-events-page .daily-events-page__back {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  display: inline-flex;
+  min-height: 52px;
+  align-items: center;
+  gap: 8px;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  padding: 0 18px;
+  color: #102b67;
+  font-size: 15px;
+  font-weight: 800;
+  box-shadow: 0 3px 12px rgb(16 43 103 / 0.1);
+}
+
+.daily-events-page .daily-events-page__back:hover {
+  background: #fff7f1;
+}
+
+.daily-events-page__back svg {
+  width: 20px;
+  height: 20px;
+  color: #ff5b00;
+}
+
+.daily-events-page__brand {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  color: #102b67;
+}
+
+.daily-events-page__brand > a img {
+  height: 54px;
+}
+
+.daily-events-page__separator {
+  width: 2px;
+  height: 58px;
+  background: #b6bfd0;
+}
+
+.daily-events-page__brand h1 {
+  margin: 0;
+  font-size: clamp(30px, 4vw, 44px);
+  font-weight: 850;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+}
+
+.daily-events-page__brand p {
+  margin: 5px 0 0;
+  color: #102b67;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.daily-events-page__content {
+  width: min(100%, 1280px);
+  margin: 0 auto;
+}
+
+.daily-events-surface {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  border-radius: 22px;
+  background: rgb(255 255 255 / 0.9);
+  padding: 18px 12px 24px;
+}
+
+.daily-events-page__title {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 4px 12px 0;
+}
+
+.daily-events-page__title > span {
+  display: grid;
+  width: 80px;
+  height: 80px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 22px;
+  background: #fff0e4;
+  color: #ff6900;
+}
+
+.daily-events-page__title svg {
+  width: 52px;
+  height: 52px;
+}
+
+.daily-events-page__title h2 {
+  margin: 0;
+  color: #102b67;
+  font-size: 34px;
+  font-weight: 850;
+  line-height: 1.1;
+}
+
+.daily-events-page__title p {
+  margin: 5px 0 0;
+  color: #586b8c;
+  font-size: 16px;
+}
+
+.daily-events-checkin {
+  display: grid;
+  min-height: 126px;
+  grid-template-columns: 190px 2px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 28px;
+  overflow: hidden;
+  border: 2px solid #ff7900;
+  border-radius: 22px;
+  background: linear-gradient(105deg, #fff0dc 0%, #fff9f3 72%, #ffeddc 100%);
+  padding: 16px 18px;
+}
+
+.daily-events-checkin__illustration {
+  position: relative;
+  display: grid;
+  min-height: 88px;
+  place-items: center;
+  color: #ff6900;
+}
+
+.daily-events-checkin__illustration svg {
+  width: 80px;
+  height: 80px;
+  filter: drop-shadow(0 6px 4px rgb(255 105 0 / 0.22));
+  stroke-width: 1.8;
+}
+
+.daily-events-checkin__illustration span {
+  position: absolute;
+  top: 8px;
+  left: 24px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50% 50% 50% 0;
+  background: #ff9a22;
+  transform: rotate(-35deg);
+}
+
+.daily-events-checkin__divider {
+  width: 2px;
+  height: 74px;
+  background: #ffbd87;
+}
+
+.daily-events-checkin__copy h2 {
+  margin: 0;
+  color: #102b67;
+  font-size: 30px;
+  font-weight: 850;
+  line-height: 1.15;
+}
+
+.daily-events-checkin__copy p {
+  margin: 4px 0 0;
+  color: #586b8c;
+  font-size: 18px;
+}
+
+.daily-events-page .daily-events-checkin__button {
+  display: inline-flex;
+  min-width: 260px;
+  min-height: 70px;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(105deg, #ffae00, #ff5b00);
+  padding: 12px 28px;
+  color: #fff;
+  font-size: 20px;
+  font-weight: 850;
+  box-shadow: 0 7px 14px rgb(255 105 0 / 0.18);
+}
+
+.daily-events-page .daily-events-checkin__button:hover {
+  background: linear-gradient(105deg, #f89b00, #ed4e00);
+}
+
+.daily-events-checkin__button svg {
+  width: 27px;
+  height: 27px;
+}
+
+.daily-events-page .daily-events-checkin__button:disabled {
+  opacity: 0.68;
+}
+
+.daily-events-salary h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 8px;
+  color: #102b67;
+  font-size: 24px;
+  font-weight: 850;
+}
+
+.daily-events-salary h2 span {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 50%;
+  background: #ff7900;
+  color: #fff;
+}
+
+.daily-events-salary h2 svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
+.daily-events-salary__list {
+  display: grid;
+  gap: 5px;
+}
+
+.daily-events-salary__row {
+  display: grid;
+  min-height: 82px;
+  grid-template-columns: 82px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px;
+  border: 1px solid #e6eaf0;
+  border-radius: 18px;
+  background: #fff;
+  padding: 8px 18px;
+  box-shadow: 0 3px 10px rgb(16 43 103 / 0.06);
+}
+
+.daily-events-salary__icon {
+  display: grid;
+  width: 68px;
+  height: 68px;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff0e4;
+  color: #ff6900;
+}
+
+.daily-events-salary__icon svg {
+  width: 36px;
+  height: 36px;
+}
+
+.daily-events-salary__copy {
+  border-left: 1px solid #e6eaf0;
+  padding-left: 20px;
+}
+
+.daily-events-salary__copy h3 {
+  margin: 0;
+  color: #102b67;
+  font-size: 23px;
+  font-weight: 850;
+  line-height: 1.2;
+}
+
+.daily-events-salary__copy p {
+  margin: 2px 0 0;
+  color: #586b8c;
+  font-size: 16px;
+}
+
+.daily-events-salary__amount {
+  display: inline-flex;
+  min-width: 210px;
+  min-height: 60px;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  border-radius: 999px;
+  background: linear-gradient(100deg, #ffae00, #ff5b00);
+  padding: 10px 24px;
+  color: #fff;
+}
+
+.daily-events-salary__amount svg {
+  width: 28px;
+  height: 28px;
+}
+
+.daily-events-salary__amount strong {
+  font-size: 27px;
+  font-weight: 850;
+  line-height: 1;
+}
+
+.daily-events-payout {
+  border-color: #ffd2b8;
+  border-radius: 18px;
+}
+
+@media (max-width: 760px) {
+  .daily-events-page {
+    gap: 14px;
+    padding: 12px 14px 36px;
+  }
+
+  .daily-events-page__header {
+    min-height: 96px;
+    padding-top: 40px;
+  }
+
+  .daily-events-page .daily-events-page__back {
+    top: 0;
+    min-height: 34px;
+    padding: 0 12px;
+    font-size: 12px;
+    transform: none;
+  }
+
+  .daily-events-page__back svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .daily-events-page__brand {
+    gap: 10px;
+  }
+
+  .daily-events-page__brand > a img {
+    height: 32px;
+  }
+
+  .daily-events-page__separator {
+    height: 40px;
+  }
+
+  .daily-events-page__brand h1 {
+    font-size: clamp(21px, 6vw, 31px);
+  }
+
+  .daily-events-page__brand p {
+    font-size: 10px;
+  }
+
+  .daily-events-surface {
+    gap: 13px;
+    padding: 12px 8px 18px;
+  }
+
+  .daily-events-page__title {
+    gap: 10px;
+    padding: 2px 4px 0;
+  }
+
+  .daily-events-page__title > span {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+  }
+
+  .daily-events-page__title svg {
+    width: 30px;
+    height: 30px;
+  }
+
+  .daily-events-page__title h2 {
+    font-size: 21px;
+  }
+
+  .daily-events-page__title p {
+    font-size: 11px;
+    line-height: 1.35;
+  }
+
+  .daily-events-checkin {
+    min-height: 100px;
+    grid-template-columns: 48px minmax(0, 1fr);
+    gap: 8px 12px;
+    border-width: 1px;
+    border-radius: 16px;
+    padding: 10px;
+  }
+
+  .daily-events-checkin__illustration {
+    min-height: 46px;
+  }
+
+  .daily-events-checkin__illustration svg {
+    width: 43px;
+    height: 43px;
+  }
+
+  .daily-events-checkin__illustration span,
+  .daily-events-checkin__divider {
+    display: none;
+  }
+
+  .daily-events-checkin__copy h2 {
+    font-size: 18px;
+  }
+
+  .daily-events-checkin__copy p {
+    font-size: 12px;
+  }
+
+  .daily-events-page .daily-events-checkin__button {
+    min-width: 0;
+    min-height: 44px;
+    grid-column: 1 / -1;
+    font-size: 14px;
+  }
+
+  .daily-events-checkin__button svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .daily-events-salary h2 {
+    gap: 7px;
+    margin-bottom: 6px;
+    font-size: 18px;
+  }
+
+  .daily-events-salary h2 span {
+    width: 28px;
+    height: 28px;
+  }
+
+  .daily-events-salary__row {
+    min-height: 68px;
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+    gap: 8px;
+    border-radius: 13px;
+    padding: 7px;
+  }
+
+  .daily-events-salary__icon {
+    width: 42px;
+    height: 42px;
+  }
+
+  .daily-events-salary__icon svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  .daily-events-salary__copy {
+    padding-left: 8px;
+  }
+
+  .daily-events-salary__copy h3 {
+    font-size: 15px;
+  }
+
+  .daily-events-salary__copy p {
+    font-size: 10px;
+  }
+
+  .daily-events-salary__amount {
+    min-width: 86px;
+    min-height: 40px;
+    gap: 5px;
+    padding: 6px 9px;
+  }
+
+  .daily-events-salary__amount svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .daily-events-salary__amount strong {
+    font-size: 14px;
+  }
+}

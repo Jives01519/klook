@@ -545,8 +545,8 @@ const levelPriceRange: Record<MembershipLevel, { min: number; max: number }> = {
   // normal: 30 × 0.5%  → $5–$8
   // silver: 35 × 0.75% → $50–$100
   // gold:   40 × 1%    → $150–$250
-  // platinum: 45 × 1.5% → $300–$450
-  // diamond: 50 × 2%   → $500–$650
+  // platinum: 60 × 1.5% → $300–$450
+  // diamond: 65 × 2%   → $500–$650
   trial: { min: 5, max: 15 },
   normal: { min: 34, max: 53 },
   silver: { min: 191, max: 380 },
@@ -557,11 +557,11 @@ const levelPriceRange: Record<MembershipLevel, { min: number; max: number }> = {
 
 const levelConfig: Record<MembershipLevel, { count: number; commission: number; dayCount: number }> = {
   trial: { count: 25, commission: 0.5, dayCount: 1 },
-  normal: { count: 30, commission: 0.5, dayCount: 5 },
-  silver: { count: 35, commission: 0.75, dayCount: 5 },
-  gold: { count: 40, commission: 1, dayCount: 5 },
-  platinum: { count: 50, commission: 1.5, dayCount: 5 },
-  diamond: { count: 55, commission: 2, dayCount: 5 },
+  normal: { count: 45, commission: 0.5, dayCount: 5 },
+  silver: { count: 50, commission: 0.75, dayCount: 5 },
+  gold: { count: 55, commission: 1, dayCount: 5 },
+  platinum: { count: 60, commission: 1.5, dayCount: 5 },
+  diamond: { count: 65, commission: 2, dayCount: 5 },
 };
 
 function clampPrice(price: number, level: MembershipLevel): number {

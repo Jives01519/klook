@@ -1,11 +1,11 @@
 import { useState, useEffect } from 'react';
-import { ArrowLeft, Gift, Wallet, MessageCircle, ChevronDown, ChevronRight, Pen, Save, Wrench, UserPlus, Image, BarChart3, ShieldCheck, Upload, Trash2, Loader2, Video, Gamepad2, CalendarX } from 'lucide-react';
+import { ArrowLeft, Gift, Wallet, MessageCircle, Send, ChevronDown, ChevronRight, Pen, Save, Wrench, UserPlus, Image, BarChart3, ShieldCheck, Upload, Trash2, Loader2, Video, Gamepad2, CalendarX } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useNavigate } from 'react-router-dom';
-import { getRegistrationBonus, fetchRegistrationBonusFromCloud, saveRegistrationBonusToCloud, subscribeRegistrationBonus, getWalletAddresses, getWhatsAppNumber, fetchWhatsAppNumberFromCloud, saveWhatsAppNumberToCloud, subscribeWhatsAppNumber, fetchWalletAddressesFromCloud, saveWalletAddressesToCloud, type DepositWalletAddresses } from '@/lib/userStore';
+import { getRegistrationBonus, fetchRegistrationBonusFromCloud, saveRegistrationBonusToCloud, subscribeRegistrationBonus, getWalletAddresses, getWhatsAppNumber, fetchWhatsAppNumberFromCloud, saveWhatsAppNumberToCloud, subscribeWhatsAppNumber, getTelegramSupportUrl, fetchTelegramSupportUrlFromCloud, saveTelegramSupportUrlToCloud, subscribeTelegramSupportUrl, fetchWalletAddressesFromCloud, saveWalletAddressesToCloud, type DepositWalletAddresses } from '@/lib/userStore';
 import { fetchPlatformSetting, savePlatformSetting, subscribePlatformSetting, fetchPlatformClosed, savePlatformClosed, subscribePlatformClosed, fetchTrialEnabled, saveTrialEnabled, subscribeTrialEnabled } from '@/lib/platformStateStore';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -386,6 +386,8 @@ export default function PlatformSettings() {
 
   const [whatsapp, setWhatsapp] = useState(getWhatsAppNumber);
   const [whatsappEditing, setWhatsappEditing] = useState(false);
+  const [telegramUrl, setTelegramUrl] = useState(getTelegramSupportUrl);
+  const [telegramEditing, setTelegramEditing] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -397,6 +399,17 @@ export default function PlatformSettings() {
     });
     return () => { active = false; unsubscribe(); };
   }, [whatsappEditing]);
+
+  useEffect(() => {
+    let active = true;
+    if (!telegramEditing) fetchTelegramSupportUrlFromCloud()
+      .then(value => { if (active && !telegramEditing) setTelegramUrl(value); })
+      .catch(error => { console.error('Unable to load Telegram support link:', error); toast.error('Failed to load Telegram support link'); });
+    const unsubscribe = subscribeTelegramSupportUrl(value => {
+      if (!telegramEditing) setTelegramUrl(value);
+    });
+    return () => { active = false; unsubscribe(); };
+  }, [telegramEditing]);
 
   const handleMaintenanceToggle = async (enabled: boolean) => {
     const previous = maintenance;
@@ -471,6 +484,23 @@ export default function PlatformSettings() {
     } catch (error) {
       console.error('Unable to save WhatsApp support number:', error);
       toast.error('Failed to save WhatsApp support number');
+    }
+  };
+
+  const handleTelegramSave = async () => {
+    const value = telegramUrl.trim();
+    if (value && !/^https?:\/\/(t\.me|telegram\.me)\/[^/\s][^\s]*$/i.test(value)) {
+      toast.error('Enter a Telegram link, such as https://t.me/your_support');
+      return;
+    }
+    try {
+      await saveTelegramSupportUrlToCloud(value);
+      setTelegramUrl(value);
+      setTelegramEditing(false);
+      toast.success(value ? 'Telegram support link updated' : 'Telegram support link cleared');
+    } catch (error) {
+      console.error('Unable to save Telegram support link:', error);
+      toast.error('Failed to save Telegram support link');
     }
   };
 
@@ -640,6 +670,29 @@ export default function PlatformSettings() {
               <p className="text-sm font-semibold">{whatsapp || 'Not set'}</p>
             )}
             <p className="text-xs text-muted-foreground">Include country code, e.g. +1 for US, +44 for UK</p>
+          </div>
+        </CollapsibleSection>
+        <CollapsibleSection
+          title="Telegram Support Link"
+          subtitle="Add a Telegram link for customer support. Leave blank to keep Telegram unavailable."
+          icon={<Send className="h-4 w-4 text-sky-500" />}
+          iconBg="bg-sky-500/10"
+          editable
+          editMode={telegramEditing}
+          onEditToggle={() => setTelegramEditing(true)}
+          onSave={handleTelegramSave}
+        >
+          <div className="space-y-2">
+            <Label className="text-xs">Telegram URL</Label>
+            {telegramEditing ? (
+              <div className="flex items-center gap-2">
+                <Input value={telegramUrl} onChange={event => setTelegramUrl(event.target.value)} placeholder="https://t.me/your_support" className="max-w-[360px]" />
+                <Button size="sm" onClick={handleTelegramSave}>Save</Button>
+              </div>
+            ) : (
+              <p className="text-sm font-semibold break-all">{telegramUrl || 'Not set'}</p>
+            )}
+            <p className="text-xs text-muted-foreground">Only t.me and telegram.me links are accepted. Leave blank to disable the Telegram chat action.</p>
           </div>
         </CollapsibleSection>
         {/* Carousel Posters */}

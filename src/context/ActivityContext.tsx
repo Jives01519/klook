@@ -2,8 +2,9 @@ import { createContext, useContext, useState, useEffect, useRef, ReactNode } fro
 import { fetchPlatformSetting, savePlatformSetting, subscribePlatformSetting } from '@/lib/platformStateStore';
 import { useAuth } from '@/context/AuthContext';
 import { hasAdminAccess } from '@/lib/userStore';
+import { DEFAULT_EMPLOYEE_LEVELS, type EmployeeLevel } from '@/context/activityDefaults';
 
-export interface CheckInMilestone {
+export interface SalaryMilestone {
   day: number;
   reward: string;
 }
@@ -15,51 +16,52 @@ export interface MembershipRow {
   commission: string;
 }
 
-export interface EmployeeLevel {
-  level: string;
-  perks: string[];
-}
-
 export interface ActivityData {
-  checkInProgram: CheckInMilestone[];
-  checkInTerms: string;
+  salaryMilestones: SalaryMilestone[];
+  salaryTerms: string;
   membershipData: MembershipRow[];
   employeeLevels: EmployeeLevel[];
 }
 
 const defaultData: ActivityData = {
-  checkInProgram: [
+  salaryMilestones: [
     { day: 5, reward: '$800' },
     { day: 15, reward: '$1,500' },
     { day: 30, reward: '$3,800' },
   ],
-  checkInTerms: 'Every user is required to complete 2 sets a day to be entitled for this program. Withdrawable incentives are to be credited to your account consecutively on 5, 15 & 30 days.',
+  salaryTerms: 'Salary rewards are credited after completing the required task sets and reaching days 5, 15, and 30.',
   membershipData: [
-    { level: 'Normal', deposit: '$99', dailyTasks: 30, commission: '0.50%' },
-    { level: 'Silver', deposit: '$399', dailyTasks: 35, commission: '0.75%' },
-    { level: 'Gold', deposit: '$999', dailyTasks: 40, commission: '1.00%' },
-    { level: 'Platinum', deposit: '$3,999', dailyTasks: 45, commission: '1.25%' },
-    { level: 'Diamond', deposit: '$7,999', dailyTasks: 50, commission: '1.50%' },
+    { level: 'Normal', deposit: '$99', dailyTasks: 45, commission: '0.50%' },
+    { level: 'Silver', deposit: '$399', dailyTasks: 50, commission: '0.75%' },
+    { level: 'Gold', deposit: '$999', dailyTasks: 55, commission: '1.00%' },
+    { level: 'Platinum', deposit: '$3,999', dailyTasks: 60, commission: '1.25%' },
+    { level: 'Diamond', deposit: '$7,999', dailyTasks: 65, commission: '1.50%' },
   ],
-  employeeLevels: [
-    { level: 'Normal', perks: ['Normal users are assigned general usage access to data collection', 'Applicable to most data collection situations of light to medium level of usage involving the Products', 'Profits of 0.50% per Product - 30 products per set', 'No access to other premium features'] },
-    { level: 'Silver', perks: ['Silver users are assigned general usage access to data collection', 'Applicable to most data collection situations of light to medium level of usage involving the Products', 'Profits of 0.75% per Product - 35 products per set', 'No access to other premium features'] },
-    { level: 'Gold', perks: ['Gold users are assigned general usage access to data collection', 'Applicable to most data collection situations of light to medium level of usage involving the Products', 'Profits of 1.00% per Product - 40 products per set', 'No access to other premium features'] },
-    { level: 'Platinum', perks: ['Platinum users are assigned general usage access to data collection', 'Applicable to most data collection situations of light to medium level of usage involving the Products', 'Profits of 1.25% per Product - 45 products per set', 'No access to other premium features'] },
-    { level: 'Diamond', perks: ['Diamond users are assigned general usage access to data collection', 'Applicable to most data collection situations of light to medium level of usage involving the Products', 'Profits of 1.50% per Product - 50 products per set', 'No access to other premium features'] },
-  ],
+  employeeLevels: DEFAULT_EMPLOYEE_LEVELS,
 };
 
 const STORAGE_KEY = 'activity-data-v7';
 const ACTIVITY_SCHEMA_VERSION = 3;
 
 function normalizeActivityData(value: unknown): ActivityData {
-  const parsed = (typeof value === 'object' && value !== null ? value : {}) as Partial<ActivityData> & { schemaVersion?: number };
+  const parsed = (typeof value === 'object' && value !== null ? value : {}) as Partial<ActivityData> & {
+    checkInProgram?: unknown;
+    checkInTerms?: unknown;
+    schemaVersion?: number;
+  };
   const hasCurrentSchema = parsed.schemaVersion === ACTIVITY_SCHEMA_VERSION;
 
   return {
-    checkInProgram: Array.isArray(parsed.checkInProgram) && parsed.checkInProgram.length ? parsed.checkInProgram : defaultData.checkInProgram,
-    checkInTerms: typeof parsed.checkInTerms === 'string' && parsed.checkInTerms.trim() ? parsed.checkInTerms : defaultData.checkInTerms,
+    salaryMilestones: Array.isArray(parsed.salaryMilestones) && parsed.salaryMilestones.length
+      ? parsed.salaryMilestones
+      : Array.isArray(parsed.checkInProgram) && parsed.checkInProgram.length
+        ? parsed.checkInProgram
+        : defaultData.salaryMilestones,
+    salaryTerms: typeof parsed.salaryTerms === 'string' && parsed.salaryTerms.trim()
+      ? parsed.salaryTerms
+      : typeof parsed.checkInTerms === 'string' && parsed.checkInTerms.trim()
+        ? parsed.checkInTerms
+        : defaultData.salaryTerms,
     membershipData: hasCurrentSchema && Array.isArray(parsed.membershipData) && parsed.membershipData.length ? parsed.membershipData : defaultData.membershipData,
     employeeLevels: hasCurrentSchema && Array.isArray(parsed.employeeLevels) && parsed.employeeLevels.length ? parsed.employeeLevels : defaultData.employeeLevels,
   };

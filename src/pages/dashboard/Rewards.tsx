@@ -1,40 +1,38 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, CalendarCheck, Gift, Sparkles, Loader2, Lock, LockOpen } from 'lucide-react';
+import { ArrowLeft, CalendarCheck, CalendarDays, Gift, Loader2, Lock, LockOpen, Sparkles, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
+import { useActivity } from '@/context/ActivityContext';
 import {
   fetchEventConfigs, fetchUserAssignments, fetchUserClaims, recordClaim, segmentAmount,
   readPlayedKeys, markAssignmentPlayed,
-  type EventConfig, type EventAssignment, type EventClaim, type SpinConfig, type MagicBoxConfig, type CheckinConfig,
+  type EventConfig, type EventAssignment, type EventClaim, type SpinConfig, type CheckinConfig,
 } from '@/lib/rewardsStore';
 import { addToBalance, getBalance } from '@/lib/profileStore';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { recordRewardReceipt } from '@/lib/rewardReceipts';
 import SpinWheel from '@/components/events/SpinWheel';
-import MagicBoxVisual from '@/components/events/MagicBoxVisual';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import KlookLogo from '@/components/KlookLogo';
+import './Rewards.css';
 
 export default function Rewards() {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { data: activityData } = useActivity();
   const [configs, setConfigs] = useState<EventConfig[]>([]);
   const [assignments, setAssignments] = useState<EventAssignment[]>([]);
   const [claims, setClaims] = useState<EventClaim[]>([]);
   const [loading, setLoading] = useState(true);
   const [spinning, setSpinning] = useState(false);
   const [spinAngle, setSpinAngle] = useState(0);
-  const [openingBox, setOpeningBox] = useState(false);
-  const [boxResult, setBoxResult] = useState<string | null>(null);
-  const [boxPick, setBoxPick] = useState<number | null>(null);
-  const [boxPrize, setBoxPrize] = useState<string | null>(null);
   const [claimedNow, setClaimedNow] = useState(false);
   const [payout, setPayout] = useState<{ label: string; amount: number; before: number; tax: number | null; assignmentId?: string } | null>(null);
   const [withdrawOpen, setWithdrawOpen] = useState(false);
   const [doneKeys, setDoneKeys] = useState<string[]>([]);
 
-  const readDone = (): string[] => (user ? readPlayedKeys(user.id) : []);
   const markDone = (eventType: string, assignmentId: string) => {
     if (!user) return;
     setDoneKeys(markAssignmentPlayed(user.id, eventType, assignmentId));
@@ -43,14 +41,14 @@ export default function Rewards() {
   const reload = useCallback(async () => {
     if (!user) return;
     const [c, a, cl] = await Promise.all([fetchEventConfigs(), fetchUserAssignments(user.id), fetchUserClaims(user.id)]);
-    setConfigs(c); setAssignments(a); setClaims(cl); setDoneKeys(readDone()); setLoading(false);
+    setConfigs(c); setAssignments(a); setClaims(cl); setDoneKeys(readPlayedKeys(user.id)); setLoading(false);
     // Restore the pending withdrawal card: it stays until the admin disables the
     // withdraw option or deletes the event assignment.
     try {
       const raw = localStorage.getItem(`dm_event_payout_${user.id}`);
       const saved = raw ? JSON.parse(raw) : null;
       const owner = saved ? a.find(x => x.id === saved.assignmentId) : undefined;
-      if (saved && owner && owner.withdraw_enabled !== false) setPayout(saved);
+      if (saved && !String(saved.label || '').startsWith('Magic Box') && owner && owner.withdraw_enabled !== false) setPayout(saved);
       else { setPayout(null); if (saved) localStorage.removeItem(`dm_event_payout_${user.id}`); }
     } catch { /* ignore */ }
   }, [user]);
@@ -83,6 +81,7 @@ export default function Rewards() {
   /** Assignment that is still playable. */
   const assignedFor = (t: EventConfig['event_type']) => (playedFor(t) ? undefined : rawAssignedFor(t));
 
+  if (!user) return null;
   if (loading) {
     return <div className="flex items-center justify-center h-64"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
   }
@@ -145,46 +144,11 @@ export default function Rewards() {
     }, 5300);
   };
 
-  // ----- Magic Box -----
-  const boxCfg = cfgFor('magic_box');
-  const boxConf = (boxCfg?.config || { tiers: [] }) as MagicBoxConfig;
-  const tiers = boxConf.tiers || [];
-  const boxAssignment = assignedFor('magic_box');
-  const boxAssigned = !!rawAssignedFor('magic_box') || openingBox || !!boxResult;
-  const boxPlayed = playedFor('magic_box');
-  const boxEnabled = !!boxCfg?.enabled;
-
-  const handleOpenBox = async (pick: number) => {
-    if (!user || !boxAssignment || openingBox) return;
-    if (boxResult) return;
-    setBoxPick(pick);
-    setOpeningBox(true);
-    setBoxResult(null);
-    markDone('magic_box', boxAssignment.id);
-    const before = await getBalance(user.id);
-    const taxSet = boxAssignment.tax_amount ?? null;
-    const tier = tiers.find(t => t.key === boxAssignment.forced_outcome) || tiers[0];
-    if (!tier) { setOpeningBox(false); return; }
-    setTimeout(async () => {
-      await recordClaim(user.id, 'magic_box', tier.amount, tier.label);
-      if (tier.amount > 0) await addToBalance(user.id, tier.amount);
-      await recordRewardReceipt(user.id, user.name, 'magic_box', tier.amount);
-      setBoxPrize(tier.amount > 0 ? `+$${tier.amount.toFixed(2)}` : 'No win');
-      setBoxResult(`${tier.icon} ${tier.label} — ${tier.amount > 0 ? `+$${tier.amount.toFixed(2)}` : 'Lose'}`);
-      toast[tier.amount > 0 ? 'success' : 'error'](`${tier.label}: ${tier.amount > 0 ? `+$${tier.amount.toFixed(2)}` : 'Lose'}`);
-      savePayout({ label: `Magic Box — ${tier.label}`, amount: tier.amount, before, tax: taxSet, assignmentId: boxAssignment.id });
-      setOpeningBox(false);
-      setClaimedNow(true);
-      reload();
-    }, 1700);
-  };
-
   const UNAVAILABLE_MSG: Record<string, string> = {
     checkin: 'Daily Check-in is currently unavailable',
     spin: 'Spin & Win currently unavailable',
-    magic_box: 'Magic Box is currently unavailable',
   };
-  const notifyUnavailable = (type: 'checkin' | 'spin' | 'magic_box') => {
+  const notifyUnavailable = (type: 'checkin' | 'spin') => {
     toast.error(UNAVAILABLE_MSG[type], { description: 'Please check back later.' });
   };
   const LockBadge = ({ open }: { open: boolean }) => (
@@ -199,18 +163,35 @@ export default function Rewards() {
   );
 
   return (
-    <div className="max-w-3xl mx-auto space-y-4 animate-fade-in pb-20">
-      <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" onClick={() => navigate(-1)}><ArrowLeft className="h-5 w-5" /></Button>
-        <div>
-          <h1 className="font-display text-xl font-bold">Daily Events & Rewards</h1>
-          <p className="text-xs text-muted-foreground">Check-in, Spin & Win, and Magic Box</p>
+    <div className="daily-events-page animate-fade-in">
+      <header className="daily-events-page__header">
+        <Button type="button" variant="outline" onClick={() => navigate('/dashboard')} className="daily-events-page__back">
+          <ArrowLeft aria-hidden="true" />
+          <span>Go Back</span>
+        </Button>
+        <div className="daily-events-page__brand">
+          <KlookLogo imageClassName="h-10" />
+          <span className="daily-events-page__separator" aria-hidden="true" />
+          <div>
+            <h1>Daily Events</h1>
+            <p>Check in daily and claim your rewards</p>
+          </div>
         </div>
-      </div>
+      </header>
+
+      <main className="daily-events-page__content">
+        <section className="daily-events-surface">
+          <div className="daily-events-page__title">
+            <span><CalendarDays aria-hidden="true" /></span>
+            <div>
+              <h2>Daily Events</h2>
+              <p>Complete your daily check-in, earn salary rewards and unlock more benefits.</p>
+            </div>
+          </div>
 
       {/* Check-in */}
       {payout && (
-        <div className="rounded-2xl border bg-card p-5 shadow-sm space-y-3 animate-fade-in">
+        <div className="daily-events-payout rounded-2xl border bg-card p-5 shadow-sm space-y-3 animate-fade-in">
           <h3 className="font-display font-bold">{payout.label}</h3>
           <div className="space-y-2 text-sm">
             <div className="flex items-center justify-between">
@@ -274,34 +255,50 @@ export default function Rewards() {
           <Button size="sm" onClick={() => navigate('/dashboard/submit')}>Continue task</Button>
         </div>
       )}
-      <div
-        className={`rounded-2xl border bg-card p-5 shadow-sm ${
-          !checkinEnabled || !checkinAssigned ? 'cursor-pointer hover:bg-muted/30 transition-colors' : ''
-        }`}
-        onClick={() => { if (!checkinEnabled || !checkinAssigned) notifyUnavailable('checkin'); }}
-      >
-        <div className="flex items-center gap-3 mb-4">
-          <div className="h-10 w-10 rounded-xl bg-emerald-500/10 flex items-center justify-center">
-            <CalendarCheck className="h-5 w-5 text-emerald-500" />
-          </div>
-          <div className="flex-1">
-            <h2 className="font-display font-bold">Daily Check-in</h2>
-            <p className="text-xs text-muted-foreground">Claim your daily reward</p>
-          </div>
-          <LockBadge open={checkinEnabled && checkinAssigned && !checkinPlayed} />
+      <section className="daily-events-checkin">
+        <div className="daily-events-checkin__illustration">
+          <Gift aria-hidden="true" />
+          <span aria-hidden="true" />
         </div>
-        {checkinEnabled && checkinAssigned && (
-            <div className="space-y-3">
-              <div className="text-center py-6 rounded-xl bg-gradient-to-br from-emerald-500/10 to-emerald-500/5 border border-emerald-500/20">
-                <p className="text-xs text-muted-foreground">Today's Reward</p>
-                <p className="text-3xl font-display font-black text-emerald-600">${Number(checkinConf.reward || 0).toFixed(2)}</p>
+        <span className="daily-events-checkin__divider" aria-hidden="true" />
+        <div className="daily-events-checkin__copy">
+          <h2>Daily Check-in</h2>
+          <p>Claim your daily reward</p>
+        </div>
+        <Button
+          className="daily-events-checkin__button"
+          onClick={() => {
+            if (!checkinEnabled || !checkinAssigned) {
+              notifyUnavailable('checkin');
+              return;
+            }
+            void handleCheckin();
+          }}
+          disabled={checkinPlayed}
+        >
+          <CalendarCheck aria-hidden="true" />
+          {checkinPlayed ? 'Checked In' : 'Check In Now'}
+        </Button>
+      </section>
+
+      <section className="daily-events-salary">
+        <h2><span><Star aria-hidden="true" /></span>Salary Rewards</h2>
+        <div className="daily-events-salary__list">
+          {activityData.salaryMilestones.map(milestone => (
+            <article key={milestone.day} className="daily-events-salary__row">
+              <span className="daily-events-salary__icon"><CalendarCheck aria-hidden="true" /></span>
+              <div className="daily-events-salary__copy">
+                <h3>Day {milestone.day}</h3>
+                <p>Salary reward for Day {milestone.day}</p>
               </div>
-              <Button className="w-full" onClick={handleCheckin} disabled={checkinPlayed}>
-                {checkinPlayed ? 'Already checked in' : 'Check in now'}
-              </Button>
-            </div>
-          )}
-      </div>
+              <div className="daily-events-salary__amount">
+                <Gift aria-hidden="true" />
+                <strong>{milestone.reward}</strong>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
 
       {/* Spin */}
       <div
@@ -330,48 +327,12 @@ export default function Rewards() {
           )}
       </div>
 
-      {/* Magic Box */}
-      <div
-        className={`rounded-2xl border bg-card p-5 shadow-sm ${
-          !boxEnabled || !boxAssigned ? 'cursor-pointer hover:bg-muted/30 transition-colors' : ''
-        }`}
-        onClick={() => { if (!boxEnabled || !boxAssigned) notifyUnavailable('magic_box'); }}
-      >
-        <div className="flex items-center gap-3 mb-4">
-          <div className="h-10 w-10 rounded-xl bg-amber-500/10 flex items-center justify-center">
-            <Gift className="h-5 w-5 text-amber-500" />
-          </div>
-          <div className="flex-1">
-            <h2 className="font-display font-bold">Magic Box</h2>
-            <p className="text-xs text-muted-foreground">Open your mystery reward</p>
-          </div>
-          <LockBadge open={boxEnabled && boxAssigned && !boxPlayed} />
-        </div>
-        {boxEnabled && boxAssigned && (
-            <div className="space-y-3">
-              <div className="text-center py-8 rounded-xl bg-gradient-to-br from-amber-500/15 to-amber-500/5 border border-amber-500/20">
-                <MagicBoxVisual
-                  state={openingBox ? 'shaking' : (boxResult || boxPlayed) ? 'opened' : 'idle'}
-                  selected={boxPick}
-                  prize={boxPrize}
-                  imageUrl={boxConf.image_url}
-                  onSelect={boxPlayed ? () => {} : handleOpenBox}
-                />
-                {boxResult && <p className="mt-3 font-display font-bold text-lg">{boxResult}</p>}
-              </div>
-              <p className="text-center text-xs text-muted-foreground">
-                {openingBox ? 'Opening…' : (boxResult || boxPlayed) ? 'Box opened' : 'Tap a box to open it'}
-              </p>
-            </div>
-          )}
-      </div>
-
       {/* History */}
-      {claims.length > 0 && (
+      {claims.some(claim => claim.event_type !== 'magic_box') && (
         <div className="rounded-2xl border bg-card p-5">
           <h3 className="font-display font-bold mb-3">Recent Rewards</h3>
           <div className="space-y-2">
-            {claims.slice(0, 8).map(c => (
+            {claims.filter(claim => claim.event_type !== 'magic_box').slice(0, 8).map(c => (
               <div key={c.id} className="flex items-center justify-between text-sm py-2 border-b last:border-0">
                 <span className="capitalize">{c.event_type.replace('_',' ')}</span>
                 <span className="text-muted-foreground text-xs">{new Date(c.claimed_at).toLocaleString()}</span>
@@ -381,6 +342,8 @@ export default function Rewards() {
           </div>
         </div>
       )}
+        </section>
+      </main>
     </div>
   );
 }

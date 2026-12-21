@@ -6,7 +6,6 @@ import { Label } from '@/components/ui/label';
 import { useAuth } from '@/context/AuthContext';
 import { toast } from 'sonner';
 import { Eye, EyeOff, Mail, Lock, ArrowLeft } from 'lucide-react';
-import FloatingSupport from '@/components/FloatingSupport';
 import KlookLogo from '@/components/KlookLogo';
 import { hasAdminAccess, type LoginPortal } from '@/lib/userStore';
 
@@ -141,7 +140,6 @@ export default function SignIn({ portal: portalProp }: { portal?: LoginPortal })
           <Link to="/signup" className="text-primary font-extrabold hover:underline">Sign Up</Link>
         </p>
       </div>
-      <FloatingSupport />
     </div>
   );
 }

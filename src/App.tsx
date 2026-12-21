@@ -9,7 +9,6 @@ import { ActivityProvider } from "@/context/ActivityContext";
 import Landing from "./pages/Landing";
 import SignIn from "./pages/SignIn";
 import SignUp from "./pages/SignUp";
-import ActivityInfo from "./pages/dashboard/ActivityInfo";
 import TermsConditions from "./pages/dashboard/TermsConditions";
 import FAQ from "./pages/dashboard/FAQ";
 import DashboardLayout from "./components/DashboardLayout";
@@ -136,7 +135,6 @@ function AccountRoutes() {
           <Route path="notifications" element={<Notifications />} />
           <Route path="profile" element={<Profile />} />
           <Route path="more" element={<More />} />
-          <Route path="activities" element={<ActivityInfo />} />
           <Route path="rewards" element={<Rewards />} />
           <Route path="terms" element={<TermsConditions />} />
           <Route path="faq" element={<FAQ />} />
@@ -169,7 +167,7 @@ const App = () => (
           <Toaster />
           <Sonner />
           <Routes>
-            <Route path="/" element={<Landing />} />
+            <Route path="/" element={<AuthProvider><Landing /></AuthProvider>} />
             <Route
               path="/*"
               element={<AuthProvider><ActivityProvider><AccountRoutes /></ActivityProvider></AuthProvider>}

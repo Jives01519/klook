@@ -2,11 +2,11 @@ export type MembershipLevel = 'trial' | 'normal' | 'silver' | 'gold' | 'platinum
 
 export const MEMBERSHIP_LIMITS: Record<MembershipLevel, number> = {
   trial: 25,
-  normal: 30,
-  silver: 35,
-  gold: 40,
-  platinum: 45,
-  diamond: 50,
+  normal: 45,
+  silver: 50,
+  gold: 55,
+  platinum: 60,
+  diamond: 65,
 };
 
 export const MEMBERSHIP_LABELS: Record<MembershipLevel, string> = {

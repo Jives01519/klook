@@ -1,9 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { MEMBERSHIP_LIMITS, MEMBERSHIP_LABELS, type MembershipLevel } from '@/types/membership';
-import { MembershipBadge } from '@/components/MembershipBadge';
 import { toast } from 'sonner';
-import { ArrowLeft, DollarSign, Wallet, Clock, Star } from 'lucide-react';
+import { ArrowLeft, BedDouble, DollarSign, MapPin, Snowflake, Star, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useNavigate } from 'react-router-dom';
@@ -45,27 +44,44 @@ async function getAssignedProductsFromAssignment(assignment: TaskAssignmentRecor
 
 const levelConfig: Record<MembershipLevel, { count: number; commission: number }> = {
   trial: { count: 25, commission: 0.5 },
-  normal: { count: 30, commission: 0.5 },
-  silver: { count: 35, commission: 0.75 },
-  gold: { count: 40, commission: 1 },
-  platinum: { count: 45, commission: 1.5 },
-  diamond: { count: 50, commission: 2 },
+  normal: { count: 45, commission: 0.5 },
+  silver: { count: 50, commission: 0.75 },
+  gold: { count: 55, commission: 1 },
+  platinum: { count: 60, commission: 1.5 },
+  diamond: { count: 65, commission: 2 },
 };
 
 const featuredHotels = [
   { name: 'Harbor View Hotel', location: 'Singapore', price: 95, rating: '4.6', reviews: '7k', image: 'photo-1571896349842-33c89424de2d' },
-  { name: 'Grand Plaza Hotel', location: 'Tokyo', price: 120, rating: '4.8', reviews: '15k', image: 'photo-1542314831-068cd1dbfeeb' },
+  { name: 'Grand Plaza Hotel', location: 'Paris', price: 200, rating: '4.6', reviews: '5k', image: 'photo-1542314831-068cd1dbfeeb' },
+  { name: 'City Lights Inn', location: 'New York', price: 75, rating: '4.7', reviews: '5', image: 'photo-1590490360182-c33d57733427' },
+  { name: 'Marina Bay Hotel', location: 'Singapore', price: 160, rating: '4.8', reviews: '11k', image: 'photo-1564501049412-61c2a3083791' },
   { name: 'Royal Orchid Suites', location: 'Bangkok', price: 185, rating: '4.9', reviews: '13k', image: 'photo-1566073771259-6a8506099945' },
   { name: 'Sunset Boutique', location: 'Kyoto', price: 89.99, rating: '4.6', reviews: '7k', image: 'photo-1582719478250-c89cae4dc85b' },
   { name: 'Oceanview Resort', location: 'Bali', price: 145, rating: '4.7', reviews: '8k', image: 'photo-1540541338287-41700207dee6' },
-  { name: 'City Lights Inn', location: 'Seoul', price: 75, rating: '4.4', reviews: '5k', image: 'photo-1590490360182-c33d57733427' },
   { name: 'Golden Sands', location: 'Dubai', price: 110, rating: '4.6', reviews: '8k', image: 'photo-1571896349842-33c89424de2d' },
-  { name: 'Marina Bay Hotel', location: 'Singapore', price: 160, rating: '4.8', reviews: '11k', image: 'photo-1564501049412-61c2a3083791' },
 ];
+
+const HOTEL_CAROUSEL_SIZE = 4;
+const HOTEL_CAROUSEL_INTERVAL_MS = 10_000;
 
 export default function TaskSubmission() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const [hotelCarouselIndex, setHotelCarouselIndex] = useState(0);
+
+  useEffect(() => {
+    const intervalId = window.setInterval(() => {
+      setHotelCarouselIndex(index => (index + 1) % featuredHotels.length);
+    }, HOTEL_CAROUSEL_INTERVAL_MS);
+
+    return () => window.clearInterval(intervalId);
+  }, []);
+
+  const visibleHotels = Array.from(
+    { length: Math.min(HOTEL_CAROUSEL_SIZE, featuredHotels.length) },
+    (_, offset) => featuredHotels[(hotelCarouselIndex + offset) % featuredHotels.length],
+  );
 
   // Product submission dialog
   const [showProduct, setShowProduct] = useState(false);
@@ -213,7 +229,7 @@ export default function TaskSubmission() {
   }, [user?.id, loadCloudProfile, loadAssignment, currentMembership]);
 
   // Auto-assign: ONLY when admin has deleted the assignment (no assignment exists) and balance meets threshold.
-  // When tasks reach the limit (e.g. 30/30), do NOT auto-reset — admin must clear records first.
+  // When tasks reach the membership limit, do NOT auto-reset — admin must clear records first.
   // The assignment row persists until admin explicitly deletes it, blocking any auto-assign.
   const [autoResetInProgress, setAutoResetInProgress] = useState(false);
   useEffect(() => {
@@ -726,50 +742,59 @@ export default function TaskSubmission() {
   const dialogCommission = isSubmittingPending && pendingProduct ? pendingProduct.commission : (lockedProduct?.commission ?? commissionRate);
 
   return (
-    <div className="space-y-5 animate-fade-in">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" aria-label="Go back to home" onClick={() => navigate('/dashboard')}>
-            <ArrowLeft className="h-5 w-5" />
-          </Button>
-          <h1 className="font-display text-xl font-bold">Starting</h1>
+    <div className="starting-page animate-fade-in">
+      <header className="starting-page__header">
+        <Button type="button" variant="outline" onClick={() => navigate('/dashboard')} className="starting-page__back">
+          <ArrowLeft aria-hidden="true" />
+          <span>Go Back</span>
+        </Button>
+        <div className="starting-page__title">
+          <BedDouble aria-hidden="true" />
+          <div>
+            <h1>Hotel Booking</h1>
+            <p>Find the perfect stay for your next trip</p>
+          </div>
         </div>
-        <MembershipBadge level={currentMembership} size="md" />
+      </header>
+
+      <div className="starting-summary">
+        <div className="starting-summary__item">
+          <span className="starting-summary__icon starting-summary__icon--balance"><Wallet aria-hidden="true" /></span>
+          <div>
+            <p>Balance</p>
+            <strong className={balance < 0 ? 'is-negative' : ''}>${balance.toFixed(2)}</strong>
+          </div>
+        </div>
+        <div className="starting-summary__item">
+          <span className="starting-summary__icon starting-summary__icon--profit"><DollarSign aria-hidden="true" /></span>
+          <div>
+            <p>Profit</p>
+            <strong>${todayEarnings.toFixed(2)}</strong>
+          </div>
+        </div>
+        <div className="starting-summary__item">
+          <span className="starting-summary__icon starting-summary__icon--frozen"><Snowflake aria-hidden="true" /></span>
+          <div>
+            <p>Frozen</p>
+            <strong>${onHold.toFixed(2)}</strong>
+          </div>
+        </div>
       </div>
 
-      <div className="space-y-3 rounded-2xl border border-orange-200 bg-gradient-to-r from-orange-50/80 via-white to-white p-4 shadow-sm sm:p-5">
-        <div className="grid grid-cols-[36px_96px_1fr] items-center gap-3">
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-orange-100 text-primary"><Wallet className="h-4 w-4" /></span>
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-orange-800">Balance</p>
-          <p className={`font-display text-2xl font-black tracking-tight ${balance < 0 ? 'text-red-600' : 'text-slate-700'}`}>${balance.toFixed(2)}</p>
-        </div>
-        <div className="grid grid-cols-[36px_96px_1fr] items-center gap-3">
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-emerald-100 text-emerald-700"><DollarSign className="h-4 w-4" /></span>
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-emerald-800">Profit</p>
-          <p className="font-display text-2xl font-black tracking-tight text-emerald-700">${todayEarnings.toFixed(2)}</p>
-        </div>
-        <div className="grid grid-cols-[36px_96px_1fr] items-center gap-3">
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-red-100 text-red-700"><Clock className="h-4 w-4" /></span>
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-red-800">Frozen</p>
-          <p className="font-display text-2xl font-black tracking-tight text-red-700">${onHold.toFixed(2)}</p>
-        </div>
-      </div>
-
-      <section className="rounded-2xl border border-klook-line bg-white p-4 shadow-sm sm:p-6">
-        <h2 className="mb-4 font-display text-lg font-bold text-slate-900">Top Rated &amp; Best Selling Hotels</h2>
+      <section className="starting-hotels-panel">
+        <h2><span><Star aria-hidden="true" /></span>Top Rated &amp; Top Booked Hotels</h2>
         <div className="starting-hotel-orbit">
-          {featuredHotels.map((hotel, index) => (
-            <article key={hotel.name} className={`starting-hotel-orbit__card starting-hotel-orbit__card--${index + 1}`}>
+          {visibleHotels.map(hotel => (
+            <article key={hotel.name} className="starting-hotel-orbit__card">
               <img
-                src={`https://images.unsplash.com/${hotel.image}?auto=format&fit=crop&w=360&q=80`}
+                src={`https://images.unsplash.com/${hotel.image}?auto=format&fit=crop&w=720&q=85`}
                 alt={hotel.name}
                 loading="lazy"
                 onError={event => { event.currentTarget.src = '/hotels/room-placeholder.svg'; }}
               />
               <div className="starting-hotel-orbit__details">
                 <h3>{hotel.name}</h3>
-                <p>{hotel.location} <span>·</span> <Star aria-hidden="true" /> {hotel.rating} ({hotel.reviews})</p>
+                <p><MapPin aria-hidden="true" />{hotel.location}<span className="starting-hotel-orbit__divider">|</span><Star aria-hidden="true" />{hotel.rating} ({hotel.reviews})</p>
                 <strong>${hotel.price.toFixed(2)}</strong>
               </div>
             </article>
@@ -784,17 +809,6 @@ export default function TaskSubmission() {
           </Button>
         </div>
       </section>
-
-      {/* Operating Hours Notice */}
-      <div className="space-y-2 rounded-xl border border-klook-line bg-white p-4">
-        <h3 className="font-display text-sm font-bold text-slate-900">Operating Hours</h3>
-        <p className="text-sm text-slate-600">• Hotel stay tasks are available daily from 10:00 to 22:59.</p>
-        <div className="rounded-lg border border-orange-100 bg-orange-50/60 p-3 text-center">
-          <p className="text-xs text-muted-foreground">
-            <strong>Notice:</strong> For further explanation, please click "Support" on the platform to contact our online customer service
-          </p>
-        </div>
-      </div>
 
       {/* Product Submission Dialog */}
       <Dialog open={showProduct} onOpenChange={handleDialogClose}>

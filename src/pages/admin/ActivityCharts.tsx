@@ -3,7 +3,9 @@ import { TrendingUp, Users, Pencil, Save, X, Plus, Trash2, CalendarCheck } from 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { useActivity, CheckInMilestone, MembershipRow, EmployeeLevel } from '@/context/ActivityContext';
+import { useActivity } from '@/context/ActivityContext';
+import type { MembershipRow, SalaryMilestone } from '@/context/ActivityContext';
+import type { EmployeeLevel } from '@/context/activityDefaults';
 import { toast } from 'sonner';
 import {
   Accordion,
@@ -23,15 +25,15 @@ const badgeColors: Record<string, string> = {
 export default function ActivityCharts() {
   const { data, updateData } = useActivity();
   const [editSection, setEditSection] = useState<string | null>(null);
-  const [checkInDraft, setCheckInDraft] = useState<CheckInMilestone[]>([]);
-  const [checkInTermsDraft, setCheckInTermsDraft] = useState('');
+  const [salaryDraft, setSalaryDraft] = useState<SalaryMilestone[]>([]);
+  const [salaryTermsDraft, setSalaryTermsDraft] = useState('');
   const [membershipDraft, setMembershipDraft] = useState<MembershipRow[]>([]);
   const [employeeDraft, setEmployeeDraft] = useState<EmployeeLevel[]>([]);
 
   const startEdit = (section: string) => {
-    if (section === 'checkin') {
-      setCheckInDraft(JSON.parse(JSON.stringify(data.checkInProgram)));
-      setCheckInTermsDraft(data.checkInTerms);
+    if (section === 'salary') {
+      setSalaryDraft(JSON.parse(JSON.stringify(data.salaryMilestones)));
+      setSalaryTermsDraft(data.salaryTerms);
     }
     if (section === 'membership') setMembershipDraft(JSON.parse(JSON.stringify(data.membershipData)));
     if (section === 'employee') setEmployeeDraft(JSON.parse(JSON.stringify(data.employeeLevels)));
@@ -42,7 +44,7 @@ export default function ActivityCharts() {
 
   const saveEdit = async (section: string) => {
     let updated = data;
-    if (section === 'checkin') updated = { ...data, checkInProgram: checkInDraft, checkInTerms: checkInTermsDraft };
+    if (section === 'salary') updated = { ...data, salaryMilestones: salaryDraft, salaryTerms: salaryTermsDraft };
     if (section === 'membership') updated = { ...data, membershipData: membershipDraft };
     if (section === 'employee') updated = { ...data, employeeLevels: employeeDraft };
     const saved = await updateData(updated);
@@ -54,18 +56,18 @@ export default function ActivityCharts() {
     toast.success('Activity data updated successfully! Changes are live for all users.');
   };
 
-  const updateCheckInField = (idx: number, field: keyof CheckInMilestone, value: string | number) => {
-    const next = [...checkInDraft];
+  const updateSalaryField = (idx: number, field: keyof SalaryMilestone, value: string | number) => {
+    const next = [...salaryDraft];
     next[idx] = { ...next[idx], [field]: field === 'day' ? Number(value) : value };
-    setCheckInDraft(next);
+    setSalaryDraft(next);
   };
 
-  const addCheckInMilestone = () => {
-    setCheckInDraft([...checkInDraft, { day: 0, reward: '$0' }]);
+  const addSalaryMilestone = () => {
+    setSalaryDraft([...salaryDraft, { day: 0, reward: '$0' }]);
   };
 
-  const removeCheckInMilestone = (idx: number) => {
-    setCheckInDraft(checkInDraft.filter((_, i) => i !== idx));
+  const removeSalaryMilestone = (idx: number) => {
+    setSalaryDraft(salaryDraft.filter((_, i) => i !== idx));
   };
 
   const updateMembershipField = (idx: number, field: keyof MembershipRow, value: string | number) => {
@@ -97,45 +99,45 @@ export default function ActivityCharts() {
     <div className="space-y-3">
 
       <Accordion type="single" collapsible className="space-y-3">
-        {/* Check In Program */}
-        <AccordionItem value="checkin" className="rounded-xl border bg-card px-5 shadow-sm">
+        {/* Salary milestones */}
+        <AccordionItem value="salary" className="rounded-xl border bg-card px-5 shadow-sm">
           <AccordionTrigger className="py-5 hover:no-underline">
             <div className="flex items-center gap-3">
               <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
                 <CalendarCheck className="h-5 w-5 text-primary" />
               </div>
               <div className="text-left">
-                <p className="font-display font-bold text-sm uppercase tracking-wide">Check In Program</p>
-                <p className="text-xs text-muted-foreground font-normal">Manage check-in milestones and rewards</p>
+                <p className="font-display font-bold text-sm uppercase tracking-wide">Salary Rewards</p>
+                <p className="text-xs text-muted-foreground font-normal">Manage salary milestones and reward amounts</p>
               </div>
             </div>
           </AccordionTrigger>
           <AccordionContent>
             <div className="flex justify-end mb-3">
-              {editSection === 'checkin' ? (
+              {editSection === 'salary' ? (
                 <div className="flex gap-2">
                   <Button size="sm" variant="outline" onClick={cancelEdit}><X className="h-4 w-4 mr-1" />Cancel</Button>
-                  <Button size="sm" onClick={() => saveEdit('checkin')}><Save className="h-4 w-4 mr-1" />Save</Button>
+                  <Button size="sm" onClick={() => saveEdit('salary')}><Save className="h-4 w-4 mr-1" />Save</Button>
                 </div>
               ) : (
-                <Button size="sm" variant="outline" onClick={() => startEdit('checkin')}><Pencil className="h-4 w-4 mr-1" />Edit</Button>
+                <Button size="sm" variant="outline" onClick={() => startEdit('salary')}><Pencil className="h-4 w-4 mr-1" />Edit</Button>
               )}
             </div>
 
             <div className="space-y-3">
-              {(editSection === 'checkin' ? checkInDraft : data.checkInProgram).map((m, idx) => (
+              {(editSection === 'salary' ? salaryDraft : data.salaryMilestones).map((m, idx) => (
                 <div key={idx} className="flex items-center gap-3 rounded-lg border p-3">
-                  {editSection === 'checkin' ? (
+                  {editSection === 'salary' ? (
                     <>
                       <div className="flex-1 space-y-1">
                         <label className="text-xs text-muted-foreground">Day</label>
-                        <Input type="number" value={m.day} onChange={e => updateCheckInField(idx, 'day', e.target.value)} className="h-8 text-sm" />
+                        <Input type="number" value={m.day} onChange={e => updateSalaryField(idx, 'day', e.target.value)} className="h-8 text-sm" />
                       </div>
                       <div className="flex-1 space-y-1">
                         <label className="text-xs text-muted-foreground">Reward</label>
-                        <Input value={m.reward} onChange={e => updateCheckInField(idx, 'reward', e.target.value)} className="h-8 text-sm" />
+                        <Input value={m.reward} onChange={e => updateSalaryField(idx, 'reward', e.target.value)} className="h-8 text-sm" />
                       </div>
-                      <Button size="icon" variant="ghost" className="mt-5 shrink-0" onClick={() => removeCheckInMilestone(idx)}>
+                      <Button size="icon" variant="ghost" className="mt-5 shrink-0" onClick={() => removeSalaryMilestone(idx)}>
                         <Trash2 className="h-4 w-4 text-destructive" />
                       </Button>
                     </>
@@ -145,26 +147,26 @@ export default function ActivityCharts() {
                         <span className="font-bold text-primary">{String(m.day).padStart(2, '0')}</span>
                       </div>
                       <div>
-                        <p className="text-sm font-medium">Check-in Day {m.day}</p>
+                        <p className="text-sm font-medium">Salary Day {m.day}</p>
                         <p className="text-lg font-bold text-primary">{m.reward}</p>
                       </div>
                     </>
                   )}
                 </div>
               ))}
-              {editSection === 'checkin' && (
-                <Button size="sm" variant="outline" className="w-full" onClick={addCheckInMilestone}>
+              {editSection === 'salary' && (
+                <Button size="sm" variant="outline" className="w-full" onClick={addSalaryMilestone}>
                   <Plus className="h-4 w-4 mr-1" />Add Milestone
                 </Button>
               )}
             </div>
 
             <div className="mt-4 space-y-2">
-              <label className="text-sm font-semibold">Terms & Conditions</label>
-              {editSection === 'checkin' ? (
-                <Textarea value={checkInTermsDraft} onChange={e => setCheckInTermsDraft(e.target.value)} className="text-sm" rows={3} />
+              <label className="text-sm font-semibold">Salary Terms</label>
+              {editSection === 'salary' ? (
+                <Textarea value={salaryTermsDraft} onChange={e => setSalaryTermsDraft(e.target.value)} className="text-sm" rows={3} />
               ) : (
-                <p className="text-xs text-muted-foreground leading-relaxed">{data.checkInTerms}</p>
+                <p className="text-xs text-muted-foreground leading-relaxed">{data.salaryTerms}</p>
               )}
             </div>
           </AccordionContent>

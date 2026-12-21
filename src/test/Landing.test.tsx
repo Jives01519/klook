@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import Landing from '@/pages/Landing';
@@ -13,7 +13,7 @@ function renderLanding() {
 }
 
 describe('Klook hotel homepage', () => {
-  it('renders the public hotel marketplace without user-panel navigation or membership sections', () => {
+  it('renders the public hotel marketplace without user-panel navigation or membership levels', () => {
     renderLanding();
 
     expect(screen.getAllByRole('link', { name: 'Klook home' })).toHaveLength(2);
@@ -26,6 +26,7 @@ describe('Klook hotel homepage', () => {
     expect(screen.queryByRole('navigation', { name: 'User panel quick links' })).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Membership Levels' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/signin');
+    expect(screen.getByRole('link', { name: 'Sign in' }).querySelector('img')).toHaveAttribute('src', '/profile-avatar.png');
     expect(screen.getByRole('textbox', { name: 'Destination' })).toBeInTheDocument();
     expect(screen.getByLabelText('Check-in date')).toBeInTheDocument();
     expect(screen.getByLabelText('Check-out date')).toBeInTheDocument();
@@ -35,13 +36,37 @@ describe('Klook hotel homepage', () => {
   it('renders quick links and membership levels when shown in the user panel', () => {
     render(
       <MemoryRouter>
-        <KlookHomeContent isAuthenticated showUserPanelSections />
+        <KlookHomeContent isAuthenticated showUserPanelSections showMembershipLevels />
       </MemoryRouter>,
     );
 
     expect(screen.getByRole('navigation', { name: 'User panel quick links' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Starting/ })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Membership Levels' })).toBeInTheDocument();
+  });
+
+  it('shows full membership benefits and upgrade links on the homepage', () => {
+    render(
+      <MemoryRouter>
+        <KlookHomeContent showMembershipLevels />
+      </MemoryRouter>,
+    );
+
+    const heading = screen.getByRole('heading', { name: 'Membership Levels' });
+    const section = heading.closest('section');
+    expect(section).not.toBeNull();
+    if (!section) throw new Error('Membership section is missing');
+
+    const membership = within(section);
+    expect(membership.getAllByRole('listitem')).toHaveLength(20);
+    expect(membership.getAllByText('Deposit')).toHaveLength(5);
+    expect(membership.getAllByText('Tasks')).toHaveLength(5);
+    expect(membership.getAllByText('Profit')).toHaveLength(5);
+    for (const taskCount of ['45/day', '50/day', '55/day', '60/day', '65/day']) {
+      expect(membership.getByText(taskCount)).toBeInTheDocument();
+    }
+    expect(membership.getAllByRole('link', { name: /Sign in to upgrade to VIP/ })).toHaveLength(5);
+    expect(membership.queryByText(/explore/i)).not.toBeInTheDocument();
   });
 
   it('filters featured stays and reports the submitted hotel search criteria', () => {

@@ -347,6 +347,36 @@ export function subscribeWhatsAppNumber(cb: (number: string) => void): () => voi
   });
 }
 
+// ─── Telegram Support Link ───
+const TELEGRAM_SUPPORT_KEY = 'dm_telegram_support_url';
+
+export function getTelegramSupportUrl(): string {
+  return localStorage.getItem(TELEGRAM_SUPPORT_KEY) || '';
+}
+
+export function saveTelegramSupportUrl(url: string) {
+  localStorage.setItem(TELEGRAM_SUPPORT_KEY, url);
+}
+
+export async function fetchTelegramSupportUrlFromCloud(): Promise<string> {
+  const value = await fetchPlatformSetting<{ url: string }>('telegram_support_url', { url: getTelegramSupportUrl() });
+  saveTelegramSupportUrl(value.url || '');
+  return value.url || '';
+}
+
+export async function saveTelegramSupportUrlToCloud(url: string): Promise<void> {
+  await savePlatformSetting('telegram_support_url', { url });
+  saveTelegramSupportUrl(url);
+}
+
+export function subscribeTelegramSupportUrl(cb: (url: string) => void): () => void {
+  return subscribePlatformSetting<{ url: string }>('telegram_support_url', value => {
+    const url = value?.url || '';
+    saveTelegramSupportUrl(url);
+    cb(url);
+  });
+}
+
 // ─── Training Accounts ───
 const TRAINING_KEY = 'dm_training_accounts';
 

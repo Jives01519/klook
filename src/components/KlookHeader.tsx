@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { ChevronDown, CircleUserRound } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import LanguageSelector from '@/components/LanguageSelector';
 import KlookLogo from '@/components/KlookLogo';
 import type { User } from '@/types/membership';
@@ -37,15 +37,11 @@ export default function KlookHeader({ user, leading }: KlookHeaderProps) {
               onClick={() => navigate('/dashboard/profile')}
               className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border border-klook-line bg-slate-50 text-slate-600 transition hover:border-orange-300 hover:text-primary"
             >
-              {user.avatar ? (
-                <img src={user.avatar} alt="" className="h-full w-full object-cover" />
-              ) : (
-                <CircleUserRound aria-hidden="true" className="h-7 w-7" />
-              )}
+              <img src={user.avatar || '/profile-avatar.png'} alt="" className="h-full w-full object-cover" />
             </button>
           ) : (
-            <Link to="/signin" aria-label="Sign in" className="flex h-10 w-10 items-center justify-center rounded-full border border-klook-line bg-white text-slate-600 transition hover:border-orange-300 hover:text-primary">
-              <CircleUserRound aria-hidden="true" className="h-7 w-7" />
+            <Link to="/signin" aria-label="Sign in" className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border border-klook-line bg-white transition hover:border-orange-300">
+              <img src="/profile-avatar.png" alt="" className="h-full w-full object-cover" />
             </Link>
           )}
         </div>

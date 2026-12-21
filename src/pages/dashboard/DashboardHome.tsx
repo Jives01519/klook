@@ -87,8 +87,10 @@ export default function DashboardHome() {
       <KlookHomeContent
         currentLevel={user.membership}
         membershipRows={activityData.membershipData}
+        membershipBenefits={activityData.employeeLevels}
         isAuthenticated
         showUserPanelSections
+        showMembershipLevels
         announcements={announcements}
       />
     </div>

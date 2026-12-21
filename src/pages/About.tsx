@@ -1,6 +1,5 @@
 import { ArrowRight, Compass, Headphones, MapPin, ShieldCheck, Sparkles } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
-import FloatingSupport from '@/components/FloatingSupport';
 import KlookHeader from '@/components/KlookHeader';
 import LandingFooter from '@/components/landing/LandingFooter';
 
@@ -56,7 +55,7 @@ export default function About() {
           <Link to="/" className="inline-flex items-center gap-2 text-sm font-bold text-primary">Browse destinations <ArrowRight size={16} /></Link>
         </section>
       </main>
-      {!isDashboard && <><LandingFooter /><FloatingSupport /></>}
+      {!isDashboard && <LandingFooter />}
     </div>
   );
 }

@@ -5,9 +5,11 @@ import {
   BadgeCheck,
   CalendarDays,
   Check,
+  Coins,
   ChevronRight,
   Clock3,
   Compass,
+  Crown,
   Gift,
   Home,
   Info,
@@ -16,14 +18,18 @@ import {
   Search,
   ShieldCheck,
   Star,
+  TrendingUp,
   Users,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import LandingFooter from '@/components/landing/LandingFooter';
-import { MembershipBadge } from '@/components/MembershipBadge';
+import { DEFAULT_EMPLOYEE_LEVELS, type EmployeeLevel } from '@/context/activityDefaults';
 import type { MembershipRow } from '@/context/ActivityContext';
+import { useAuth } from '@/context/AuthContext';
 import { MEMBERSHIP_LIMITS, MEMBERSHIP_LABELS, type MembershipLevel } from '@/types/membership';
-import { MEMBERSHIP_DEPOSITS } from '@/lib/upgradeStore';
+import { addUpgradeRequest, getUpgradeRequests, MEMBERSHIP_DEPOSITS } from '@/lib/upgradeStore';
+import { addTransaction } from '@/lib/transactionStore';
+import { toast } from 'sonner';
 import './KlookHomeContent.css';
 
 const quickActions: { label: string; icon: LucideIcon; path: string }[] = [
@@ -35,7 +41,13 @@ const quickActions: { label: string; icon: LucideIcon; path: string }[] = [
   { label: 'About', icon: Info, path: '/dashboard/about' },
 ];
 
-const membershipLevels: MembershipLevel[] = ['trial', 'normal', 'silver', 'gold', 'platinum', 'diamond'];
+const membershipLevels: { level: MembershipLevel; label: string }[] = [
+  { level: 'normal', label: 'VIP 1' },
+  { level: 'silver', label: 'VIP 2' },
+  { level: 'gold', label: 'VIP 3' },
+  { level: 'platinum', label: 'VIP 4' },
+  { level: 'diamond', label: 'VIP 5' },
+];
 const defaultRewardRates: Record<MembershipLevel, string> = {
   trial: '—',
   normal: '0.50%',
@@ -117,18 +129,23 @@ function actionPath(path: string, isAuthenticated: boolean) {
 interface KlookHomeContentProps {
   currentLevel?: MembershipLevel;
   membershipRows?: MembershipRow[];
+  membershipBenefits?: EmployeeLevel[];
   isAuthenticated?: boolean;
   showUserPanelSections?: boolean;
+  showMembershipLevels?: boolean;
   announcements?: string[];
 }
 
 export default function KlookHomeContent({
   currentLevel,
   membershipRows = [],
+  membershipBenefits = DEFAULT_EMPLOYEE_LEVELS,
   isAuthenticated = false,
   showUserPanelSections = false,
+  showMembershipLevels = false,
   announcements = [],
 }: KlookHomeContentProps) {
+  const { user } = useAuth();
   const [destination, setDestination] = useState('');
   const [checkIn, setCheckIn] = useState('');
   const [checkOut, setCheckOut] = useState('');
@@ -159,6 +176,42 @@ export default function KlookHomeContent({
     const dateText = checkIn && checkOut ? ` · ${checkIn} to ${checkOut}` : '';
     setSearchStatus(`Showing ${matchingCount} featured ${matchingCount === 1 ? 'stay' : 'stays'} for “${term}”${dateText}. ${guestCount}.`);
     document.getElementById('popular-stays')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+  };
+
+  const handleUpgrade = (targetLevel: MembershipLevel) => {
+    if (!user || !isAuthenticated) return;
+    const existing = getUpgradeRequests().find(
+      request => request.userId === user.id && request.targetLevel === targetLevel && request.status === 'pending',
+    );
+    if (existing) {
+      toast.error('You already have a pending upgrade request for this level.');
+      return;
+    }
+
+    const requestedAt = new Date().toISOString();
+    addTransaction({
+      id: Date.now().toString(),
+      userId: user.id,
+      userName: user.name,
+      type: 'upgrade',
+      crypto: 'Upgrade',
+      amount: MEMBERSHIP_DEPOSITS[targetLevel],
+      status: 'pending',
+      tracking: '',
+      date: requestedAt.split('T')[0],
+      txHash: '',
+      upgradeTo: MEMBERSHIP_LABELS[targetLevel],
+    });
+    addUpgradeRequest({
+      id: Date.now().toString(),
+      userId: user.id,
+      userName: user.name,
+      currentLevel: user.membership,
+      targetLevel,
+      status: 'pending',
+      requestedAt,
+    });
+    toast.success(`Upgrade request to ${MEMBERSHIP_LABELS[targetLevel]} submitted! Awaiting admin approval.`);
   };
 
   return (
@@ -206,65 +259,100 @@ export default function KlookHomeContent({
 
       <div className="klook-home__content">
         {showUserPanelSections && (
-          <>
-            <nav className="klook-home__quick-actions" aria-label="User panel quick links">
-              {quickActions.map(({ label, icon: Icon, path }) => (
-                <Link to={actionPath(path, isAuthenticated)} key={label} className="klook-home__quick-card">
-                  <span><Icon size={24} strokeWidth={2.2} /></span>
-                  <strong>{label}</strong>
-                </Link>
-              ))}
-            </nav>
+          <nav className="klook-home__quick-actions" aria-label="User panel quick links">
+            {quickActions.map(({ label, icon: Icon, path }) => (
+              <Link to={actionPath(path, isAuthenticated)} key={label} className="klook-home__quick-card">
+                <span><Icon size={24} strokeWidth={2.2} /></span>
+                <strong>{label}</strong>
+              </Link>
+            ))}
+          </nav>
+        )}
 
-            <section className="klook-home__section" id="membership-levels">
-              <div className="klook-home__section-heading">
+        {showMembershipLevels && (
+          <section className="klook-home__section" id="membership-levels">
+              <div className="klook-home__section-heading klook-home__membership-heading">
                 <div>
-                  <p className="klook-home__section-kicker">More value in every journey</p>
                   <h2>Membership Levels</h2>
-                  <p>See your current tier and the rewards available at every level.</p>
+                  <p>Compare the deposit, daily tasks, profit rate, and benefits for all five VIP levels.</p>
                 </div>
-                <Link to={actionPath('/dashboard/activities', isAuthenticated)} className="klook-home__text-link">
-                  Membership details <ArrowRight size={16} />
-                </Link>
               </div>
               <div className="klook-home__membership-grid">
-                {membershipLevels.map(level => {
+                {membershipLevels.map(({ level, label }) => {
                   const row = membershipRows.find(item => item.level.toLowerCase() === MEMBERSHIP_LABELS[level].toLowerCase());
+                  const configuredBenefits = membershipBenefits.find(item => item.level.toLowerCase() === MEMBERSHIP_LABELS[level].toLowerCase())?.perks;
+                  const fallbackBenefits = DEFAULT_EMPLOYEE_LEVELS.find(item => item.level.toLowerCase() === MEMBERSHIP_LABELS[level].toLowerCase())?.perks ?? [];
+                  const benefits = configuredBenefits?.length ? configuredBenefits : fallbackBenefits;
                   const isCurrent = currentLevel === level;
-                  const isUpgrade = currentLevel ? membershipLevels.indexOf(level) > membershipLevels.indexOf(currentLevel) : false;
+                  const currentIndex = membershipLevels.findIndex(item => item.level === currentLevel);
+                  const levelIndex = membershipLevels.findIndex(item => item.level === level);
+                  const isUpgrade = levelIndex > currentIndex;
                   const rate = row?.commission || defaultRewardRates[level];
+                  const dailyTasks = MEMBERSHIP_LIMITS[level];
+                  const visibleBenefits = [
+                    benefits[0] ?? fallbackBenefits[0],
+                    benefits[1] ?? fallbackBenefits[1],
+                    `Profits of ${rate} per Product - ${dailyTasks} products per set`,
+                    benefits[3] ?? fallbackBenefits[3],
+                    ...benefits.slice(4),
+                  ].filter((benefit): benefit is string => !!benefit);
                   return (
                     <article className={`klook-home__member-card${isCurrent ? ' is-current' : ''}`} key={level}>
                       <div className="klook-home__member-top">
-                        <MembershipBadge level={level} size="md" />
-                        {isCurrent ? <span className="klook-home__status is-current">Your current level</span>
-                          : isUpgrade ? <span className="klook-home__status">Upgrade available</span>
-                            : currentLevel ? <span className="klook-home__status is-muted">Membership tier</span>
-                              : <span className="klook-home__status is-muted">Member benefit</span>}
+                        <div className="klook-home__member-ribbon">
+                          <Crown aria-hidden="true" />
+                          <strong>{label}</strong>
+                        </div>
+                        {isCurrent ? (
+                          <span className="klook-home__status is-current"><Check size={16} />Your current level</span>
+                        ) : isUpgrade ? (
+                          <span className="klook-home__status">Upgrade available</span>
+                        ) : null}
                       </div>
-                      <div className="klook-home__member-stats">
-                        <div><span>Minimum balance</span><strong>${MEMBERSHIP_DEPOSITS[level].toLocaleString('en-US')}</strong></div>
-                        <div><span>Reward rate</span><strong>{rate}</strong></div>
-                        <div><span>Daily activity limit</span><strong>{row?.dailyTasks ?? MEMBERSHIP_LIMITS[level]}</strong></div>
+                      <div className="klook-home__member-body">
+                        <div className="klook-home__member-stats">
+                          <div>
+                            <span className="klook-home__member-stat-icon"><Coins aria-hidden="true" /></span>
+                            <span><span>Deposit</span><strong>${MEMBERSHIP_DEPOSITS[level].toLocaleString('en-US')}</strong></span>
+                          </div>
+                          <div>
+                            <span className="klook-home__member-stat-icon"><CalendarDays aria-hidden="true" /></span>
+                            <span><span>Tasks</span><strong>{dailyTasks}/day</strong></span>
+                          </div>
+                          <div>
+                            <span className="klook-home__member-stat-icon"><TrendingUp aria-hidden="true" /></span>
+                            <span><span>Profit</span><strong>{rate}</strong></span>
+                          </div>
+                        </div>
+                        <ul className="klook-home__member-benefits">
+                          {visibleBenefits.map((benefit, index) => (
+                            <li key={`${level}-${index}`}>
+                              <span><Check aria-hidden="true" /></span>
+                              <span>{benefit}</span>
+                            </li>
+                          ))}
+                        </ul>
+                        <div className="klook-home__member-footer">
+                          {isCurrent ? (
+                            <span className="klook-home__member-cta is-current"><Check size={18} /> Current membership</span>
+                          ) : isUpgrade && isAuthenticated ? (
+                            <button type="button" className="klook-home__member-cta" onClick={() => handleUpgrade(level)}>
+                              Upgrade to {label} <ChevronRight size={18} />
+                            </button>
+                          ) : isUpgrade ? (
+                            <Link to={actionPath('/dashboard#membership-levels', isAuthenticated)} className="klook-home__member-cta">
+                              Sign in to upgrade to {label} <ChevronRight size={18} />
+                            </Link>
+                          ) : (
+                            <span className="klook-home__member-cta is-current"><Check size={18} /> Included in your membership</span>
+                          )}
+                        </div>
                       </div>
-                      <p className="klook-home__member-perk">
-                        {level === 'trial'
-                          ? 'Start exploring member features and learn how rewards work.'
-                          : `${rate} rewards on eligible activity, with member support and progress tracking.`}
-                      </p>
-                      {isCurrent ? (
-                        <span className="klook-home__member-cta"><Check size={15} /> Current membership</span>
-                      ) : (
-                        <Link to={actionPath('/dashboard/activities', isAuthenticated)} className="klook-home__member-cta">
-                          {isUpgrade ? 'See upgrade options' : isAuthenticated ? 'View level details' : 'Sign in to explore'} <ChevronRight size={16} />
-                        </Link>
-                      )}
                     </article>
                   );
                 })}
               </div>
-            </section>
-          </>
+          </section>
         )}
 
         {announcements.length > 0 && (

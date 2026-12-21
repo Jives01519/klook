@@ -9,7 +9,6 @@ import { useAuth } from '@/context/AuthContext';
 import { hasAdminAccess } from '@/lib/userStore';
 import { toast } from 'sonner';
 import { Eye, EyeOff, User, Mail, Lock, Key, ArrowLeft, ArrowRight, Phone } from 'lucide-react';
-import FloatingSupport from '@/components/FloatingSupport';
 import KlookLogo from '@/components/KlookLogo';
 
 const COUNTRY_CODES = [
@@ -262,7 +261,6 @@ export default function SignUp() {
           <Link to="/signin" className="text-primary font-extrabold hover:underline">Sign In</Link>
         </p>
       </div>
-      <FloatingSupport />
     </div>
   );
 }
