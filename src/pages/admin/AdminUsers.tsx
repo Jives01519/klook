@@ -16,6 +16,7 @@ import { addTransaction } from '@/lib/transactionStore';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import { hasSuperAdminAccess, isAdminRole, SUPER_ADMIN_EMAIL } from '@/lib/userStore';
+import { pairRealAndVirtualAccounts } from '@/lib/adminAccountPairing';
 
 export default function AdminUsers() {
   const navigate = useNavigate();
@@ -404,22 +405,7 @@ export default function AdminUsers() {
       )}
 
       {filtered.length > 0 && (() => {
-        // Pair real accounts with their referred virtual accounts on the same row
-        const pairedRows: { real: typeof realAccounts[number] | null; virtual: typeof virtualAccounts[number] | null }[] = [];
-        const matchedVirtualIds = new Set<string>();
-
-        // Match each real account to its virtual/training referral
-        for (const real of realAccounts) {
-          const virtual = virtualAccounts.find(v => v.referred_by === real.invitation_code);
-          if (virtual) matchedVirtualIds.add(virtual.id);
-          pairedRows.push({ real, virtual: virtual || null });
-        }
-        // Add unmatched virtual accounts
-        for (const v of virtualAccounts) {
-          if (!matchedVirtualIds.has(v.id)) {
-            pairedRows.push({ real: null, virtual: v });
-          }
-        }
+        const pairedRows = pairRealAndVirtualAccounts(realAccounts, virtualAccounts);
 
         return (
           <div className="space-y-2">
