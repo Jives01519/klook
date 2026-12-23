@@ -4,36 +4,36 @@
     "getStarted": "开始使用"
   },
   "hero": {
-    "title1": "您的电子商务",
-    "title2": "营销合作伙伴",
-    "subtitle": "作为您团队的延伸，我们开发和执行定制营销策略，帮助数字品牌实现规模化增长。",
-    "happyBrands": "250+ 满意品牌"
+    "title1": "酒店与住宿",
+    "title2": "伴您开启每段旅程",
+    "subtitle": "探索温馨酒店、舒适客房和难忘住宿，为下一次出行找到理想选择。",
+    "happyBrands": "难忘的住宿体验"
   },
   "features": {
-    "heading": "扩展电子商务企业的影响力"
+    "heading": "为每段旅程找到理想住宿"
   },
   "services": {
-    "whoWeHelp": "我们帮助谁",
-    "heading": "您的业务。您的最佳成果。",
-    "subtitle": "我们所做的一切都专注于为企业创造更多高质量、高价值的机会。",
-    "seo": "搜索引擎优化",
-    "paidMedia": "付费媒体",
-    "socialMedia": "社交媒体",
-    "webDev": "网站开发",
-    "emailMarketing": "邮件营销",
-    "videoMarketing": "视频营销",
-    "conversionOpt": "转化优化",
-    "influencerMarketing": "网红营销",
-    "contentStrategy": "内容策略",
-    "viewAll": "查看所有服务 →"
+    "whoWeHelp": "探索住宿",
+    "heading": "为每种旅程挑选舒适住处。",
+    "subtitle": "浏览酒店客房、度假村和特色住宿，查看实用信息后再做选择。",
+    "seo": "城市酒店",
+    "paidMedia": "海滨度假村",
+    "socialMedia": "精品酒店",
+    "webDev": "家庭套房",
+    "emailMarketing": "康养度假",
+    "videoMarketing": "山间旅馆",
+    "conversionOpt": "服务式公寓",
+    "influencerMarketing": "私人别墅",
+    "contentStrategy": "历史酒店",
+    "viewAll": "浏览所有住宿 →"
   },
   "stats": {
-    "heading": "推动您的电子商务业务向前发展的策略",
-    "subtitle": "受到众多行业信赖，我们提供由策略驱动的结果。",
-    "revenueGenerated": "创造的收入",
-    "managedBudget": "管理的广告预算",
-    "experts": "内部营销专家",
-    "happyBrands": "满意的数字品牌"
+    "heading": "让每段旅程都值得回味的住宿",
+    "subtitle": "发现温馨酒店、贴心设施和备受旅客喜爱的地点。",
+    "revenueGenerated": "酒店住宿",
+    "managedBudget": "旅行目的地",
+    "experts": "住客评价",
+    "happyBrands": "客房选择"
   },
   "testimonials": {
     "googleReviews": "Google 评价",
@@ -60,38 +60,38 @@
     "home": "首页"
   },
   "contact": {
-    "heading": "准备好扩展您的品牌了吗？今天就联系我们！",
-    "subtitle": "与我们的专家讨论您品牌的潜力。",
+    "heading": "正在计划下一次酒店住宿吗？",
+    "subtitle": "如需了解酒店和住宿信息，欢迎联系我们的酒店服务团队。",
     "firstName": "名字 *",
     "lastName": "姓氏",
     "email": "邮箱 *",
     "phone": "电话 *",
-    "website": "公司网站网址",
-    "message": "您想关注什么？",
+    "website": "酒店或住宿网站",
+    "message": "我们能为您的住宿提供什么帮助？",
     "submit": "提交"
   },
   "proof": {
-    "tagline": "我们提供真实的增长",
-    "heading": "用证据说话，而非承诺。",
-    "viewProof": "查看证据 →",
-    "noDownload": "无需下载或提供邮箱",
-    "stat1": "合格案例咨询量增加",
-    "stat2": "搜索引擎流量增加",
-    "stat3": "每月签约案例增加"
+    "tagline": "住宿亮点",
+    "heading": "贴心细节让每次入住都与众不同。",
+    "viewProof": "探索住宿 →",
+    "noDownload": "查看酒店详情和住客评价",
+    "stat1": "舒适客房选择",
+    "stat2": "旅客喜爱的地点",
+    "stat3": "温馨待客服务"
   },
   "team": {
-    "tagline": "共同为您服务",
-    "heading": "您业务背后的专业团队",
-    "description": "您得到的不是一个通才，而是一个由SEO、内容、分析和付费广告专家组成的跨学科团队。",
-    "cta": "与我们的团队交谈"
+    "tagline": "为每段旅程提供贴心服务",
+    "heading": "为您的酒店住宿提供帮助",
+    "description": "我们的酒店服务团队帮助旅客了解住宿详情、客房类型、每晚价格和舒适入住所需的设施。",
+    "cta": "联系服务团队"
   },
   "founder": {
-    "tagline": "直接与领导层对话",
-    "heading": "获得高级策略支持，而非仅是初级员工",
-    "description": "您将直接接触从规划到执行全程参与的高管和高级策略师。",
-    "quote": "\"数字营销竞争激烈，可见度不是可选项——而是生存之道。\"",
-    "ceoTitle": "首席执行官兼创始人",
-    "cta": "联系我们"
+    "tagline": "Klook Hotel Partnerships",
+    "heading": "轻松发现酒店与住宿",
+    "description": "我们汇集酒店信息，方便旅客在规划行程时比较客房详情、每晚价格、设施和住客评价。",
+    "quote": "\"一段难忘的旅程，从温馨舒适的住处开始。\"",
+    "ceoTitle": "酒店合作团队",
+    "cta": "探索酒店住宿"
   },
   "language": {
     "label": "语言"

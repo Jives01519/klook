@@ -1,58 +1,18 @@
-import { motion, useInView } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { ArrowUpRight } from 'lucide-react';
-import { useRef, useEffect, useState } from 'react';
+import { BedDouble, MapPin, Star, Hotel } from 'lucide-react';
 
 const stats = [
-  { value: 100, prefix: '$', suffix: 'M+', sub: '/YEAR', label: 'Revenue Generated' },
-  { value: 10, prefix: '$', suffix: 'M+', sub: '/Year', label: 'Managed Advertising Budget' },
-  { value: 30, prefix: '', suffix: '+', sub: '', label: 'In-House Marketing Experts' },
-  { value: 250, prefix: '', suffix: '+', sub: '', label: 'Happy Digital Brands' },
+  { icon: BedDouble, label: 'revenueGenerated' },
+  { icon: MapPin, label: 'managedBudget' },
+  { icon: Star, label: 'experts' },
+  { icon: Hotel, label: 'happyBrands' },
 ];
 
-function CountUp({ target, prefix, suffix, sub, inView }: { target: number; prefix: string; suffix: string; sub: string; inView: boolean }) {
-  const [count, setCount] = useState(0);
-
-  useEffect(() => {
-    if (!inView) {
-      setCount(0);
-      return;
-    }
-    let start = 0;
-    const duration = 2000;
-    const steps = 60;
-    const increment = target / steps;
-    const stepTime = duration / steps;
-
-    const timer = setInterval(() => {
-      start += increment;
-      if (start >= target) {
-        setCount(target);
-        clearInterval(timer);
-      } else {
-        setCount(Math.floor(start));
-      }
-    }, stepTime);
-
-    return () => clearInterval(timer);
-  }, [inView, target]);
-
-  return (
-    <p className="text-2xl md:text-4xl font-black text-primary">
-      {prefix}{count}{suffix}<span className="text-sm md:text-lg font-bold text-primary/60">{sub}</span>
-    </p>
-  );
-}
-
 export default function StatsSection() {
-  const navigate = useNavigate();
   const { t } = useTranslation();
-  const ref = useRef(null);
-  const inView = useInView(ref, { once: false, margin: '-100px' });
-
   return (
-    <section ref={ref} className="py-10 md:py-28 bg-white">
+    <section className="py-10 md:py-28 bg-white">
       <div className="container">
         <motion.h2
           initial={{ opacity: 0, y: 20 }}
@@ -74,11 +34,17 @@ export default function StatsSection() {
         </motion.p>
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-8 max-w-4xl mx-auto mb-6 md:mb-12">
-          {stats.map((s) => (
-            <div key={s.label} className="text-center">
-              <CountUp target={s.value} prefix={s.prefix} suffix={s.suffix} sub={s.sub} inView={inView} />
-              <p className="text-primary/70 text-sm mt-2">{s.label}</p>
-            </div>
+          {stats.map(({ icon: Icon, label }) => (
+            <motion.div
+              key={label}
+              initial={{ opacity: 0, y: 12 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              className="rounded-xl border border-primary/10 bg-primary/[0.03] p-5 text-center"
+            >
+              <Icon className="mx-auto h-7 w-7 text-primary" aria-hidden="true" />
+              <p className="mt-3 text-primary/80 text-sm font-semibold">{t(`stats.${label}`)}</p>
+            </motion.div>
           ))}
         </div>
 

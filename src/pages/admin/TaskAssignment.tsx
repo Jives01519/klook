@@ -68,7 +68,7 @@ export default function TaskAssignment() {
   const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
   // Step 2: group selection
   const [selectedGroup, setSelectedGroup] = useState('');
-  // Step 3: premium product (optional)
+  // Step 3: premium hotel stay (optional)
   const [premiumEnabled, setPremiumEnabled] = useState(false);
   const [premiumProductId, setPremiumProductId] = useState('');
   const [premiumPosition, setPremiumPosition] = useState('1');
@@ -121,8 +121,8 @@ export default function TaskAssignment() {
     fetchPremiumWarehouseFromCloud()
       .then(() => { if (active) setPremiumWarehouseVersion(version => version + 1); })
       .catch(error => {
-        console.error('Unable to load premium task products:', error);
-        toast.error('Failed to load premium task products');
+        console.error('Unable to load premium hotel stay assignments:', error);
+        toast.error('Failed to load premium hotel stay assignments');
       });
     const unsubscribe = subscribePremiumWarehouse(() => {
       if (active) setPremiumWarehouseVersion(version => version + 1);
@@ -356,7 +356,7 @@ export default function TaskAssignment() {
   };
 
   const handleDelete = async (userId: string) => {
-    if (!confirm('⚠️ DELETE USER ACTIVITY: This will permanently remove the task assignment, all submission records, combo/premium assignment, pending products, and reset the user balance and earnings to $0. This action is IRREVERSIBLE. Continue?')) return;
+    if (!confirm('⚠️ DELETE USER ACTIVITY: This will permanently remove the task assignment, all submission records, premium stay assignment, pending hotel stays, and reset the user balance and earnings to $0. This action is IRREVERSIBLE. Continue?')) return;
     if (!await deleteTaskAssignment(userId)) {
       toast.error('Failed to delete the task assignment.');
       await loadCloudData();
@@ -405,7 +405,7 @@ export default function TaskAssignment() {
   };
 
   const handleClearRecord = async (userId: string) => {
-    if (!confirm('⚠️ CLEAR RECORD: This will reset the submission counter to 0/limit, delete ALL submission records (admin + user views), and remove any assigned combo/premium task. The task assignment group remains. Continue?')) return;
+    if (!confirm('⚠️ CLEAR RECORD: This will reset the submission counter to 0/limit, delete ALL submission records (admin + user views), and remove any assigned premium hotel stay review. The task assignment group remains. Continue?')) return;
     if (!await deleteUserSubmissions(userId)) {
       toast.error('Failed to clear submission records.');
       return;
@@ -471,7 +471,7 @@ export default function TaskAssignment() {
           <Button variant="ghost" size="icon" onClick={() => window.history.back()}>
             <ArrowLeft className="h-5 w-5" />
           </Button>
-          <h1 className="font-display text-2xl font-bold">Product Tasks</h1>
+          <h1 className="font-display text-2xl font-bold">Hotel Review Tasks</h1>
         </div>
         <Button onClick={openWizard} className="bg-[hsl(190,80%,50%)] hover:bg-[hsl(190,80%,45%)] text-white rounded-full px-6">
           <Plus className="h-4 w-4 mr-1" /> Create
@@ -489,7 +489,7 @@ export default function TaskAssignment() {
         <div className="text-center py-20 text-muted-foreground">
           <User className="h-12 w-12 mx-auto mb-3 opacity-40" />
           <p className="text-lg font-medium">No task assignments yet</p>
-          <p className="text-sm">Tap "Create" to assign product tasks to users</p>
+          <p className="text-sm">Tap "Create" to assign hotel stay review activities to users</p>
         </div>
       )}
 
@@ -728,11 +728,11 @@ export default function TaskAssignment() {
             </>
           )}
 
-          {/* Step 3: Premium Product (Optional) */}
+          {/* Step 3: Premium Stay (Optional) */}
           {step === 3 && (
             <>
               <DialogHeader>
-                <DialogTitle className="text-lg font-bold">Step 3: Premium Product (Optional)</DialogTitle>
+                <DialogTitle className="text-lg font-bold">Step 3: Premium Hotel Stay (Optional)</DialogTitle>
               </DialogHeader>
               <div className="space-y-3 mt-2">
                 <div className="flex items-center gap-2">
@@ -741,13 +741,13 @@ export default function TaskAssignment() {
                     onCheckedChange={(c) => setPremiumEnabled(!!c)}
                     id="premium-toggle"
                   />
-                  <Label htmlFor="premium-toggle" className="text-sm cursor-pointer">Add a premium product</Label>
+                  <Label htmlFor="premium-toggle" className="text-sm cursor-pointer">Add a premium hotel stay</Label>
                 </div>
 
                 {premiumEnabled && (
                   <div className="space-y-3 border rounded-lg p-3">
                     <div className="space-y-1.5">
-                      <Label className="text-xs font-medium">Premium Product ({selectedLevel ? MEMBERSHIP_LABELS[selectedLevel] : ''} level)</Label>
+                      <Label className="text-xs font-medium">Premium Hotel Stay ({selectedLevel ? MEMBERSHIP_LABELS[selectedLevel] : ''} level)</Label>
                       <Select value={premiumProductId} onValueChange={(id) => {
                         setPremiumProductId(id);
                          const p = levelPremiumProducts.find(pp => pp.id === id);
@@ -758,16 +758,16 @@ export default function TaskAssignment() {
                         }
                       }}>
                         <SelectTrigger>
-                          <SelectValue placeholder="Select product" />
+                          <SelectValue placeholder="Select a hotel stay" />
                         </SelectTrigger>
                         <SelectContent>
                           {levelPremiumProducts.map(p => (
-                            <SelectItem key={p.id} value={p.id}>{p.name} + {p.name2 || 'Product 2'}</SelectItem>
+                            <SelectItem key={p.id} value={p.id}>{p.name} + {p.name2 || 'Hotel stay 2'}</SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
                       {levelPremiumProducts.length === 0 && (
-                        <p className="text-xs text-destructive">No premium products for this level. Add them in the Product Warehouse.</p>
+                        <p className="text-xs text-destructive">No premium hotel stays are configured for this level. Add them under Hotel Listings.</p>
                       )}
                     </div>
 
@@ -793,7 +793,7 @@ export default function TaskAssignment() {
                           <div className="flex items-center gap-3">
                             <img src={selP.image2 || selP.image} alt={selP.name2} className="w-12 h-12 rounded object-cover bg-muted" />
                             <div className="flex-1 min-w-0">
-                              <p className="text-sm font-semibold truncate">{selP.name2 || 'Product 2'}</p>
+                              <p className="text-sm font-semibold truncate">{selP.name2 || 'Hotel stay 2'}</p>
                               <Input type="number" min="0" step="0.01" value={premiumPrice2} onChange={e => setPremiumPrice2(e.target.value)} className="h-7 text-xs w-28 mt-1" />
                             </div>
                           </div>
@@ -857,7 +857,7 @@ export default function TaskAssignment() {
                   );
                 })()}
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-medium">Premium Product ({MEMBERSHIP_LABELS[userLevel]})</Label>
+                  <Label className="text-xs font-medium">Premium Hotel Stay ({MEMBERSHIP_LABELS[userLevel]})</Label>
                   <Select value={addPremiumProductId} onValueChange={(id) => {
                     setAddPremiumProductId(id);
                     const p = products.find(pp => pp.id === id);
@@ -867,10 +867,10 @@ export default function TaskAssignment() {
                       setAddPremiumCommission(p.commission.toString());
                     }
                   }}>
-                    <SelectTrigger><SelectValue placeholder="Select product" /></SelectTrigger>
+                    <SelectTrigger><SelectValue placeholder="Select a hotel stay" /></SelectTrigger>
                     <SelectContent>
                       {products.map(p => (
-                        <SelectItem key={p.id} value={p.id}>{p.name} + {p.name2 || 'Product 2'}</SelectItem>
+                        <SelectItem key={p.id} value={p.id}>{p.name} + {p.name2 || 'Hotel stay 2'}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -896,7 +896,7 @@ export default function TaskAssignment() {
                       <div className="flex items-center gap-3">
                         <img src={selectedP.image2 || selectedP.image} alt={selectedP.name2} className="w-12 h-12 rounded object-cover bg-muted" />
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm font-semibold truncate">{selectedP.name2 || 'Product 2'}</p>
+                          <p className="text-sm font-semibold truncate">{selectedP.name2 || 'Hotel stay 2'}</p>
                           <Input type="number" min="0" step="0.01" value={addPremiumPrice2} onChange={e => setAddPremiumPrice2(e.target.value)} className="h-7 text-xs w-28 mt-1" />
                         </div>
                       </div>
@@ -924,7 +924,7 @@ export default function TaskAssignment() {
           <DialogFooter className="gap-2 sm:gap-0">
             <Button variant="outline" onClick={() => setAddPremiumOpen(false)} className="flex-1">Cancel</Button>
             <Button className="flex-1 bg-green-600 hover:bg-green-700 text-white" onClick={async () => {
-              if (!addPremiumProductId) { toast.error('Select a premium product'); return; }
+              if (!addPremiumProductId) { toast.error('Select a premium hotel stay'); return; }
               const targetUser = assignedUsers.find(a => a.userId === addPremiumUserId);
               if (!targetUser) return;
               const products = getPremiumProductsForLevel(targetUser.membership);
@@ -950,7 +950,7 @@ export default function TaskAssignment() {
                   premiumTasks: a.premiumTasks + 1,
                   premiumProduct: {
                     name: selectedP.name,
-                    name2: selectedP.name2 || 'Product 2',
+                    name2: selectedP.name2 || 'Hotel stay 2',
                     image: selectedP.image,
                     image2: selectedP.image2 || selectedP.image,
                     price1: p1,

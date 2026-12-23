@@ -74,7 +74,7 @@ export function getTaskSetProfitRangeError({
   const range = TASK_PROFIT_RANGES[membership];
   if (regularProfit >= range.min && regularProfit <= range.max) return null;
 
-  return `Regular product profit $${regularProfit.toFixed(2)} is outside the allowed range ($${range.min}–$${range.max}) for ${MEMBERSHIP_LABELS[membership]} members. Please contact support.`;
+  return `Regular stay review reward $${regularProfit.toFixed(2)} is outside the allowed range ($${range.min}–$${range.max}) for ${MEMBERSHIP_LABELS[membership]} members. Please contact support.`;
 }
 
 function mapRow(row: any): ProductSubmissionRecord {

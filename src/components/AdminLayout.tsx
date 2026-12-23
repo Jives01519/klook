@@ -16,7 +16,7 @@ import {
 import { NavLink } from '@/components/NavLink';
 import {
   LayoutDashboard, Users, Film, GraduationCap,
-  CreditCard, ShieldCheck, Settings, MessageCircle, Warehouse,
+  CreditCard, ShieldCheck, Settings, MessageCircle, BedDouble,
   Megaphone, LogOut
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -28,8 +28,8 @@ const NON_SUPER_PATHS = new Set(['/admin', '/admin/users', '/admin/tasks', '/adm
 const allMenuItems = [
   { title: 'Overview', url: '/admin', icon: LayoutDashboard },
   { title: 'User Management', url: '/admin/users', icon: Users },
-  { title: 'Product Tasks', url: '/admin/tasks', icon: Film },
-  { title: 'Product Warehouse', url: '/admin/warehouse', icon: Warehouse },
+  { title: 'Hotel Review Tasks', url: '/admin/tasks', icon: Film },
+  { title: 'Hotel Listings', url: '/admin/warehouse', icon: BedDouble },
   { title: 'Training', url: '/admin/training', icon: GraduationCap },
   { title: 'Payments', url: '/admin/payments', icon: CreditCard },
   { title: 'Manage Admins', url: '/admin/admins', icon: ShieldCheck },

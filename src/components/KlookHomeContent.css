@@ -268,6 +268,10 @@
   margin: 0 auto;
 }
 
+.klook-home__membership-level-nav {
+  display: none;
+}
+
 .klook-home__member-card {
   overflow: hidden;
   border: 1px solid #ffd8c6;
@@ -882,6 +886,241 @@
   color: #c94b00 !important;
 }
 
+.klook-home__attractions {
+  padding-top: 12px;
+  padding-bottom: 38px;
+}
+
+.klook-home__attraction-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 14px;
+}
+
+.klook-home__attraction-chip {
+  display: inline-flex;
+  align-items: stretch;
+  overflow: hidden;
+  min-height: 36px;
+  border: 1px solid #b87500;
+  border-radius: 8px;
+  color: #111827 !important;
+  background: #fff;
+  font-size: 13px;
+  font-weight: 550;
+  transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+
+.klook-home__attraction-chip > span:first-child {
+  display: grid;
+  min-width: 32px;
+  place-items: center;
+  border-right: 1px solid #b87500;
+  color: #744700;
+  background: #fff6df;
+}
+
+.klook-home__attraction-chip > span:nth-child(2) {
+  display: flex;
+  align-items: center;
+  padding: 0 13px;
+}
+
+.klook-home__attraction-chip > svg {
+  align-self: center;
+  margin-right: 11px;
+  color: #8a5700;
+  transition: transform .16s ease;
+}
+
+.klook-home__attraction-chip:hover {
+  border-color: #ff5b00;
+  box-shadow: 0 4px 14px rgb(17 24 39 / .09);
+  transform: translateY(-1px);
+}
+
+.klook-home__attraction-chip:hover > svg {
+  transform: translateX(2px);
+}
+
+.payment-channel-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.payment-channel {
+  display: grid;
+  width: 62px;
+  height: 36px;
+  place-items: center;
+  border: 1px solid #e6e8ed;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(17 24 39 / .03);
+  transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+
+.payment-channel:hover {
+  border-color: #cbd1da;
+  box-shadow: 0 3px 9px rgb(17 24 39 / .08);
+  transform: translateY(-1px);
+}
+
+.payment-channel__visa {
+  color: #1a1f71;
+  font-size: 15px;
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: -.08em;
+}
+
+.payment-channel__mastercard {
+  display: flex;
+  align-items: center;
+}
+
+.payment-channel__mastercard i {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: #eb001b;
+}
+
+.payment-channel__mastercard i + i {
+  margin-left: -6px;
+  background: #f79e1b;
+  opacity: .94;
+}
+
+.payment-channel__amex {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 24px;
+  color: white;
+  background: #2672bd;
+  font-size: 5px;
+  font-weight: 900;
+  line-height: 1.15;
+}
+
+.payment-channel__jcb {
+  display: flex;
+  height: 20px;
+  overflow: hidden;
+  border-radius: 2px;
+  color: white;
+  font-size: 11px;
+  font-style: italic;
+  font-weight: 900;
+}
+
+.payment-channel__jcb b {
+  display: grid;
+  width: 11px;
+  place-items: center;
+  background: #1672b9;
+}
+
+.payment-channel__jcb b:nth-child(2) { background: #d9232e; }
+.payment-channel__jcb b:nth-child(3) { background: #27894a; }
+
+.payment-channel__unionpay {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #173a74;
+  line-height: 1;
+}
+
+.payment-channel__unionpay b {
+  font-size: 12px;
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: -.08em;
+}
+
+.payment-channel__unionpay small {
+  margin-top: 2px;
+  font-size: 5px;
+  font-weight: 700;
+}
+
+.payment-channel__discover {
+  color: #242424;
+  font-size: 7px;
+  font-weight: 900;
+  letter-spacing: -.04em;
+}
+
+.payment-channel__discover span {
+  position: relative;
+  color: #1b1b1b;
+}
+
+.payment-channel__discover span::after {
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 4px;
+  border-radius: 50%;
+  background: #f58220;
+  content: "";
+}
+
+.payment-channel__diners {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #1762a1;
+  line-height: 1;
+}
+
+.payment-channel__diners b {
+  font-size: 15px;
+  font-weight: 900;
+}
+
+.payment-channel__diners small {
+  margin-top: 2px;
+  font-size: 4px;
+  font-weight: 800;
+}
+
+.payment-channel__apple,
+.payment-channel__google,
+.payment-channel__paypal {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: #202124;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: -.03em;
+}
+
+.payment-channel__google b {
+  color: #4285f4;
+  font-size: 15px;
+  font-weight: 900;
+}
+
+.payment-channel__paypal {
+  color: #183b72;
+  font-style: italic;
+}
+
+.payment-channel__paypal b {
+  color: #0876bd;
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 900;
+}
+
 @media (max-width: 850px) {
   .klook-home__search {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -997,6 +1236,40 @@
   .klook-home__membership-grid {
     grid-template-columns: 1fr;
     gap: 10px;
+  }
+
+  .klook-home__membership-level-nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0 0 12px;
+  }
+
+  .klook-home__membership-level-nav a {
+    display: flex;
+    min-width: 0;
+    min-height: 40px;
+    align-items: center;
+    justify-content: center;
+    padding: 7px 4px;
+    border: 1px solid #ffd8c6;
+    border-radius: 10px;
+    background: #fff;
+    color: #102b67;
+    font-size: 12px;
+    font-weight: 800;
+    text-align: center;
+  }
+
+  .klook-home__membership-level-nav a.is-current {
+    border-color: #ff8a00;
+    background: #fff0e4;
+    color: #c94b00;
+  }
+
+  .klook-home__membership-level-nav a:focus-visible {
+    outline: 2px solid #c94b00;
+    outline-offset: 2px;
   }
 
   .klook-home__member-top {

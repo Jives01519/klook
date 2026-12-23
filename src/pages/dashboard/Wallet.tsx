@@ -7,13 +7,13 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Wallet, ArrowDownToLine, ArrowUpFromLine, Copy, CheckCircle2, Clock, XCircle, Upload, Plus, Trash2, RotateCcw, Eye } from 'lucide-react';
+import { Wallet, ArrowDownToLine, ArrowUpFromLine, Copy, CheckCircle2, Clock, XCircle, Upload, Plus, Trash2, RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { fetchProfile, type ProfileData } from '@/lib/profileStore';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 const buildCryptoOptions = (addrs: DepositWalletAddresses) => {
   return [
@@ -43,17 +43,24 @@ const USER_WALLET_COLUMNS = 'id,label,crypto,address';
 
 export default function WalletPage() {
   const { user } = useAuth();
-  const [view, setView] = useState<'main' | 'deposit' | 'withdraw'>('main');
+  const location = useLocation();
+  const navigate = useNavigate();
+  const view: 'main' | 'deposit' | 'withdraw' =
+    location.pathname === '/dashboard/wallet/deposit' || location.pathname === '/dashboard/wallet/deposit/history'
+      ? 'deposit'
+      : location.pathname === '/dashboard/wallet/withdraw' || location.pathname === '/dashboard/wallet/withdraw/history'
+        ? 'withdraw'
+        : 'main';
+  const historyType: 'all' | 'deposit' | 'withdraw' =
+    location.pathname === '/dashboard/wallet/deposit/history'
+      ? 'deposit'
+      : location.pathname === '/dashboard/wallet/withdraw/history'
+        ? 'withdraw'
+        : 'all';
+  const isHistoryPage = location.pathname.endsWith('/history');
   const [cloudProfile, setCloudProfile] = useState<ProfileData | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [walletAddrs, setWalletAddrs] = useState<DepositWalletAddresses>(getWalletAddresses());
-  const [viewTx, setViewTx] = useState<Transaction | null>(null);
-
-  const maskMiddle = (val?: string, head = 6, tail = 4) => {
-    if (!val) return '—';
-    if (val.length <= head + tail + 3) return val;
-    return `${val.slice(0, head)}…${val.slice(-tail)}`;
-  };
 
   // Deposit state
   const [depositCrypto, setDepositCrypto] = useState('');
@@ -121,7 +128,6 @@ export default function WalletPage() {
   if (!user) return null;
 
   const balance = cloudProfile?.balance ?? 0;
-  const onHoldBalance = cloudProfile?.on_hold_balance ?? 0;
   const userTxPassword = cloudProfile?.transaction_password ?? '';
   const cryptoOptions = buildCryptoOptions(walletAddrs);
   const depositCryptoData = cryptoOptions.find(c => c.id === depositCrypto);
@@ -163,7 +169,7 @@ export default function WalletPage() {
     });
     toast.success('Deposit request submitted!');
     setDepositAmount(''); setDepositCrypto(''); setProofFile(null); setProofPreview(null);
-    setView('main');
+    navigate('/dashboard/balance');
     loadData();
   };
 
@@ -199,7 +205,7 @@ export default function WalletPage() {
     toast.success('Withdrawal request submitted!');
     setWithdrawAmount(''); setWithdrawCrypto(''); setSelectedSavedWallet('');
     setTxPasswordPrompt(false); setTxPasswordInput('');
-    setView('main');
+    navigate('/dashboard/wallet/withdraw');
     loadData();
   };
 
@@ -227,13 +233,94 @@ export default function WalletPage() {
     toast.success('Wallet removed');
   };
 
+  // ──── TRANSACTION HISTORY VIEW ────
+  if (isHistoryPage) {
+    const filteredTransactions = transactions
+      .filter(tx => historyType === 'all' || tx.type === historyType)
+      .sort((a, b) => {
+        const toTime = (d?: string) => d ? Date.parse(d.replace(' ', 'T')) : 0;
+        return (toTime(b.date) - toTime(a.date));
+      });
+    const title = historyType === 'deposit'
+      ? 'Deposit Transaction History'
+      : historyType === 'withdraw'
+        ? 'Withdraw Transaction History'
+        : 'Transaction History';
+    const backPath = historyType === 'deposit'
+      ? '/dashboard/wallet/deposit'
+      : historyType === 'withdraw'
+        ? '/dashboard/wallet/withdraw'
+        : '/dashboard/balance';
+
+    return (
+      <div className="space-y-4 animate-fade-in">
+        <div className="flex items-center gap-3">
+          <Button variant="ghost" size="sm" onClick={() => navigate(backPath)}>← Back</Button>
+          <h1 className="font-display text-xl font-black">{title}</h1>
+        </div>
+        <div className="rounded-xl border-2 p-4">
+          {filteredTransactions.length === 0 ? (
+            <p className="text-xs text-muted-foreground text-center py-4">No transactions yet.</p>
+          ) : (
+            <div className="space-y-2">
+              {filteredTransactions.map(tx => {
+                const statusInfo = statusConfig[tx.status] || statusConfig.pending;
+                const StatusIcon = statusInfo.icon;
+                return (
+                  <div key={tx.id} className="flex items-center justify-between py-2.5 border-b last:border-0">
+                    <div className="flex items-center gap-2.5">
+                      <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${tx.type === 'deposit' ? 'bg-primary/10' : 'bg-accent/10'}`}>
+                        {tx.type === 'deposit'
+                          ? <ArrowDownToLine className="h-3.5 w-3.5 text-primary" />
+                          : <ArrowUpFromLine className="h-3.5 w-3.5 text-accent" />}
+                      </div>
+                      <div>
+                        <p className="text-xs font-bold capitalize">{tx.type}</p>
+                        <p className="text-[10px] text-muted-foreground">{tx.date}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-bold">{tx.type === 'deposit' ? '+' : '-'}${tx.amount.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                      <StatusIcon className={`h-3.5 w-3.5 ${statusInfo.color}`} />
+                      <span className={`text-[10px] font-medium ${statusInfo.color}`}>{statusInfo.label}</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   // ──── DEPOSIT VIEW ────
   if (view === 'deposit') {
     return (
       <div className="space-y-6 animate-fade-in max-w-2xl mx-auto">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="sm" onClick={() => setView('main')}>← Back</Button>
+          <Button variant="ghost" size="sm" onClick={() => navigate('/dashboard/balance')}>← Back</Button>
           <h1 className="font-display text-2xl font-bold">Deposit Crypto</h1>
+          <Button
+            variant="outline"
+            size="sm"
+            className="ml-auto border-2 font-bold"
+            onClick={() => navigate('/dashboard/wallet/deposit/history')}
+          >
+            Transaction History
+          </Button>
+        </div>
+
+        <div className="rounded-xl border-2 border-primary/20 bg-gradient-to-br from-primary/5 to-primary/15 p-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center border-2 border-primary/20">
+              <Wallet className="h-5 w-5 text-primary" />
+            </div>
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Available Balance</p>
+              <p className="text-2xl font-black font-display">${balance.toLocaleString('en-US', { minimumFractionDigits: 2 })}</p>
+            </div>
+          </div>
         </div>
 
         <Card className="card-elevated">
@@ -301,13 +388,58 @@ export default function WalletPage() {
   // ──── WITHDRAW VIEW ────
   if (view === 'withdraw') {
     return (
-      <div className="space-y-6 animate-fade-in max-w-2xl mx-auto">
-        <div className="flex items-center gap-3">
-          <Button variant="ghost" size="sm" onClick={() => setView('main')}>← Back</Button>
+      <div className="space-y-5 animate-fade-in max-w-5xl mx-auto">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="font-display text-2xl font-bold">Withdraw Crypto</h1>
+          <div className="flex items-center gap-2">
+            <Dialog open={addWalletOpen} onOpenChange={setAddWalletOpen}>
+              <DialogTrigger asChild>
+                <Button variant="outline" size="sm" className="gap-1 border-2 font-bold">
+                  <Plus className="h-4 w-4" /> Add Wallet
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle className="font-display">Add New Wallet</DialogTitle>
+                </DialogHeader>
+                <div className="space-y-4 pt-2">
+                  <div className="space-y-2">
+                    <Label>Wallet Label</Label>
+                    <Input placeholder="e.g. My USDT Wallet" value={newWalletLabel} onChange={e => setNewWalletLabel(e.target.value)} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Cryptocurrency</Label>
+                    <Select value={newWalletCrypto} onValueChange={setNewWalletCrypto}>
+                      <SelectTrigger><SelectValue placeholder="Select crypto" /></SelectTrigger>
+                      <SelectContent>
+                        {cryptoOptions.map(c => (
+                          <SelectItem key={c.id} value={c.id}>
+                            <span className="flex items-center gap-2"><span>{c.icon}</span> {c.name}</span>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Wallet Address</Label>
+                    <Input placeholder="Enter wallet address" value={newWalletAddress} onChange={e => setNewWalletAddress(e.target.value)} className="font-mono text-xs" />
+                  </div>
+                  <Button onClick={handleAddWallet} className="w-full">Save Wallet</Button>
+                </div>
+              </DialogContent>
+            </Dialog>
+            <Button
+              variant="outline"
+              size="sm"
+              className="border-2 font-bold text-primary"
+              onClick={() => navigate('/dashboard/wallet/withdraw/history')}
+            >
+              Transaction History
+            </Button>
+          </div>
         </div>
 
-        <Card className="card-elevated">
+        <Card className="card-elevated max-w-3xl">
           <CardContent className="pt-6 space-y-5">
             <div className="space-y-2">
               <Label>Select Cryptocurrency</Label>
@@ -387,45 +519,31 @@ export default function WalletPage() {
   // ──── MAIN VIEW ────
   return (
     <div className="space-y-4 animate-fade-in">
-      <div>
-        <h1 className="font-display text-xl font-black">Wallet</h1>
-        <p className="text-muted-foreground text-xs mt-0.5">Manage your crypto deposits and withdrawals</p>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h1 className="font-display text-xl font-black">Wallet</h1>
+          <p className="text-muted-foreground text-xs mt-0.5">Manage your crypto deposits and withdrawals</p>
+        </div>
+        <Button
+          variant="outline"
+          className="h-12 px-5 text-sm font-bold border-2 rounded-lg text-primary"
+          onClick={() => navigate('/dashboard/wallet/history')}
+        >
+          Transaction History
+        </Button>
       </div>
 
       {/* Balance */}
-      <div className="grid grid-cols-2 gap-3">
-        <div className="rounded-xl border-2 border-primary/20 bg-gradient-to-br from-primary/5 to-primary/15 p-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center border-2 border-primary/20">
-              <Wallet className="h-5 w-5 text-primary" />
-            </div>
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Available Balance</p>
-              <p className="text-2xl font-black font-display">${balance.toLocaleString('en-US', { minimumFractionDigits: 2 })}</p>
-            </div>
+      <div className="rounded-xl border-2 border-primary/20 bg-gradient-to-br from-primary/5 to-primary/15 p-4">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center border-2 border-primary/20">
+            <Wallet className="h-5 w-5 text-primary" />
+          </div>
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Available Balance</p>
+            <p className="text-2xl font-black font-display">${balance.toLocaleString('en-US', { minimumFractionDigits: 2 })}</p>
           </div>
         </div>
-        <div className="rounded-xl border-2 p-4" style={{ borderColor: 'hsl(var(--membership-gold) / 0.3)', background: 'linear-gradient(to bottom right, hsl(var(--membership-gold) / 0.05), hsl(var(--membership-gold) / 0.15))' }}>
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg flex items-center justify-center border-2" style={{ backgroundColor: 'hsl(var(--membership-gold) / 0.1)', borderColor: 'hsl(var(--membership-gold) / 0.2)' }}>
-              <Clock className="h-5 w-5" style={{ color: 'hsl(var(--membership-gold))' }} />
-            </div>
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'hsl(var(--membership-gold))' }}>On Hold Balance</p>
-              <p className="text-2xl font-black font-display" style={{ color: 'hsl(var(--membership-gold))' }}>${onHoldBalance.toLocaleString('en-US', { minimumFractionDigits: 2 })}</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Deposit / Withdraw Buttons */}
-      <div className="grid grid-cols-2 gap-3">
-        <Button className="h-12 text-sm font-black gap-2 border-2 rounded-xl" onClick={() => setView('deposit')}>
-          <ArrowDownToLine className="h-4 w-4" /> Deposit
-        </Button>
-        <Button variant="outline" className="h-12 text-sm font-black gap-2 border-2 rounded-xl" onClick={() => setView('withdraw')}>
-          <ArrowUpFromLine className="h-4 w-4" /> Withdraw
-        </Button>
       </div>
 
       {/* Saved Wallets */}
@@ -494,101 +612,6 @@ export default function WalletPage() {
         )}
       </div>
 
-      {/* Transaction History */}
-      <div className="rounded-xl border-2 p-4">
-        <h2 className="font-display text-sm font-black mb-3">Transaction History</h2>
-        {(() => {
-          const toTime = (d?: string) => {
-            if (!d) return 0;
-            // Normalize "YYYY-MM-DD HH:MM" → "YYYY-MM-DDTHH:MM" for reliable parsing
-            const iso = d.includes('T') ? d : d.replace(' ', 'T');
-            const t = Date.parse(iso);
-            return isNaN(t) ? 0 : t;
-          };
-          const userTxs = [...transactions].sort((a, b) => toTime(b.date) - toTime(a.date));
-          return userTxs.length === 0 ? (
-            <p className="text-xs text-muted-foreground text-center py-4">No transactions yet.</p>
-          ) : (
-            <div className="space-y-2">
-              {userTxs.map(tx => {
-                const statusInfo = statusConfig[tx.status] || statusConfig.pending;
-                const StatusIcon = statusInfo.icon;
-                return (
-                  <div key={tx.id} className="flex items-center justify-between py-2.5 border-b last:border-0">
-                    <div className="flex items-center gap-2.5">
-                      <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${tx.type === 'deposit' ? 'bg-primary/10' : 'bg-accent/10'}`}>
-                        {tx.type === 'deposit' ? <ArrowDownToLine className="h-3.5 w-3.5 text-primary" /> : <ArrowUpFromLine className="h-3.5 w-3.5 text-accent" />}
-                      </div>
-                      <div>
-                        <p className="text-xs font-bold capitalize">{tx.type}</p>
-                        <p className="text-[10px] text-muted-foreground">{tx.crypto} · {tx.date}</p>
-                        {tx.tracking && <p className="text-[9px] text-primary">{tx.tracking}</p>}
-                      </div>
-                    </div>
-                     <div className="text-right flex items-center gap-2">
-                       <button
-                         type="button"
-                         onClick={() => setViewTx(tx)}
-                         className="p-1.5 rounded-md hover:bg-muted transition-colors"
-                         aria-label="View details"
-                       >
-                         <Eye className="h-3.5 w-3.5 text-muted-foreground" />
-                       </button>
-                       <div>
-                         <p className="text-xs font-black font-display">{tx.type === 'deposit' ? '+' : '-'}${tx.amount < 1 ? tx.amount : tx.amount.toLocaleString()}</p>
-                         <p className="text-[9px] text-muted-foreground font-mono">{maskMiddle(tx.txHash, 4, 4)}</p>
-                       </div>
-                       <Badge variant="outline" className={`text-[9px] gap-0.5 ${statusInfo.color}`}>
-                         <StatusIcon className="h-2.5 w-2.5" /> {statusInfo.label}
-                       </Badge>
-                     </div>
-                  </div>
-                );
-              })}
-            </div>
-          );
-        })()}
-      </div>
-
-      {/* Transaction details dialog */}
-      <Dialog open={!!viewTx} onOpenChange={(o) => !o && setViewTx(null)}>
-        <DialogContent className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle className="capitalize text-base">{viewTx?.type} Details</DialogTitle>
-          </DialogHeader>
-          {viewTx && (
-            <div className="space-y-3 text-xs">
-              <div className="flex justify-between"><span className="text-muted-foreground">Amount</span><span className="font-bold">${viewTx.amount.toLocaleString()}</span></div>
-              <div className="flex justify-between"><span className="text-muted-foreground">Crypto</span><span className="font-mono">{viewTx.crypto}</span></div>
-              <div className="flex justify-between"><span className="text-muted-foreground">Date</span><span>{viewTx.date}</span></div>
-              <div className="flex justify-between"><span className="text-muted-foreground">Status</span><span className="capitalize">{statusConfig[viewTx.status]?.label || viewTx.status}</span></div>
-              {viewTx.tracking && (
-                <div className="flex justify-between gap-2"><span className="text-muted-foreground">Tracking</span><span className="font-mono text-[10px] break-all text-right">{viewTx.tracking}</span></div>
-              )}
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <span className="text-muted-foreground">TX Hash</span>
-                  <Button variant="ghost" size="sm" className="h-6 px-2" onClick={() => { navigator.clipboard.writeText(viewTx.txHash); toast.success('Copied'); }}>
-                    <Copy className="h-3 w-3" />
-                  </Button>
-                </div>
-                <p className="font-mono text-[10px] break-all bg-muted p-2 rounded">{viewTx.txHash}</p>
-              </div>
-              {viewTx.walletAddress && (
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="text-muted-foreground">Wallet Address</span>
-                    <Button variant="ghost" size="sm" className="h-6 px-2" onClick={() => { navigator.clipboard.writeText(viewTx.walletAddress!); toast.success('Copied'); }}>
-                      <Copy className="h-3 w-3" />
-                    </Button>
-                  </div>
-                  <p className="font-mono text-[10px] break-all bg-muted p-2 rounded">{viewTx.walletAddress}</p>
-                </div>
-              )}
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { Globe2 } from 'lucide-react';
+import { Apple, Globe2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import LanguageSelector from '@/components/LanguageSelector';
 import KlookLogo from '@/components/KlookLogo';
@@ -38,6 +38,19 @@ const footerColumns = [
   },
 ];
 
+const paymentChannels = [
+  { name: 'Visa', mark: <span className="payment-channel__visa">VISA</span> },
+  { name: 'Mastercard', mark: <span className="payment-channel__mastercard"><i /><i /></span> },
+  { name: 'American Express', mark: <span className="payment-channel__amex"><b>AMERICAN</b><b>EXPRESS</b></span> },
+  { name: 'JCB', mark: <span className="payment-channel__jcb"><b>J</b><b>C</b><b>B</b></span> },
+  { name: 'UnionPay', mark: <span className="payment-channel__unionpay"><b>UP</b><small>UnionPay</small></span> },
+  { name: 'Discover', mark: <span className="payment-channel__discover">DISC<span>O</span>VER</span> },
+  { name: 'Diners Club', mark: <span className="payment-channel__diners"><b>D</b><small>DINERS CLUB</small></span> },
+  { name: 'Apple Pay', mark: <span className="payment-channel__apple"><Apple size={15} strokeWidth={2.5} /> Pay</span> },
+  { name: 'Google Pay', mark: <span className="payment-channel__google"><b>G</b> Pay</span> },
+  { name: 'PayPal', mark: <span className="payment-channel__paypal"><b>P</b> PayPal</span> },
+];
+
 export default function LandingFooter() {
   return (
     <footer id="footer" className="border-t border-klook-line bg-white text-klook-ink">
@@ -75,9 +88,11 @@ export default function LandingFooter() {
 
         <div className="col-span-2 border-t border-klook-line pt-6 md:col-span-3 lg:col-span-5">
           <h2 className="mb-3 text-sm font-bold text-slate-900">Payment channels</h2>
-          <div className="flex flex-wrap gap-2">
-            {['Visa', 'Mastercard', 'American Express', 'PayPal', 'Google Pay', 'Apple Pay'].map(method => (
-              <span key={method} className="rounded-md border border-klook-line bg-white px-3 py-1.5 text-xs font-semibold text-slate-600">{method}</span>
+          <div className="payment-channel-list" aria-label="Accepted payment methods">
+            {paymentChannels.map(({ name, mark }) => (
+              <span key={name} className="payment-channel" aria-label={name} title={name}>
+                {mark}
+              </span>
             ))}
           </div>
         </div>

@@ -2,20 +2,20 @@ import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  Search, Megaphone, Share2, Globe, Mail, Video,
-  TrendingUp, Users, Link2,
+  Building2, Waves, Sparkles, Users, Mountain, House,
+  Landmark, TreePine, BedDouble,
 } from 'lucide-react';
 
 const services = [
-  { icon: Search, label: 'SEO' },
-  { icon: Megaphone, label: 'Paid Media' },
-  { icon: Share2, label: 'Social Media' },
-  { icon: Globe, label: 'Web Development' },
-  { icon: Mail, label: 'Email Marketing' },
-  { icon: Video, label: 'Video Marketing' },
-  { icon: TrendingUp, label: 'Conversion Optimization' },
-  { icon: Users, label: 'Influencer Marketing' },
-  { icon: Link2, label: 'Content Strategy' },
+  { icon: Building2, label: 'seo' },
+  { icon: Waves, label: 'paidMedia' },
+  { icon: Sparkles, label: 'socialMedia' },
+  { icon: Users, label: 'webDev' },
+  { icon: BedDouble, label: 'emailMarketing' },
+  { icon: Mountain, label: 'videoMarketing' },
+  { icon: House, label: 'conversionOpt' },
+  { icon: TreePine, label: 'influencerMarketing' },
+  { icon: Landmark, label: 'contentStrategy' },
 ];
 
 export default function ServicesSection() {
@@ -49,7 +49,7 @@ export default function ServicesSection() {
               className="group flex items-center gap-2 md:gap-3 bg-[hsl(195,50%,20%)] hover:bg-[hsl(195,50%,25%)] border border-[hsl(195,40%,28%)] rounded-xl p-3 md:p-5 cursor-pointer transition-colors"
             >
               <s.icon className="h-5 w-5 md:h-6 md:w-6 text-[hsl(65,70%,55%)] shrink-0" />
-              <span className="text-[hsl(45,20%,95%)] font-semibold text-xs md:text-sm">{s.label}</span>
+              <span className="text-[hsl(45,20%,95%)] font-semibold text-xs md:text-sm">{t(`services.${s.label}`)}</span>
             </motion.div>
           ))}
         </div>

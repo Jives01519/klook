@@ -20,8 +20,8 @@ export default function Certificate() {
         sortBy: { column: 'created_at', order: 'desc' },
       });
       if (error) {
-        console.error('Unable to load business licenses:', error);
-        toast.error('Unable to load business licenses');
+        console.error('Unable to load hotel partner certificates:', error);
+        toast.error('Unable to load hotel partner certificates');
         if (active) setLoading(false);
         return;
       }
@@ -46,8 +46,8 @@ export default function Certificate() {
       <div className="flex items-center gap-3">
         <ShieldCheck className="h-7 w-7 text-primary" />
         <div>
-          <h1 className="text-2xl font-bold">Business Licenses & Certificates</h1>
-          <p className="text-muted-foreground text-sm">Official business documentation and certifications</p>
+          <h1 className="text-2xl font-bold">Hotel Partner Licenses & Certificates</h1>
+          <p className="text-muted-foreground text-sm">Official hotel partnership licenses and hospitality certifications</p>
         </div>
       </div>
 
@@ -58,7 +58,7 @@ export default function Certificate() {
       ) : licenses.length === 0 ? (
         <div className="text-center py-16 rounded-xl border bg-card">
           <ShieldCheck className="h-12 w-12 text-muted-foreground/40 mx-auto mb-3" />
-          <p className="text-muted-foreground">No business licenses available yet</p>
+          <p className="text-muted-foreground">No hotel partner certificates available yet</p>
         </div>
       ) : (
         <div className="grid gap-4">
@@ -66,7 +66,7 @@ export default function Certificate() {
             <div key={license.name} className="rounded-xl border bg-card overflow-hidden">
               <img
                 src={license.url}
-                alt="Business License"
+                alt="Hotel Partnership Certificate"
                 className="w-full object-contain max-h-[600px]"
                 loading="lazy"
               />

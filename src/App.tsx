@@ -18,6 +18,7 @@ import Records from "./pages/dashboard/Records";
 import Profile from "./pages/dashboard/Profile";
 import Notifications from "./pages/dashboard/Notifications";
 import Wallet from "./pages/dashboard/Wallet";
+import AccountSummary from "./pages/dashboard/AccountSummary";
 import Rewards from "./pages/dashboard/Rewards";
 import More from "./pages/dashboard/More";
 import AdminLayout from "./components/AdminLayout";
@@ -131,7 +132,14 @@ function AccountRoutes() {
           <Route index element={<DashboardHome />} />
           <Route path="submit" element={<TaskSubmission />} />
           <Route path="records" element={<Records />} />
-          <Route path="wallet" element={<Wallet />} />
+          <Route path="balance" element={<AccountSummary />} />
+          <Route path="profit" element={<AccountSummary />} />
+          <Route path="wallet" element={<Navigate to="/dashboard/balance" replace />} />
+          <Route path="wallet/history" element={<Navigate to="/dashboard/wallet/deposit/history" replace />} />
+          <Route path="wallet/deposit" element={<Wallet />} />
+          <Route path="wallet/deposit/history" element={<Wallet />} />
+          <Route path="wallet/withdraw" element={<Wallet />} />
+          <Route path="wallet/withdraw/history" element={<Wallet />} />
           <Route path="notifications" element={<Notifications />} />
           <Route path="profile" element={<Profile />} />
           <Route path="more" element={<More />} />

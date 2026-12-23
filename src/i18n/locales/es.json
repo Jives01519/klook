@@ -4,36 +4,36 @@
     "getStarted": "Comenzar"
   },
   "hero": {
-    "title1": "Tu socio de",
-    "title2": "Marketing E-Commerce",
-    "subtitle": "Como extensión de tu equipo, desarrollamos y ejecutamos estrategias de marketing personalizadas que escalan marcas digitales.",
-    "happyBrands": "250+ marcas satisfechas"
+    "title1": "Hoteles y estancias",
+    "title2": "para cada viaje",
+    "subtitle": "Descubre hoteles acogedores, habitaciones cómodas y estancias memorables para tu próxima escapada.",
+    "happyBrands": "Estancias inolvidables"
   },
   "features": {
-    "heading": "AMPLIANDO EL ALCANCE DE LOS NEGOCIOS E-COMMERCE"
+    "heading": "ENCUENTRA EL ALOJAMIENTO IDEAL"
   },
   "services": {
-    "whoWeHelp": "A quién ayudamos",
-    "heading": "Tu negocio. Tus mejores resultados.",
-    "subtitle": "Todo lo que hacemos está enfocado en generar oportunidades más cualificadas y de mayor valor para negocios que ganan cuando el marketing digital funciona.",
-    "seo": "SEO",
-    "paidMedia": "Medios pagados",
-    "socialMedia": "Redes sociales",
-    "webDev": "Desarrollo Web",
-    "emailMarketing": "Email Marketing",
-    "videoMarketing": "Video Marketing",
-    "conversionOpt": "Optimización de conversión",
-    "influencerMarketing": "Marketing de influencers",
-    "contentStrategy": "Estrategia de contenido",
-    "viewAll": "Ver todos los servicios →"
+    "whoWeHelp": "Explora estancias",
+    "heading": "Una estancia cómoda para cada viaje.",
+    "subtitle": "Explora habitaciones de hotel, resorts y alojamientos especiales con detalles útiles para elegir.",
+    "seo": "Hoteles urbanos",
+    "paidMedia": "Resorts de playa",
+    "socialMedia": "Estancias boutique",
+    "webDev": "Suites familiares",
+    "emailMarketing": "Retiros de bienestar",
+    "videoMarketing": "Alojamientos de montaña",
+    "conversionOpt": "Apartamentos con servicios",
+    "influencerMarketing": "Villas privadas",
+    "contentStrategy": "Hoteles históricos",
+    "viewAll": "Ver todos los alojamientos →"
   },
   "stats": {
-    "heading": "ESTRATEGIAS QUE IMPULSAN TU NEGOCIO E-COMMERCE",
-    "subtitle": "Confiados en muchas industrias, entregamos resultados impulsados por la estrategia.",
-    "revenueGenerated": "Ingresos generados",
-    "managedBudget": "Presupuesto publicitario gestionado",
-    "experts": "Expertos en marketing internos",
-    "happyBrands": "Marcas digitales satisfechas"
+    "heading": "ESTANCIAS PARA RECORDAR CADA VIAJE",
+    "subtitle": "Descubre alojamientos acogedores, servicios cuidados y ubicaciones favoritas.",
+    "revenueGenerated": "Estancias de hotel",
+    "managedBudget": "Destinos",
+    "experts": "Opiniones de huéspedes",
+    "happyBrands": "Opciones de habitación"
   },
   "testimonials": {
     "googleReviews": "Reseñas de Google",
@@ -60,38 +60,38 @@
     "home": "Inicio"
   },
   "contact": {
-    "heading": "¿Listo para escalar tu marca? ¡Contáctanos hoy!",
-    "subtitle": "Habla con uno de nuestros especialistas sobre el potencial de tu marca.",
+    "heading": "¿Planeas tu próxima estancia?",
+    "subtitle": "Nuestro equipo de hostelería puede ayudarte con hoteles y alojamientos.",
     "firstName": "Nombre *",
     "lastName": "Apellido",
     "email": "Correo electrónico *",
     "phone": "Teléfono *",
-    "website": "URL del sitio web de la empresa",
-    "message": "¿En qué te gustaría enfocarte?",
+    "website": "Sitio web del hotel o alojamiento",
+    "message": "¿Cómo podemos ayudarte con tu estancia?",
     "submit": "Enviar"
   },
   "proof": {
-    "tagline": "Entregamos crecimiento real",
-    "heading": "Pruebas sobre promesas.",
-    "viewProof": "Ver pruebas →",
-    "noDownload": "Sin descarga ni correo electrónico requerido",
-    "stat1": "aumento en consultas calificadas",
-    "stat2": "aumento en tráfico de motores de búsqueda",
-    "stat3": "aumento en casos firmados por mes"
+    "tagline": "Lo más destacado de las estancias",
+    "heading": "Los detalles cuidados hacen especial cada estancia.",
+    "viewProof": "Explora alojamientos →",
+    "noDownload": "Consulta detalles del hotel y opiniones de huéspedes",
+    "stat1": "habitaciones cómodas",
+    "stat2": "ubicaciones favoritas",
+    "stat3": "hospitalidad acogedora"
   },
   "team": {
-    "tagline": "Trabajando colectivamente para ti",
-    "heading": "Un equipo especializado detrás de tu negocio",
-    "description": "No obtienes un generalista. Obtienes un equipo multidisciplinario de especialistas en SEO, contenido, análisis y publicidad pagada.",
-    "cta": "Habla con nuestro equipo"
+    "tagline": "Hospitalidad para cada viaje",
+    "heading": "Un equipo atento para tu estancia",
+    "description": "Nuestro equipo de hostelería te ayuda a explorar detalles de propiedades, habitaciones, tarifas por noche y servicios importantes para una visita cómoda.",
+    "cta": "Contacta con nuestro equipo"
   },
   "founder": {
-    "tagline": "Habla directamente con el liderazgo",
-    "heading": "Acceso a estrategia senior, no solo a juniors",
-    "description": "Tendrás acceso directo a ejecutivos y estrategas senior involucrados desde la planificación hasta la ejecución.",
-    "quote": "\"El marketing digital es competitivo, y la visibilidad no es opcional — es supervivencia.\"",
-    "ceoTitle": "CEO y fundador",
-    "cta": "Contáctanos"
+    "tagline": "Klook Hotel Partnerships",
+    "heading": "Descubre hoteles y estancias fácilmente",
+    "description": "Reunimos información de hoteles para que puedas comparar habitaciones, tarifas por noche, servicios y opiniones al planificar un viaje.",
+    "quote": "\"Un viaje memorable comienza con un lugar acogedor donde alojarse.\"",
+    "ceoTitle": "Equipo de alianzas hoteleras",
+    "cta": "Explora hoteles"
   },
   "language": {
     "label": "Idioma"

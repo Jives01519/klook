@@ -4,36 +4,36 @@
     "getStarted": "Aan de slag"
   },
   "hero": {
-    "title1": "Uw E-Commerce",
-    "title2": "Marketingpartner",
-    "subtitle": "Als verlengstuk van uw team ontwikkelen en voeren wij op maat gemaakte marketingstrategieën uit die digitale merken opschalen.",
-    "happyBrands": "250+ tevreden merken"
+    "title1": "Hotels en verblijven",
+    "title2": "voor elke reis",
+    "subtitle": "Ontdek gastvrije hotels, comfortabele kamers en onvergetelijke verblijven voor uw volgende uitstapje.",
+    "happyBrands": "Onvergetelijke verblijven"
   },
   "features": {
-    "heading": "HET BEREIK VAN E-COMMERCE BEDRIJVEN UITBREIDEN"
+    "heading": "VIND HET VERBLIJF DAT BIJ U PAST"
   },
   "services": {
-    "whoWeHelp": "Wie we helpen",
-    "heading": "Uw bedrijf. Uw beste resultaten.",
-    "subtitle": "Alles wat we doen is gericht op het genereren van meer gekwalificeerde kansen voor bedrijven die winnen wanneer digitale marketing werkt.",
-    "seo": "SEO",
-    "paidMedia": "Betaalde media",
-    "socialMedia": "Sociale media",
-    "webDev": "Webontwikkeling",
-    "emailMarketing": "E-mailmarketing",
-    "videoMarketing": "Videomarketing",
-    "conversionOpt": "Conversie-optimalisatie",
-    "influencerMarketing": "Influencer-marketing",
-    "contentStrategy": "Contentstrategie",
-    "viewAll": "Bekijk alle diensten →"
+    "whoWeHelp": "Ontdek verblijven",
+    "heading": "Een comfortabel verblijf voor elke reis.",
+    "subtitle": "Bekijk hotelkamers, resorts en bijzondere accommodaties met handige details om te kiezen.",
+    "seo": "Stadshotels",
+    "paidMedia": "Strandresorts",
+    "socialMedia": "Boetiekhotels",
+    "webDev": "Familiesuites",
+    "emailMarketing": "Wellnessretraites",
+    "videoMarketing": "Berghutten",
+    "conversionOpt": "Serviceappartementen",
+    "influencerMarketing": "Privévilla's",
+    "contentStrategy": "Historische hotels",
+    "viewAll": "Bekijk alle verblijven →"
   },
   "stats": {
-    "heading": "STRATEGIEËN DIE UW E-COMMERCE BEDRIJF VOORUIT HELPEN",
-    "subtitle": "Vertrouwd in vele industrieën, leveren wij resultaten gedreven door strategie.",
-    "revenueGenerated": "Gegenereerde omzet",
-    "managedBudget": "Beheerd advertentiebudget",
-    "experts": "Interne marketing-experts",
-    "happyBrands": "Tevreden digitale merken"
+    "heading": "VERBLIJVEN OM ELKE REIS BIJ TE BLIJVEN",
+    "subtitle": "Ontdek gastvrije accommodaties, doordachte voorzieningen en geliefde locaties.",
+    "revenueGenerated": "Hotelovernachtingen",
+    "managedBudget": "Bestemmingen",
+    "experts": "Gastbeoordelingen",
+    "happyBrands": "Kameropties"
   },
   "testimonials": {
     "googleReviews": "Google Beoordelingen",
@@ -60,38 +60,38 @@
     "home": "Home"
   },
   "contact": {
-    "heading": "Klaar om uw merk te schalen? Neem vandaag nog contact op!",
-    "subtitle": "Spreek met een van onze specialisten over het potentieel van uw merk.",
+    "heading": "Plant u uw volgende hotelverblijf?",
+    "subtitle": "Ons hospitalityteam helpt u graag met vragen over hotels en verblijven.",
     "firstName": "Voornaam *",
     "lastName": "Achternaam",
     "email": "E-mail *",
     "phone": "Telefoon *",
-    "website": "Bedrijfswebsite URL",
-    "message": "Waarop wilt u zich richten?",
+    "website": "Website van hotel of accommodatie",
+    "message": "Hoe kunnen we u helpen met uw verblijf?",
     "submit": "Verzenden"
   },
   "proof": {
-    "tagline": "Wij leveren echte groei",
-    "heading": "Bewijs boven beloften.",
-    "viewProof": "Bewijs bekijken →",
-    "noDownload": "Geen download of e-mail vereist",
-    "stat1": "toename in gekwalificeerde aanvragen",
-    "stat2": "toename in zoekmachineverkeer",
-    "stat3": "toename in ondertekende zaken per maand"
+    "tagline": "Hoogtepunten van verblijven",
+    "heading": "Doordachte details maken elk verblijf bijzonder.",
+    "viewProof": "Ontdek accommodaties →",
+    "noDownload": "Bekijk hotelinformatie en gastbeoordelingen",
+    "stat1": "comfortabele kameropties",
+    "stat2": "geliefde locaties",
+    "stat3": "gastvrije service"
   },
   "team": {
-    "tagline": "Collectief voor u werkend",
-    "heading": "Een gespecialiseerd team achter uw bedrijf",
-    "description": "U krijgt geen generalist. U krijgt een multidisciplinair team van SEO-, content-, analyse- en betaalde specialisten.",
-    "cta": "Praat met ons team"
+    "tagline": "Gastvrijheid voor elke reis",
+    "heading": "Een behulpzaam team voor uw verblijf",
+    "description": "Ons hospitalityteam helpt u accommodaties, kamers, nachtprijzen en voorzieningen te bekijken voor een comfortabel bezoek.",
+    "cta": "Neem contact op met ons team"
   },
   "founder": {
-    "tagline": "Spreek direct met het leiderschap",
-    "heading": "Toegang tot senior strategie, niet alleen junioren",
-    "description": "U heeft direct toegang tot leidinggevenden en senior strategen die betrokken zijn van plan tot uitvoering.",
-    "quote": "\"Digitale marketing is competitief, en zichtbaarheid is geen optie — het is overleven.\"",
-    "ceoTitle": "CEO en oprichter",
-    "cta": "Neem contact met ons op"
+    "tagline": "Klook Hotel Partnerships",
+    "heading": "Ontdek hotels en verblijven eenvoudig",
+    "description": "We brengen hotelinformatie samen, zodat gasten kamers, nachtprijzen, voorzieningen en beoordelingen kunnen vergelijken bij het plannen van een reis.",
+    "quote": "\"Een onvergetelijke reis begint met een gastvrije plek om te verblijven.\"",
+    "ceoTitle": "Hotelpartnershipteam",
+    "cta": "Ontdek hotels"
   },
   "language": {
     "label": "Taal"

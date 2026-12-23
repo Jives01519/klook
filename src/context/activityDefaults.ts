@@ -4,9 +4,9 @@ export interface EmployeeLevel {
 }
 
 export const DEFAULT_EMPLOYEE_LEVELS: EmployeeLevel[] = [
-  { level: 'Normal', perks: ['Normal users are assigned general usage access to data collection', 'Applicable to most data collection situations of light to medium level of usage involving the Products', 'Profits of 0.50% per Product - 45 products per set', 'No access to other premium features'] },
-  { level: 'Silver', perks: ['Silver users are assigned general usage access to data collection', 'Applicable to most data collection situations of light to medium level of usage involving the Products', 'Profits of 0.75% per Product - 50 products per set', 'No access to other premium features'] },
-  { level: 'Gold', perks: ['Gold users are assigned general usage access to data collection', 'Applicable to most data collection situations of light to medium level of usage involving the Products', 'Profits of 1.00% per Product - 55 products per set', 'No access to other premium features'] },
-  { level: 'Platinum', perks: ['Platinum users are assigned general usage access to data collection', 'Applicable to most data collection situations of light to medium level of usage involving the Products', 'Profits of 1.25% per Product - 60 products per set', 'No access to other premium features'] },
-  { level: 'Diamond', perks: ['Diamond users are assigned general usage access to data collection', 'Applicable to most data collection situations of light to medium level of usage involving the Products', 'Profits of 1.50% per Product - 65 products per set', 'No access to other premium features'] },
+  { level: 'Normal', perks: ['Access to standard hotel listing review assignments', 'Explore city hotels, guest rooms, and nightly rate details', 'Hospitality rewards of 0.50% per completed stay review - up to 45 reviews per set', 'Standard member features'] },
+  { level: 'Silver', perks: ['Access to standard hotel listing review assignments', 'Explore city hotels, guest rooms, and nightly rate details', 'Hospitality rewards of 0.75% per completed stay review - up to 50 reviews per set', 'Standard member features'] },
+  { level: 'Gold', perks: ['Access to expanded hotel and resort review assignments', 'Review property amenities, room details, and nightly rates', 'Hospitality rewards of 1.00% per completed stay review - up to 55 reviews per set', 'Standard member features'] },
+  { level: 'Platinum', perks: ['Access to premium hotel and resort review assignments', 'Review property amenities, room details, and nightly rates', 'Hospitality rewards of 1.25% per completed stay review - up to 60 reviews per set', 'Premium member features'] },
+  { level: 'Diamond', perks: ['Access to premium hotel and resort review assignments', 'Review property amenities, room details, and nightly rates', 'Hospitality rewards of 1.50% per completed stay review - up to 65 reviews per set', 'Premium member features'] },
 ];

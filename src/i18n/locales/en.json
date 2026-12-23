@@ -4,36 +4,36 @@
     "getStarted": "Get Started"
   },
   "hero": {
-    "title1": "Your E-Commerce",
-    "title2": "Marketing Partner",
-    "subtitle": "As an extension of your team, we develop and execute custom marketing strategies that scale digital brands.",
-    "happyBrands": "250+ Happy Brands"
+    "title1": "Hotels and Stays",
+    "title2": "for Every Journey",
+    "subtitle": "Discover welcoming hotels, comfortable rooms, and memorable stays for your next getaway.",
+    "happyBrands": "Memorable Guest Stays"
   },
   "features": {
-    "heading": "EXPANDING THE REACH OF E-COMMERCE BUSINESSES"
+    "heading": "FIND A HOTEL STAY THAT FEELS RIGHT"
   },
   "services": {
-    "whoWeHelp": "Who We Help",
-    "heading": "Your business. Your best results.",
-    "subtitle": "Everything we do is focused on generating more qualified, higher-value opportunities for businesses that win when digital marketing works.",
-    "seo": "SEO",
-    "paidMedia": "Paid Media",
-    "socialMedia": "Social Media",
-    "webDev": "Web Development",
-    "emailMarketing": "Email Marketing",
-    "videoMarketing": "Video Marketing",
-    "conversionOpt": "Conversion Optimization",
-    "influencerMarketing": "Influencer Marketing",
-    "contentStrategy": "Content Strategy",
-    "viewAll": "View all services →"
+    "whoWeHelp": "Explore Stays",
+    "heading": "A comfortable stay for every kind of trip.",
+    "subtitle": "Browse hotel rooms, resort retreats, and guest stays with details to help you choose.",
+    "seo": "City Hotels",
+    "paidMedia": "Beach Resorts",
+    "socialMedia": "Boutique Stays",
+    "webDev": "Family Suites",
+    "emailMarketing": "Wellness Retreats",
+    "videoMarketing": "Mountain Lodges",
+    "conversionOpt": "Serviced Apartments",
+    "influencerMarketing": "Private Villas",
+    "contentStrategy": "Heritage Hotels",
+    "viewAll": "Browse all stays →"
   },
   "stats": {
-    "heading": "STRATEGIES THAT MOVE YOUR E-COMMERCE BUSINESS FORWARD",
-    "subtitle": "Trusted across many industries, we deliver results driven by strategy.",
-    "revenueGenerated": "Revenue Generated",
-    "managedBudget": "Managed Advertising Budget",
-    "experts": "In-House Marketing Experts",
-    "happyBrands": "Happy Digital Brands"
+    "heading": "STAYS TO MAKE EVERY JOURNEY MEMORABLE",
+    "subtitle": "Explore welcoming properties, thoughtful amenities, and guest-loved locations.",
+    "revenueGenerated": "Hotel Stays",
+    "managedBudget": "Destinations",
+    "experts": "Guest Reviews",
+    "happyBrands": "Room Options"
   },
   "testimonials": {
     "googleReviews": "Google Reviews",
@@ -60,38 +60,38 @@
     "home": "Home"
   },
   "contact": {
-    "heading": "Ready to scale your brand? Contact Us Today!",
-    "subtitle": "Speak with one of our specialists to discuss your brand's potential.",
+    "heading": "Planning your next hotel stay?",
+    "subtitle": "Contact our hospitality team for help with hotel listings and guest stays.",
     "firstName": "First Name *",
     "lastName": "Last Name",
     "email": "Email *",
     "phone": "Phone *",
-    "website": "Company Website URL",
-    "message": "What would you like to focus on?",
+    "website": "Hotel or Property Website",
+    "message": "How can we help with your stay?",
     "submit": "Submit"
   },
   "proof": {
-    "tagline": "We Deliver Real Case Growth",
-    "heading": "Proof over promises.",
-    "viewProof": "View Proof →",
-    "noDownload": "No Download or Email required",
-    "stat1": "increase in qualified case inquiries",
-    "stat2": "increase in search engine traffic",
-    "stat3": "increase in signed cases per month"
+    "tagline": "Stay Highlights",
+    "heading": "Thoughtful details make a great stay.",
+    "viewProof": "Explore stays →",
+    "noDownload": "Browse hotel details and guest reviews",
+    "stat1": "comfortable room options",
+    "stat2": "guest-loved locations",
+    "stat3": "welcoming hospitality"
   },
   "team": {
-    "tagline": "Collectively working for you",
-    "heading": "A Specialized Team Behind Your Business",
-    "description": "You don't get a generalist \"account person.\" You get a cross-disciplinary team of SEO, content, analytics, and paid specialists whose only job is to deliver results that drive your best opportunities.",
-    "cta": "Talk to our team"
+    "tagline": "Hospitality for every journey",
+    "heading": "A helpful team for your hotel stay",
+    "description": "Our hospitality team helps guests explore property details, room options, nightly rates, and the amenities that matter for a comfortable visit.",
+    "cta": "Contact our team"
   },
   "founder": {
-    "tagline": "Talk directly to leadership",
-    "heading": "Access To Senior Strategy, Not Just Juniors",
-    "description": "You'll have direct access to executives and senior strategists who are involved from plan to execution. When something important happens, you speak with people who can actually change the outcome.",
-    "quote": "\"Digital marketing is competitive, and visibility isn't optional — it's survival. If you want to succeed, you need to be seen.\"",
-    "ceoTitle": "CEO and Founder",
-    "cta": "Reach out to us"
+    "tagline": "Klook Hotel Partnerships",
+    "heading": "A better way to discover hotel stays",
+    "description": "We bring hotel information together so guests can compare room details, nightly rates, amenities, and guest reviews while planning a trip.",
+    "quote": "\"A memorable journey begins with a welcoming place to stay.\"",
+    "ceoTitle": "Hotel Partnerships Team",
+    "cta": "Explore hotel stays"
   },
   "language": {
     "label": "Language"

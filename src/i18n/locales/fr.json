@@ -4,36 +4,36 @@
     "getStarted": "Commencer"
   },
   "hero": {
-    "title1": "Votre partenaire",
-    "title2": "Marketing E-Commerce",
-    "subtitle": "En tant qu'extension de votre équipe, nous développons et exécutons des stratégies marketing personnalisées qui font évoluer les marques numériques.",
-    "happyBrands": "250+ marques satisfaites"
+    "title1": "Hôtels et séjours",
+    "title2": "pour chaque voyage",
+    "subtitle": "Découvrez des hôtels accueillants, des chambres confortables et des séjours mémorables pour votre prochaine escapade.",
+    "happyBrands": "Des séjours inoubliables"
   },
   "features": {
-    "heading": "ÉTENDRE LA PORTÉE DES ENTREPRISES E-COMMERCE"
+    "heading": "TROUVEZ L'HÉBERGEMENT IDÉAL"
   },
   "services": {
-    "whoWeHelp": "Qui nous aidons",
-    "heading": "Votre entreprise. Vos meilleurs résultats.",
-    "subtitle": "Tout ce que nous faisons est axé sur la génération d'opportunités plus qualifiées et de plus grande valeur pour les entreprises qui réussissent grâce au marketing numérique.",
-    "seo": "SEO",
-    "paidMedia": "Médias payants",
-    "socialMedia": "Réseaux sociaux",
-    "webDev": "Développement Web",
-    "emailMarketing": "Marketing par e-mail",
-    "videoMarketing": "Marketing vidéo",
-    "conversionOpt": "Optimisation des conversions",
-    "influencerMarketing": "Marketing d'influence",
-    "contentStrategy": "Stratégie de contenu",
-    "viewAll": "Voir tous les services →"
+    "whoWeHelp": "Découvrez nos séjours",
+    "heading": "Un séjour confortable pour chaque voyage.",
+    "subtitle": "Parcourez des chambres d'hôtel, des complexes et des hébergements uniques avec des détails utiles pour choisir.",
+    "seo": "Hôtels en ville",
+    "paidMedia": "Complexes balnéaires",
+    "socialMedia": "Hôtels de charme",
+    "webDev": "Suites familiales",
+    "emailMarketing": "Retraites bien-être",
+    "videoMarketing": "Gîtes de montagne",
+    "conversionOpt": "Appartements avec services",
+    "influencerMarketing": "Villas privées",
+    "contentStrategy": "Hôtels historiques",
+    "viewAll": "Voir tous les séjours →"
   },
   "stats": {
-    "heading": "DES STRATÉGIES QUI FONT AVANCER VOTRE E-COMMERCE",
-    "subtitle": "Reconnus dans de nombreuses industries, nous fournissons des résultats axés sur la stratégie.",
-    "revenueGenerated": "Revenus générés",
-    "managedBudget": "Budget publicitaire géré",
-    "experts": "Experts marketing internes",
-    "happyBrands": "Marques numériques satisfaites"
+    "heading": "DES SÉJOURS QUI RENDENT CHAQUE VOYAGE MÉMORABLE",
+    "subtitle": "Découvrez des hébergements accueillants, des équipements soignés et des emplacements appréciés.",
+    "revenueGenerated": "Séjours à l'hôtel",
+    "managedBudget": "Destinations",
+    "experts": "Avis des voyageurs",
+    "happyBrands": "Options de chambre"
   },
   "testimonials": {
     "googleReviews": "Avis Google",
@@ -60,38 +60,38 @@
     "home": "Accueil"
   },
   "contact": {
-    "heading": "Prêt à développer votre marque ? Contactez-nous aujourd'hui !",
-    "subtitle": "Discutez avec l'un de nos spécialistes du potentiel de votre marque.",
+    "heading": "Vous préparez votre prochain séjour ?",
+    "subtitle": "Notre équipe hôtelière peut vous aider pour vos questions sur les hôtels et les séjours.",
     "firstName": "Prénom *",
     "lastName": "Nom de famille",
     "email": "E-mail *",
     "phone": "Téléphone *",
-    "website": "URL du site Web de l'entreprise",
-    "message": "Sur quoi aimeriez-vous vous concentrer ?",
+    "website": "Site Web de l'hôtel ou de l'hébergement",
+    "message": "Comment pouvons-nous vous aider pour votre séjour ?",
     "submit": "Soumettre"
   },
   "proof": {
-    "tagline": "Nous fournissons une croissance réelle",
-    "heading": "Des preuves, pas des promesses.",
-    "viewProof": "Voir les preuves →",
-    "noDownload": "Aucun téléchargement ou e-mail requis",
-    "stat1": "augmentation des demandes qualifiées",
-    "stat2": "augmentation du trafic des moteurs de recherche",
-    "stat3": "augmentation des cas signés par mois"
+    "tagline": "À découvrir pendant votre séjour",
+    "heading": "Les détails bien pensés rendent un séjour mémorable.",
+    "viewProof": "Découvrir les hébergements →",
+    "noDownload": "Consultez les détails des hôtels et les avis des voyageurs",
+    "stat1": "chambres confortables",
+    "stat2": "emplacements appréciés",
+    "stat3": "hospitalité chaleureuse"
   },
   "team": {
-    "tagline": "Travailler collectivement pour vous",
-    "heading": "Une équipe spécialisée derrière votre entreprise",
-    "description": "Vous n'obtenez pas un généraliste. Vous obtenez une équipe pluridisciplinaire de spécialistes SEO, contenu, analyse et publicité payante.",
-    "cta": "Parlez à notre équipe"
+    "tagline": "L'hospitalité à chaque voyage",
+    "heading": "Une équipe attentive pour votre séjour",
+    "description": "Notre équipe hôtelière vous aide à découvrir les établissements, les chambres, les tarifs par nuit et les équipements essentiels à un séjour confortable.",
+    "cta": "Contacter notre équipe"
   },
   "founder": {
-    "tagline": "Parlez directement à la direction",
-    "heading": "Accès à la stratégie senior, pas seulement aux juniors",
-    "description": "Vous aurez un accès direct aux dirigeants et aux stratèges seniors impliqués de la planification à l'exécution.",
-    "quote": "\"Le marketing numérique est compétitif, et la visibilité n'est pas optionnelle — c'est la survie.\"",
-    "ceoTitle": "PDG et fondateur",
-    "cta": "Contactez-nous"
+    "tagline": "Klook Hotel Partnerships",
+    "heading": "Découvrez des hôtels et séjours en toute simplicité",
+    "description": "Nous rassemblons les informations des hôtels pour comparer les chambres, les tarifs par nuit, les équipements et les avis lors de la préparation d'un voyage.",
+    "quote": "\"Un voyage mémorable commence par un lieu accueillant où séjourner.\"",
+    "ceoTitle": "Équipe des partenariats hôteliers",
+    "cta": "Découvrir les hôtels"
   },
   "language": {
     "label": "Langue"

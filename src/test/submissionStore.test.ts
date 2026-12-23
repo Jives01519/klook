@@ -16,7 +16,7 @@ const priorSubmissions = (profits: number[], isPremium = false): ProductSubmissi
     isPremium,
   }));
 
-describe('task-set regular product profit validation', () => {
+describe('task-set hotel stay review profit validation', () => {
   it.each([
     ['normal', 5, 8],
     ['silver', 22, 35],

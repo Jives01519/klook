@@ -9,7 +9,7 @@ const reviews = [
     initialBg: 'bg-purple-600',
     time: '1 year ago',
     rating: 5,
-    text: 'We hired Andrew and his team to optimize our Amazon listing and create A+ content for our new product, and they exceeded expectations! They were attentive and responsive, guiding us through every step of the process. Their expertise in Amazon SEO and content creation is top-notch. Our product listing looks fantastic, and we\'ve already seen an increase in traffic and sales. Highly recommend their services to anyone looking to elevate their Amazon presence!',
+    text: 'Our weekend at the harbour hotel was relaxing from check-in to checkout. The room was comfortable, the staff were welcoming, and the waterfront was just steps away.',
   },
   {
     name: 'Chad Jackson',
@@ -45,7 +45,7 @@ const reviews = [
     initialBg: 'bg-pink-600',
     time: '8 months ago',
     rating: 5,
-    text: 'Absolutely incredible experience working with this team! They took our brand from zero to hero on Amazon in record time. Their attention to detail in crafting our brand storefront, A+ content, and PPC campaigns was remarkable. Revenue increased by over 200% within the first quarter. Communication was always prompt, and they provided regular detailed reports so we could track progress in real time.',
+    text: 'The boutique hotel was exactly what we wanted: a quiet room, thoughtful service, and an easy walk to the old town. We would happily stay there again.',
   },
   {
     name: 'David Hernandez',
@@ -54,7 +54,7 @@ const reviews = [
     initialBg: 'bg-green-600',
     time: '6 months ago',
     rating: 5,
-    text: 'We have been working with the team for over a year now and the results speak for themselves. Our organic search traffic has tripled, and our paid campaigns are generating an incredible ROI. They truly understand e-commerce marketing and bring innovative ideas to the table every month. The team is responsive, knowledgeable, and genuinely invested in our success.',
+    text: 'We loved waking up to the garden view and having breakfast at the hotel before exploring the city. The room was clean, calm, and thoughtfully designed.',
   },
   {
     name: 'Maria Lopez',
@@ -63,7 +63,7 @@ const reviews = [
     initialBg: 'bg-red-600',
     time: '5 months ago',
     rating: 5,
-    text: 'The best marketing agency we\'ve ever worked with, hands down. They managed our entire Amazon advertising strategy and helped us launch three new products successfully. Their keyword research and competitor analysis were incredibly thorough. Our ACoS dropped significantly while sales volume doubled. Highly recommend to any brand serious about growth.',
+    text: 'Our family suite had plenty of space, and the nearby restaurants made evenings easy. The hotel team gave us helpful recommendations for local attractions.',
   },
   {
     name: 'Robert Chen',
@@ -72,7 +72,7 @@ const reviews = [
     initialBg: 'bg-indigo-600',
     time: '4 months ago',
     rating: 5,
-    text: 'Outstanding team with deep expertise in marketplace optimization. They revamped our Walmart and Amazon listings, implemented a robust advertising strategy, and delivered measurable results within weeks. Their monthly strategy calls are incredibly valuable, and they always come prepared with data-driven recommendations. Couldn\'t be happier with the partnership.',
+    text: 'The mountain lodge was warm and welcoming after a day outdoors. We appreciated the scenic views, comfortable beds, and convenient trail access.',
   },
   {
     name: 'Amanda Foster',
@@ -81,7 +81,7 @@ const reviews = [
     initialBg: 'bg-cyan-600',
     time: '3 months ago',
     rating: 5,
-    text: 'From social media management to paid advertising, this team does it all exceptionally well. They helped us build a cohesive brand presence across all channels and the engagement rates have been phenomenal. Their content creation team is creative and always on brand. Sales have increased by 150% since we started working together.',
+    text: 'The resort made it easy to unwind: our room opened onto the garden, the pool was peaceful, and the staff made us feel at home.',
   },
   {
     name: 'James Parker',
@@ -90,7 +90,7 @@ const reviews = [
     initialBg: 'bg-amber-600',
     time: '2 months ago',
     rating: 5,
-    text: 'Partnering with this agency was one of the best decisions we made for our DTC brand. Their Shopify optimization and email marketing campaigns have driven incredible results. They set up our entire Klaviyo flow strategy and we saw a 40% increase in repeat purchases within the first two months. Professional, data-driven, and truly passionate about what they do.',
+    text: 'We found a lovely city-centre hotel with a generous breakfast and a quiet room. The location made it simple to explore on foot.',
   },
   {
     name: 'Emily Watson',
@@ -99,7 +99,7 @@ const reviews = [
     initialBg: 'bg-violet-600',
     time: '1 month ago',
     rating: 5,
-    text: 'An exceptional e-commerce marketing team. They helped us scale from $50K to $200K in monthly revenue in under 6 months. Their expertise spans Amazon, Shopify, and Meta ads, and they seamlessly coordinate strategies across all channels. The reporting is transparent and the team always goes above and beyond. Cannot recommend enough!',
+    text: 'The suite was spacious, the view over the city was beautiful, and check-in was straightforward. It was a comfortable base for our trip.',
   },
   {
     name: 'Michael Brown',
@@ -108,7 +108,7 @@ const reviews = [
     initialBg: 'bg-emerald-600',
     time: '3 weeks ago',
     rating: 5,
-    text: 'We were struggling with our Amazon PPC campaigns before finding this team. They completely restructured our ad strategy, introduced new campaign types we hadn\'t considered, and optimized our bids for maximum efficiency. Our TACoS dropped from 25% to 12%, and overall sales are up 180%. Their expertise is unmatched in the e-commerce space.',
+    text: 'A relaxing stay with friendly service and a spotless room. We especially enjoyed the quiet courtyard and the helpful local dining tips.',
   },
 ];
 

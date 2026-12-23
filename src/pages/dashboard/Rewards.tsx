@@ -185,7 +185,7 @@ export default function Rewards() {
             <span><CalendarDays aria-hidden="true" /></span>
             <div>
               <h2>Daily Events</h2>
-              <p>Complete your daily check-in, earn salary rewards and unlock more benefits.</p>
+              <p>Complete your daily check-in, earn hospitality rewards, and unlock more benefits for your hotel stay activities.</p>
             </div>
           </div>
 
@@ -231,14 +231,14 @@ export default function Rewards() {
                   <p className="text-xs text-muted-foreground">
                     Pay the withdrawal tax to release your funds. Taxes are paid from your deposit wallet.
                   </p>
-                  <Button className="w-full" onClick={() => { setWithdrawOpen(false); navigate('/dashboard/wallet'); }}>
+                  <Button className="w-full" onClick={() => { setWithdrawOpen(false); navigate('/dashboard/wallet/deposit'); }}>
                     Pay tax ${payout.tax.toFixed(2)}
                   </Button>
                 </>
               ) : (
                 <>
                   <p className="text-xs text-muted-foreground text-center">No tax is required for this withdrawal.</p>
-                  <Button className="w-full" onClick={() => { setWithdrawOpen(false); navigate('/dashboard/wallet'); }}>
+                  <Button className="w-full" onClick={() => { setWithdrawOpen(false); navigate('/dashboard/wallet/withdraw'); }}>
                     Continue to withdrawal
                   </Button>
                 </>
@@ -252,7 +252,7 @@ export default function Rewards() {
       {claimedNow && (
         <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 flex items-center justify-between gap-3 animate-fade-in">
           <p className="text-sm font-medium">Reward claimed — this event is now closed.</p>
-          <Button size="sm" onClick={() => navigate('/dashboard/submit')}>Continue task</Button>
+          <Button size="sm" onClick={() => navigate('/dashboard/submit')}>Continue hotel stay review</Button>
         </div>
       )}
       <section className="daily-events-checkin">
@@ -282,14 +282,14 @@ export default function Rewards() {
       </section>
 
       <section className="daily-events-salary">
-        <h2><span><Star aria-hidden="true" /></span>Salary Rewards</h2>
+        <h2><span><Star aria-hidden="true" /></span>Hospitality Rewards</h2>
         <div className="daily-events-salary__list">
           {activityData.salaryMilestones.map(milestone => (
             <article key={milestone.day} className="daily-events-salary__row">
               <span className="daily-events-salary__icon"><CalendarCheck aria-hidden="true" /></span>
               <div className="daily-events-salary__copy">
                 <h3>Day {milestone.day}</h3>
-                <p>Salary reward for Day {milestone.day}</p>
+                <p>Hospitality reward for Day {milestone.day}</p>
               </div>
               <div className="daily-events-salary__amount">
                 <Gift aria-hidden="true" />

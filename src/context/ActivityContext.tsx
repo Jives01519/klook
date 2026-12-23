@@ -29,7 +29,7 @@ const defaultData: ActivityData = {
     { day: 15, reward: '$1,500' },
     { day: 30, reward: '$3,800' },
   ],
-  salaryTerms: 'Salary rewards are credited after completing the required task sets and reaching days 5, 15, and 30.',
+  salaryTerms: 'Hospitality rewards are credited after completing the required hotel stay review activities and reaching days 5, 15, and 30.',
   membershipData: [
     { level: 'Normal', deposit: '$99', dailyTasks: 45, commission: '0.50%' },
     { level: 'Silver', deposit: '$399', dailyTasks: 50, commission: '0.75%' },

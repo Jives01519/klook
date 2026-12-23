@@ -27,7 +27,7 @@ const AUTO_RESET_BALANCE: Record<MembershipLevel, number> = {
   diamond: 7999,
 };
 
-// Get warehouse products for the user's assigned group - loads edits from DB
+// Load assigned hotel stays and their admin-managed listing updates.
 async function getAssignedProductsFromAssignment(assignment: TaskAssignmentRecord | null, membership: MembershipLevel) {
   if (!assignment?.group) return { products: [], group: '', premiumProduct: null };
   const match = assignment.group.match(/Day (\d+) ([AB])/i);
@@ -83,7 +83,7 @@ export default function TaskSubmission() {
     (_, offset) => featuredHotels[(hotelCarouselIndex + offset) % featuredHotels.length],
   );
 
-  // Product submission dialog
+  // Hotel stay review dialog
   const [showProduct, setShowProduct] = useState(false);
   const [currentProductIndex, setCurrentProductIndex] = useState(0);
   const [userRating, setUserRating] = useState(0);
@@ -92,7 +92,7 @@ export default function TaskSubmission() {
   const [isProcessing, setIsProcessing] = useState(false);
   const processingRef = useRef(false);
 
-   // Snapshot of the product locked at dialog-open time so it never changes mid-submission
+   // Snapshot of the assigned stay locked at dialog-open time.
   const [lockedProduct, setLockedProduct] = useState<{
     name: string; image: string; cost: number; profit: number; commission: number;
     group: string; isPremium: boolean; productIndex: number;
@@ -193,7 +193,7 @@ export default function TaskSubmission() {
     if (user) {
       loadSubmissions(user.id).then(() => setStorageVersion(v => v + 1));
     }
-    // Preload warehouse for the user's level so products render instantly when Start is tapped
+    // Preload hotel listings for the user's level so assignments render immediately.
     if (user) {
       generateWarehouseForLevelWithEdits(currentMembership).catch(() => {});
     }
@@ -221,7 +221,7 @@ export default function TaskSubmission() {
           await generateWarehouseForLevelWithEdits(currentMembership);
           setStorageVersion(v => v + 1);
         } catch (error) {
-          console.error('Unable to refresh warehouse products:', error);
+          console.error('Unable to refresh hotel listings:', error);
         }
       })
       .subscribe();
@@ -283,12 +283,12 @@ export default function TaskSubmission() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storageVersion, user?.id, dbAssignment?.group]);
 
-  // Get assigned products for this user from DB assignment (async due to DB edits)
+  // Load this user's assigned hotel stays and current admin edits.
   const [assignedProducts, setAssignedProducts] = useState<any[]>([]);
   const [assignedGroup, setAssignedGroup] = useState('');
   const [premiumProduct, setPremiumProduct] = useState<any>(null);
 
-  // Serialize premium product data so React detects changes reliably (object reference comparison won't catch JSON field updates)
+  // Serialize premium stay data so React detects JSON field updates.
   const premiumProductKey = dbAssignment?.premiumProduct ? JSON.stringify(dbAssignment.premiumProduct) : 'none';
   const assignmentGroup = dbAssignment?.group || '';
 
@@ -307,7 +307,7 @@ export default function TaskSubmission() {
         const idx = pp.position - 1; // Convert 1-indexed to 0-indexed
         // Pad the array if position exceeds current length
         while (products.length <= idx) {
-          products.push({ name: 'Product', image: '', price: 0, commission: 0 } as any);
+          products.push({ name: 'Hotel Stay', image: '', price: 0, commission: 0 } as any);
         }
         const original: any = products[idx] || {};
         products[idx] = {
@@ -344,8 +344,8 @@ export default function TaskSubmission() {
 
   // Build a dedup set from prior submissions for this group. Each submission contributes
   // every identifying token we know — name, combined combo name ("A + B"), each side of
-  // the combo, and the image URL — so the same product can never be submitted twice in a
-  // single group cycle, regardless of whether it's a regular product or a premium combo.
+  // the stay name, combo name, and image URL so an assigned stay cannot be reviewed twice
+  // in one group cycle, regardless of whether it is a standard stay or premium bundle.
   const norm = (s: string) => (s || '').trim().toLowerCase();
   const submittedTokens = new Set<string>();
   for (const s of groupSubmissions) {
@@ -371,7 +371,7 @@ export default function TaskSubmission() {
   };
   // The next task must be based on saved submissions, not only the local
   // index state. Realtime/local state can briefly run one ahead and block
-  // the final allowed product (for example Silver at 34/35).
+  // the final allowed hotel stay (for example Silver at 34/35).
   const nextSubmissionIndex = Math.min(currentProductIndex, submitted);
   let effectiveIndex = nextSubmissionIndex;
   while (
@@ -389,7 +389,7 @@ export default function TaskSubmission() {
   const isPremiumPosition = !!currentProduct?._isPremiumCombo;
   const premiumComboData = currentProduct?._premiumData;
   const premiumCommissionRate = isPremiumPosition ? (premiumComboData?.commission ?? commissionRate) : commissionRate;
-  const displayName = isPremiumPosition ? premiumComboData.name : (currentProduct?.name || 'Product');
+  const displayName = isPremiumPosition ? premiumComboData.name : (currentProduct?.name || 'Hotel stay');
   const displayCost = isPremiumPosition ? premiumComboData.amount : cost;
   const displayProfit = isPremiumPosition ? +(premiumComboData.amount * premiumCommissionRate / 100).toFixed(2) : profit;
   const displayImage = isPremiumPosition ? (premiumComboData.image || currentProduct?.image || '') : (currentProduct?.image || '');
@@ -401,7 +401,7 @@ export default function TaskSubmission() {
 
   const handleStart = async () => {
     // Prevent double-tap: only one Start action may run at a time, and never
-    // while a product dialog is already open or a submission is processing.
+    // while a review dialog is already open or a submission is processing.
     if (processingRef.current || showProduct) return;
     processingRef.current = true;
     setIsProcessing(true);
@@ -446,7 +446,7 @@ export default function TaskSubmission() {
       return;
     }
 
-    // If assignment exists but products haven't loaded yet, fetch them now so user
+    // If the assignment exists but hotel listings have not loaded yet, fetch them now.
     // doesn't have to tap Start again
     let productsForStart = assignedProducts;
     let groupForStart = assignedGroup;
@@ -456,7 +456,7 @@ export default function TaskSubmission() {
       const pp = result.premiumProduct;
       if (pp && pp.position >= 1) {
         const idx = pp.position - 1;
-        while (prods.length <= idx) prods.push({ name: 'Product', image: '', price: 0, commission: 0 } as any);
+        while (prods.length <= idx) prods.push({ name: 'Hotel stay', image: '', price: 0, commission: 0 } as any);
         const original: any = prods[idx] || {};
         prods[idx] = { ...original, name: pp.name, image: pp.image || original.image || '', price: pp.amount, commission: pp.commission ?? original.commission, _isPremiumCombo: true, _premiumData: pp };
       }
@@ -467,16 +467,16 @@ export default function TaskSubmission() {
       groupForStart = result.group;
     }
 
-    // Recompute the effective current product against the (possibly freshly loaded) array
+    // Recompute the current stay against the (possibly freshly loaded) array.
     const latestSubmitted = dbAssignment?.group ? getGroupSubmissions(user.id, dbAssignment.group).length : submitted;
     let effIdx = Math.min(currentProductIndex, latestSubmitted);
     while (effIdx < productsForStart.length && isAlreadySubmitted(productsForStart[effIdx])) effIdx++;
     const curProd: any = productsForStart[effIdx] || null;
 
-    // Final dedup guard — never allow the same product to start twice in this group.
+    // Final duplicate guard — never allow the same stay to start twice in this group.
     // This catches stale state and double-taps that slipped past the React-level guards.
     if (curProd && isAlreadySubmitted(curProd)) {
-      toast.info('This product was already submitted in this group. Loading the next one…', { duration: 3000 });
+      toast.info('This hotel stay was already reviewed in this group. Loading the next one…', { duration: 3000 });
       setCurrentProductIndex(effIdx + 1);
       return;
     }
@@ -485,15 +485,15 @@ export default function TaskSubmission() {
     const curCommission = curProd?.commission ?? levelConfig[currentMembership].commission;
     const curCost = curProd?.price ?? 0;
     const curProfit = +(curCost * curCommission / 100).toFixed(2);
-    const curName = curIsPremium ? curPremiumData.name : (curProd?.name || 'Product');
+    const curName = curIsPremium ? curPremiumData.name : (curProd?.name || 'Hotel stay');
     const curCostDisp = curIsPremium ? curPremiumData.amount : curCost;
     const curProfitDisp = curIsPremium ? +(curPremiumData.amount * (curPremiumData?.commission ?? curCommission) / 100).toFixed(2) : curProfit;
     const curImage = curIsPremium ? (curPremiumData.image || curProd?.image || '') : (curProd?.image || '');
     const curCommRate = curIsPremium ? (curPremiumData?.commission ?? curCommission) : curCommission;
 
-    // If there's a pending product, block and show message
+    // If there is a pending stay review, block and show a message.
     if (pendingProduct) {
-      toast.error('You have a pending product. Please submit the pending product from your Records page to continue.');
+      toast.error('You have a pending hotel stay review. Submit it from Records to continue.');
       return;
     }
 
@@ -507,7 +507,7 @@ export default function TaskSubmission() {
     }
 
     if (effIdx >= productsForStart.length || effIdx >= limit) {
-      // Ran out of products in current group BEFORE reaching the tier limit — auto-pick a new group
+      // Ran out of hotel stays in this group before reaching the tier limit; pick another group.
       // of the same level so the user can keep submitting. Do NOT show "no task available" here.
       const dayCount = currentMembership === 'trial' ? 1 : 5;
       const allGroups = Array.from({ length: dayCount * 2 }, (_, i) => `Day ${Math.floor(i / 2) + 1} ${i % 2 === 0 ? 'A' : 'B'}`);
@@ -525,21 +525,21 @@ export default function TaskSubmission() {
       });
       await loadAssignment();
       setCurrentProductIndex(0);
-      toast.success('Preparing no task', { duration: 4000 });
+      toast.success('Preparing your next hotel stay', { duration: 4000 });
       return;
     }
 
-    // For premium positions, use the stored dual-product combo data
+    // For premium positions, use the stored paired-stay details.
     const isPremium = curIsPremium;
     let taskCost = isPremium ? curPremiumData.amount : curCost;
     let secondProduct: { name: string; image: string; cost: number; profit: number } | undefined;
 
     if (isPremium && curPremiumData) {
-      // Build second product from the stored premium combo data
+      // Build the second stay from the stored premium assignment.
       const p2Cost = curPremiumData.price2 || 0;
       const p2Profit = +(p2Cost * curCommRate / 100).toFixed(2);
       secondProduct = {
-        name: curPremiumData.name2 || 'Product 2',
+        name: curPremiumData.name2 || 'Hotel stay 2',
         image: curPremiumData.image2 || curPremiumData.image || '',
         cost: p2Cost,
         profit: p2Profit,
@@ -554,7 +554,7 @@ export default function TaskSubmission() {
       
       setPendingProduct({
         userId: user.id,
-        productName: isPremium ? `${curPremiumData.name} + ${secondProduct?.name || 'Product'}` : curName,
+        productName: isPremium ? `${curPremiumData.name} + ${secondProduct?.name || 'Hotel stay'}` : curName,
         productImage: curImage,
         cost: taskCost,
         commission: curCommRate,
@@ -568,7 +568,7 @@ export default function TaskSubmission() {
       setCurrentProductIndex(effIdx + 1);
       const negativeAmount = taskCost - balance;
       toast.error(
-        `Insufficient balance! Your balance is now -$${negativeAmount.toFixed(2)}. Product is on hold ($${taskCost.toFixed(2)}). Please deposit funds to continue.`,
+        `Insufficient balance. Your balance is now -$${negativeAmount.toFixed(2)}. This hotel stay review is on hold ($${taskCost.toFixed(2)}). Deposit funds to continue.`,
         { duration: 8000 }
       );
       return;
@@ -578,7 +578,7 @@ export default function TaskSubmission() {
     await holdFundsForTask(user.id, taskCost);
     await loadCloudProfile();
 
-    // Lock the product snapshot so it can't change while dialog is open
+    // Lock the stay snapshot so it cannot change while the review dialog is open.
     setLockedProduct({
       name: curName, image: curImage,
       cost: isPremium ? (curPremiumData.price1 || curPremiumData.amount) : curCostDisp,
@@ -596,7 +596,7 @@ export default function TaskSubmission() {
     }
   };
 
-  // When user closes the dialog without submitting, keep funds on hold and put product in pending
+  // When the dialog closes without submission, keep funds on hold and mark the stay pending.
   const handleDialogClose = (open: boolean) => {
     if (!open && showProduct && !isSubmittingPending) {
       const lp = lockedProduct;
@@ -615,7 +615,7 @@ export default function TaskSubmission() {
           secondProduct: lp.secondProduct,
         });
         setCurrentProductIndex(prev => prev + 1);
-        toast.warning('Product moved to Pending. Funds remain on hold until you submit it.');
+        toast.warning('Hotel stay moved to Pending. Funds remain on hold until you submit the review.');
       }
     }
     setShowProduct(false);
@@ -653,7 +653,7 @@ export default function TaskSubmission() {
 
   const handleSubmitProduct = async () => {
     // Prevent double-tap on Submit / Submit Task — one submission counts once,
-    // and combos (treated as a single product) also count once.
+    // Paired stays are treated as one review assignment and count once.
     if (processingRef.current) return;
     processingRef.current = true;
     setIsProcessing(true);
@@ -686,9 +686,9 @@ export default function TaskSubmission() {
       clearPendingProduct(user.id);
 
       if (isLastSubmission) {
-        toast.success(`All products submitted! Total earnings: $${finalTotalProfit.toFixed(2)}${comboProfit > 0 ? ` (includes $${comboProfit.toFixed(2)} combo premium)` : ''}`, { duration: 6000 });
+        toast.success(`All hotel stay reviews submitted! Total earnings: $${finalTotalProfit.toFixed(2)}${comboProfit > 0 ? ` (includes $${comboProfit.toFixed(2)} premium stay bonus)` : ''}`, { duration: 6000 });
       } else {
-        toast.success(`Pending product submitted! Earned $${pendingProduct.profit.toFixed(2)}`);
+        toast.success(`Pending hotel stay review submitted! Earned $${pendingProduct.profit.toFixed(2)}`);
       }
     } else if (lockedProduct) {
       const currentProfit = lockedProduct.profit + (lockedProduct.secondProduct?.profit || 0);
@@ -719,7 +719,7 @@ export default function TaskSubmission() {
       await creditAndRecord(lockedProduct.name, lockedProduct.image, totalCost, lockedProduct.commission, currentProfit, lockedProduct.group, lockedProduct.isPremium, true);
 
       if (isLastSubmission) {
-        toast.success(`All products submitted! Total earnings: $${finalTotalProfit.toFixed(2)}${comboProfit > 0 ? ` (includes $${comboProfit.toFixed(2)} combo premium)` : ''}`, { duration: 6000 });
+        toast.success(`All hotel stay reviews submitted! Total earnings: $${finalTotalProfit.toFixed(2)}${comboProfit > 0 ? ` (includes $${comboProfit.toFixed(2)} premium stay bonus)` : ''}`, { duration: 6000 });
       } else {
         toast.success(`Submitted! Earned $${currentProfit.toFixed(2)}`);
       }
@@ -734,7 +734,7 @@ export default function TaskSubmission() {
     }
   };
 
-  // Display values for dialog - use locked snapshot or pending product data
+  // Display values from the locked snapshot or pending stay assignment.
   const dialogName = isSubmittingPending && pendingProduct ? pendingProduct.productName : (lockedProduct?.name ?? displayName);
   const dialogImage = isSubmittingPending && pendingProduct ? pendingProduct.productImage : (lockedProduct?.image ?? displayImage);
   const dialogCost = isSubmittingPending && pendingProduct ? pendingProduct.cost : (lockedProduct?.cost ?? displayCost);
@@ -812,19 +812,19 @@ export default function TaskSubmission() {
         </div>
       </section>
 
-      {/* Product Submission Dialog */}
+      {/* Hotel Stay Review Dialog */}
       <Dialog open={showProduct} onOpenChange={handleDialogClose}>
         <DialogContent className="w-[100vw] h-[100vh] max-w-[100vw] max-h-[100vh] sm:w-full sm:max-w-lg sm:h-auto sm:max-h-[95vh] p-0 overflow-y-auto bg-background border-0 sm:border sm:rounded-lg rounded-none" aria-describedby={undefined}>
-          <DialogTitle className="sr-only">Product Submission</DialogTitle>
+          <DialogTitle className="sr-only">Hotel Stay Review</DialogTitle>
           {(currentProduct || isSubmittingPending) && (
             <div className="text-center">
               {isSubmittingPending && (
                 <div className="bg-amber-500/10 border-b border-amber-500/20 px-5 py-2">
-                  <p className="text-xs font-bold text-amber-600 uppercase tracking-wider">⚠ Pending Product</p>
+                  <p className="text-xs font-bold text-amber-600 uppercase tracking-wider">⚠ Pending Hotel Stay</p>
                 </div>
               )}
 
-              {/* Premium dual-product layout */}
+              {/* Premium paired-stay layout */}
               {lockedProduct?.secondProduct && !isSubmittingPending ? (
                 <>
                   {/* Premium Combo Banner */}
@@ -836,7 +836,7 @@ export default function TaskSubmission() {
                     {lockedProduct.name} + {lockedProduct.secondProduct.name}
                   </h2>
 
-                  {/* Product 1 */}
+                  {/* First hotel stay */}
                   <div className="px-5 pt-3">
                     <div className="flex items-start gap-3">
                       <div className="rounded-xl overflow-hidden border shadow-md w-24 h-24 flex-shrink-0 bg-muted">
@@ -845,13 +845,13 @@ export default function TaskSubmission() {
                       <div className="text-left space-y-1 pt-1 flex-1 min-w-0">
                         <p className="text-sm font-semibold truncate">{lockedProduct.name}</p>
                         <p className="text-sm text-muted-foreground">
-                          Cost: <span className="font-bold text-foreground">${lockedProduct.cost.toFixed(2)}</span>
+                          Stay cost: <span className="font-bold text-foreground">${lockedProduct.cost.toFixed(2)}</span>
                         </p>
                       </div>
                     </div>
                   </div>
 
-                  {/* Product 2 */}
+                  {/* Second hotel stay */}
                   <div className="px-5 pt-3">
                     <div className="flex items-start gap-3">
                       <div className="rounded-xl overflow-hidden border shadow-md w-24 h-24 flex-shrink-0 bg-muted">
@@ -860,7 +860,7 @@ export default function TaskSubmission() {
                       <div className="text-left space-y-1 pt-1 flex-1 min-w-0">
                         <p className="text-sm font-semibold truncate">{lockedProduct.secondProduct.name}</p>
                         <p className="text-sm text-muted-foreground">
-                          Cost: <span className="font-bold text-foreground">${lockedProduct.secondProduct.cost.toFixed(2)}</span>
+                          Stay cost: <span className="font-bold text-foreground">${lockedProduct.secondProduct.cost.toFixed(2)}</span>
                         </p>
                       </div>
                     </div>
@@ -870,7 +870,7 @@ export default function TaskSubmission() {
                   <div className="px-5 pt-3 pb-2 space-y-1">
                     <div className="border-t pt-3 space-y-1">
                       <p className="text-sm text-muted-foreground">
-                        Combined Cost: <span className="font-bold text-foreground">${(lockedProduct.cost + lockedProduct.secondProduct.cost).toFixed(2)}</span>
+                        Combined stay cost: <span className="font-bold text-foreground">${(lockedProduct.cost + lockedProduct.secondProduct.cost).toFixed(2)}</span>
                       </p>
                       <p className="text-sm text-muted-foreground">
                         Total Profit: <span className="font-bold text-green-600">${(lockedProduct.profit + lockedProduct.secondProduct.profit).toFixed(2)}</span>
@@ -883,7 +883,7 @@ export default function TaskSubmission() {
 
                   <div className="border-t mx-5" />
                   <div className="px-5 pt-3 pb-2">
-                    <p className="text-sm text-muted-foreground mb-2">Rating (optional):</p>
+                    <p className="text-sm text-muted-foreground mb-2">Guest stay rating (optional):</p>
                     <div className="flex justify-center gap-1">
                       {[1, 2, 3, 4, 5].map(star => (
                         <button key={star} onClick={() => setUserRating(prev => prev === star ? 0 : star)} className="focus:outline-none">
@@ -893,19 +893,19 @@ export default function TaskSubmission() {
                     </div>
                   </div>
                   <div className="px-5 pb-3">
-                    <p className="text-sm text-muted-foreground mb-1">Review (optional):</p>
-                    <Textarea value={userReview} onChange={e => setUserReview(e.target.value)} placeholder="Share your thoughts..." className="text-sm min-h-[50px]" />
+                    <p className="text-sm text-muted-foreground mb-1">Guest stay review (optional):</p>
+                    <Textarea value={userReview} onChange={e => setUserReview(e.target.value)} placeholder="Share your stay feedback..." className="text-sm min-h-[50px]" />
                   </div>
 
                   {/* Single submit for both */}
                   <div className="px-5 pb-5 pt-1">
                     <Button onClick={handleSubmitProduct} disabled={isProcessing} className="w-full font-bold font-display text-sm py-3">
-                      {isProcessing ? 'Submitting...' : 'Submit Task'}
+                      {isProcessing ? 'Submitting...' : 'Submit Hotel Booking Review'}
                     </Button>
                   </div>
                 </>
               ) : (
-                /* Standard single-product layout */
+                /* Standard single-stay layout */
                 <>
                   <h2 className="font-display text-lg font-bold pt-5 px-5">{dialogName}</h2>
                   <div className="px-8 py-4">
@@ -915,7 +915,7 @@ export default function TaskSubmission() {
                   </div>
                   <div className="space-y-1 px-5 pb-3">
                     <p className="text-sm text-muted-foreground">
-                      Cost: <span className="font-bold text-foreground">${dialogCost.toFixed(2)}</span>
+                      Room rate / stay cost: <span className="font-bold text-foreground">${dialogCost.toFixed(2)}</span>
                     </p>
                     <p className="text-sm text-muted-foreground">
                       Profit: <span className="font-bold text-green-600">${dialogProfit.toFixed(2)}</span>
@@ -926,7 +926,7 @@ export default function TaskSubmission() {
                   </div>
                   <div className="border-t mx-5" />
                   <div className="px-5 pt-3 pb-2">
-                    <p className="text-sm text-muted-foreground mb-2">Rating (optional):</p>
+                    <p className="text-sm text-muted-foreground mb-2">Guest stay rating (optional):</p>
                     <div className="flex justify-center gap-1">
                       {[1, 2, 3, 4, 5].map(star => (
                         <button key={star} onClick={() => setUserRating(prev => prev === star ? 0 : star)} className="focus:outline-none">
@@ -936,12 +936,12 @@ export default function TaskSubmission() {
                     </div>
                   </div>
                   <div className="px-5 pb-4">
-                    <p className="text-sm text-muted-foreground mb-2">Review (optional):</p>
-                    <Textarea value={userReview} onChange={e => setUserReview(e.target.value)} placeholder="Share your thoughts..." className="text-sm min-h-[60px]" />
+                    <p className="text-sm text-muted-foreground mb-2">Guest stay review (optional):</p>
+                    <Textarea value={userReview} onChange={e => setUserReview(e.target.value)} placeholder="Share your stay feedback..." className="text-sm min-h-[60px]" />
                   </div>
                   <div className="px-5 pb-5">
                     <Button onClick={handleSubmitProduct} disabled={isProcessing} className="w-full font-bold font-display text-sm py-3">
-                      {isProcessing ? 'Submitting...' : 'Submit Task'}
+                      {isProcessing ? 'Submitting...' : 'Submit Hotel Booking Review'}
                     </Button>
                   </div>
                 </>
@@ -964,8 +964,8 @@ export default function TaskSubmission() {
                 : 'Daily Check-in unlocked'}
             </DialogTitle>
             <p className="text-sm text-slate-600">
-              An event has been unlocked at task #{submitted + 1}. Go to Events &amp; Rewards and claim it
-              before you can continue with this submission.
+              An event has been unlocked during hotel stay review #{submitted + 1}. Go to Hospitality Rewards and claim it
+              before continuing with your hotel stay review.
             </p>
             <Button className="w-full h-11" onClick={() => navigate('/dashboard/rewards')}>
               Go to Events &amp; Rewards

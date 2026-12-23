@@ -107,8 +107,8 @@ export default function ActivityCharts() {
                 <CalendarCheck className="h-5 w-5 text-primary" />
               </div>
               <div className="text-left">
-                <p className="font-display font-bold text-sm uppercase tracking-wide">Salary Rewards</p>
-                <p className="text-xs text-muted-foreground font-normal">Manage salary milestones and reward amounts</p>
+                <p className="font-display font-bold text-sm uppercase tracking-wide">Hospitality Rewards</p>
+                <p className="text-xs text-muted-foreground font-normal">Manage hospitality reward milestones and amounts</p>
               </div>
             </div>
           </AccordionTrigger>
@@ -147,7 +147,7 @@ export default function ActivityCharts() {
                         <span className="font-bold text-primary">{String(m.day).padStart(2, '0')}</span>
                       </div>
                       <div>
-                        <p className="text-sm font-medium">Salary Day {m.day}</p>
+                        <p className="text-sm font-medium">Reward milestone — Day {m.day}</p>
                         <p className="text-lg font-bold text-primary">{m.reward}</p>
                       </div>
                     </>
@@ -162,7 +162,7 @@ export default function ActivityCharts() {
             </div>
 
             <div className="mt-4 space-y-2">
-              <label className="text-sm font-semibold">Salary Terms</label>
+              <label className="text-sm font-semibold">Hospitality Reward Terms</label>
               {editSection === 'salary' ? (
                 <Textarea value={salaryTermsDraft} onChange={e => setSalaryTermsDraft(e.target.value)} className="text-sm" rows={3} />
               ) : (
@@ -232,7 +232,7 @@ export default function ActivityCharts() {
           </AccordionContent>
         </AccordionItem>
 
-        {/* Employee Levels */}
+        {/* Membership Level Details */}
         <AccordionItem value="employee" className="rounded-xl border bg-card px-5 shadow-sm">
           <AccordionTrigger className="py-5 hover:no-underline">
             <div className="flex items-center gap-3">

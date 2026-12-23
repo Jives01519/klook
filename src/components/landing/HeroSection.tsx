@@ -1,7 +1,5 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import heroGlobe from '@/assets/hero-globe.png';
-import { useIsMobile } from '@/hooks/use-mobile';
 import person1 from '@/assets/avatars/person1.jpg';
 import person2 from '@/assets/avatars/person2.jpg';
 import person3 from '@/assets/avatars/person3.jpg';
@@ -62,7 +60,7 @@ function CyclingAvatars() {
           <div key={i} className="flex flex-col items-center gap-1 transition-all duration-700">
             <img
               src={allPhotos[idx]}
-              alt="Happy client"
+              alt="Hotel guest"
               className="h-10 w-10 rounded-full border-2 border-white/20 object-cover shadow-md transition-all duration-700"
               width={40}
               height={40}
@@ -85,48 +83,22 @@ export const floatingLogos: {
   bg?: string;
   reverse?: boolean;
 }[] = [
-  {
-    label: <><span>BigCommerce</span><svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none"><path d="M4 4h6v6H4V4zm10 0h6v6h-6V4zM4 14h6v6H4v-6zm10 0h6v6h-6v-6z" fill="white"/></svg></>,
-    top: '16%', left: '14%', reverse: true,
-  },
-  {
-    label: <><span className="font-black text-[hsl(270,70%,60%)]">Woo</span><span>Commerce</span></>,
-    top: '16%', right: '14%',
-    bg: 'hsl(270,50%,25%)',
-  },
-  {
-    label: <><span>shopify</span><span className="text-[hsl(95,70%,45%)] text-sm">🛍</span></>,
-    top: '32%', left: '8%', reverse: true,
-  },
-  {
-    label: <span className="text-white font-bold tracking-wide text-xs">amazon</span>,
-    top: '32%', right: '8%',
-  },
-  {
-    label: <><span>Walmart</span><span className="text-[hsl(45,90%,55%)] text-sm">✦</span></>,
-    top: '56%', left: '6%', reverse: true,
-  },
-  {
-    label: <><span className="text-[hsl(0,70%,50%)]">e</span><span className="text-[hsl(220,70%,50%)]">b</span><span className="text-[hsl(45,90%,50%)]">a</span><span className="text-[hsl(120,50%,40%)]">y</span></>,
-    top: '56%', right: '6%',
-  },
-  {
-    label: <><span>wayfair</span><span className="text-[hsl(270,60%,55%)] text-sm font-black">#</span></>,
-    top: '82%', left: '8%', reverse: true,
-  },
-  {
-    label: <><span>Hub</span><span className="text-[hsl(20,80%,55%)]">Sp</span><span className="text-[hsl(20,80%,55%)]">●</span><span>t</span></>,
-    top: '82%', right: '8%',
-  },
+  { label: <span>City Hotels</span>, top: '16%', left: '14%', reverse: true },
+  { label: <span>Beach Resorts</span>, top: '16%', right: '14%', bg: 'hsl(195,50%,25%)' },
+  { label: <span>Boutique Stays</span>, top: '32%', left: '8%', reverse: true },
+  { label: <span>Family Suites</span>, top: '32%', right: '8%' },
+  { label: <span>Mountain Lodges</span>, top: '56%', left: '6%', reverse: true },
+  { label: <span>Private Villas</span>, top: '56%', right: '6%' },
+  { label: <span>Wellness Retreats</span>, top: '82%', left: '8%', reverse: true },
+  { label: <span>Heritage Hotels</span>, top: '82%', right: '8%' },
 ];
 
 export default function HeroSection() {
   const { t } = useTranslation();
-  const isMobile = useIsMobile();
   return (
     <section className="relative isolate flex w-full items-center justify-center overflow-hidden bg-[hsl(225,45%,8%)] min-h-[70vh] md:min-h-[88vh] pt-16">
       <img
-        src={heroGlobe}
+        src="https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1920&h=1200&fit=crop"
         alt=""
         aria-hidden="true"
         className="absolute inset-0 h-full w-full object-cover object-center"

@@ -4,36 +4,36 @@
     "getStarted": "Loslegen"
   },
   "hero": {
-    "title1": "Ihr E-Commerce",
-    "title2": "Marketing-Partner",
-    "subtitle": "Als Erweiterung Ihres Teams entwickeln und setzen wir maßgeschneiderte Marketingstrategien um, die digitale Marken skalieren.",
-    "happyBrands": "250+ zufriedene Marken"
+    "title1": "Hotels und Unterkünfte",
+    "title2": "für jede Reise",
+    "subtitle": "Entdecken Sie einladende Hotels, komfortable Zimmer und unvergessliche Aufenthalte für Ihre nächste Reise.",
+    "happyBrands": "Unvergessliche Aufenthalte"
   },
   "features": {
-    "heading": "DIE REICHWEITE VON E-COMMERCE-UNTERNEHMEN ERWEITERN"
+    "heading": "FINDEN SIE DIE PASSENDE UNTERKUNFT"
   },
   "services": {
-    "whoWeHelp": "Wen wir helfen",
-    "heading": "Ihr Geschäft. Ihre besten Ergebnisse.",
-    "subtitle": "Alles, was wir tun, konzentriert sich auf die Generierung qualifizierterer, höherwertiger Möglichkeiten für Unternehmen, die gewinnen, wenn digitales Marketing funktioniert.",
-    "seo": "SEO",
-    "paidMedia": "Bezahlte Medien",
-    "socialMedia": "Soziale Medien",
-    "webDev": "Webentwicklung",
-    "emailMarketing": "E-Mail-Marketing",
-    "videoMarketing": "Video-Marketing",
-    "conversionOpt": "Conversion-Optimierung",
-    "influencerMarketing": "Influencer-Marketing",
-    "contentStrategy": "Content-Strategie",
-    "viewAll": "Alle Dienstleistungen anzeigen →"
+    "whoWeHelp": "Unterkünfte entdecken",
+    "heading": "Der passende Aufenthalt für jede Reise.",
+    "subtitle": "Entdecken Sie Hotelzimmer, Resorts und besondere Unterkünfte mit hilfreichen Details für Ihre Wahl.",
+    "seo": "Stadthotels",
+    "paidMedia": "Strandresorts",
+    "socialMedia": "Boutique-Hotels",
+    "webDev": "Familiensuiten",
+    "emailMarketing": "Wellness-Retreats",
+    "videoMarketing": "Berghotels",
+    "conversionOpt": "Serviced Apartments",
+    "influencerMarketing": "Private Villen",
+    "contentStrategy": "Historische Hotels",
+    "viewAll": "Alle Unterkünfte ansehen →"
   },
   "stats": {
-    "heading": "STRATEGIEN, DIE IHR E-COMMERCE-GESCHÄFT VORANBRINGEN",
-    "subtitle": "Vertrauenswürdig in vielen Branchen, liefern wir strategiegetriebene Ergebnisse.",
-    "revenueGenerated": "Generierter Umsatz",
-    "managedBudget": "Verwaltetes Werbebudget",
-    "experts": "Interne Marketing-Experten",
-    "happyBrands": "Zufriedene digitale Marken"
+    "heading": "UNTERKÜNFTE, DIE JEDE REISE BESONDERS MACHEN",
+    "subtitle": "Entdecken Sie einladende Unterkünfte, durchdachte Ausstattung und beliebte Lagen.",
+    "revenueGenerated": "Hotelaufenthalte",
+    "managedBudget": "Reiseziele",
+    "experts": "Gästebewertungen",
+    "happyBrands": "Zimmeroptionen"
   },
   "testimonials": {
     "googleReviews": "Google-Bewertungen",
@@ -60,38 +60,38 @@
     "home": "Startseite"
   },
   "contact": {
-    "heading": "Bereit, Ihre Marke zu skalieren? Kontaktieren Sie uns noch heute!",
-    "subtitle": "Sprechen Sie mit einem unserer Spezialisten über das Potenzial Ihrer Marke.",
+    "heading": "Planen Sie Ihren nächsten Hotelaufenthalt?",
+    "subtitle": "Unser Hospitality-Team hilft Ihnen gerne bei Fragen zu Hotels und Aufenthalten.",
     "firstName": "Vorname *",
     "lastName": "Nachname",
     "email": "E-Mail *",
     "phone": "Telefon *",
-    "website": "Unternehmenswebsite-URL",
-    "message": "Worauf möchten Sie sich konzentrieren?",
+    "website": "Website des Hotels oder der Unterkunft",
+    "message": "Wie können wir Ihnen bei Ihrem Aufenthalt helfen?",
     "submit": "Absenden"
   },
   "proof": {
-    "tagline": "Wir liefern echtes Wachstum",
-    "heading": "Beweise statt Versprechen.",
-    "viewProof": "Beweise ansehen →",
-    "noDownload": "Kein Download oder E-Mail erforderlich",
-    "stat1": "Steigerung qualifizierter Fallanfragen",
-    "stat2": "Steigerung des Suchmaschinenverkehrs",
-    "stat3": "Steigerung signierter Fälle pro Monat"
+    "tagline": "Unterkunfts-Highlights",
+    "heading": "Durchdachte Details machen den Aufenthalt besonders.",
+    "viewProof": "Unterkünfte entdecken →",
+    "noDownload": "Hotelinformationen und Gästebewertungen ansehen",
+    "stat1": "komfortable Zimmeroptionen",
+    "stat2": "beliebte Lagen",
+    "stat3": "herzliche Gastfreundschaft"
   },
   "team": {
-    "tagline": "Gemeinsam für Sie arbeiten",
-    "heading": "Ein spezialisiertes Team hinter Ihrem Unternehmen",
-    "description": "Sie bekommen keinen Generalisten. Sie bekommen ein interdisziplinäres Team aus SEO-, Content-, Analyse- und Paid-Spezialisten, deren einzige Aufgabe es ist, Ergebnisse zu liefern.",
-    "cta": "Sprechen Sie mit unserem Team"
+    "tagline": "Gastfreundschaft für jede Reise",
+    "heading": "Ein hilfsbereites Team für Ihren Aufenthalt",
+    "description": "Unser Hospitality-Team hilft Ihnen dabei, Unterkunftsinformationen, Zimmer, Übernachtungspreise und wichtige Ausstattungsmerkmale zu entdecken.",
+    "cta": "Unser Team kontaktieren"
   },
   "founder": {
-    "tagline": "Sprechen Sie direkt mit der Führung",
-    "heading": "Zugang zu Senior-Strategie, nicht nur zu Junioren",
-    "description": "Sie haben direkten Zugang zu Führungskräften und Senior-Strategen, die von der Planung bis zur Umsetzung involviert sind.",
-    "quote": "\"Digitales Marketing ist wettbewerbsintensiv, und Sichtbarkeit ist keine Option – sie ist Überleben.\"",
-    "ceoTitle": "CEO und Gründer",
-    "cta": "Kontaktieren Sie uns"
+    "tagline": "Klook Hotel Partnerships",
+    "heading": "Hotels und Aufenthalte einfacher entdecken",
+    "description": "Wir bündeln Hotelinformationen, damit Gäste Zimmerdetails, Übernachtungspreise, Ausstattung und Bewertungen bei der Reiseplanung vergleichen können.",
+    "quote": "\"Eine unvergessliche Reise beginnt mit einer einladenden Unterkunft.\"",
+    "ceoTitle": "Hotel-Partnerschaftsteam",
+    "cta": "Hotels entdecken"
   },
   "language": {
     "label": "Sprache"

@@ -1,13 +1,12 @@
 import { useNavigate } from 'react-router-dom';
-import { LayoutDashboard, Send, FileText, Wallet, UserCircle, LogOut, ChevronRight } from 'lucide-react';
+import { LayoutDashboard, Send, FileText, UserCircle, LogOut, ChevronRight } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { Card } from '@/components/ui/card';
 
 const items = [
   { title: 'Dashboard', url: '/dashboard', icon: LayoutDashboard },
-  { title: 'Starting', url: '/dashboard/submit', icon: Send },
-  { title: 'Records', url: '/dashboard/records', icon: FileText },
-  { title: 'Wallet', url: '/dashboard/wallet', icon: Wallet },
+  { title: 'Hotel Booking', url: '/dashboard/submit', icon: Send },
+  { title: 'Hotel Stay Records', url: '/dashboard/records', icon: FileText },
   { title: 'Profile', url: '/dashboard/profile', icon: UserCircle },
 ];
 

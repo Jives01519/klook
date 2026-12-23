@@ -540,7 +540,7 @@ export default function PlatformSettings() {
         {/* Trial Tier */}
         <CollapsibleSection
           title="Trial Tier (Pre-Normal)"
-          subtitle="New users start as Trial with a $25 starting bonus and access to the trial warehouse"
+          subtitle="New users start as Trial with a $25 starting bonus and access to entry-level hotel stay reviews"
           icon={<Gift className="h-4 w-4 text-teal-500" />}
           iconBg="bg-teal-500/10"
         >
@@ -549,7 +549,7 @@ export default function PlatformSettings() {
               <p className="text-sm">Enable Trial for new registrations</p>
               <p className="text-xs text-muted-foreground mt-1">
                 When enabled, every newly registered user starts at the <strong>Trial</strong> tier with a <strong>$25 starting bonus</strong>.
-                They can submit up to 50 trial tasks (2 groups × 25 products, $5–$15 each, 0.5% commission) before upgrading to Normal.
+                They can complete up to 50 trial hotel stay reviews (2 groups × 25 assignments, $5–$15 stay costs, 0.5% reward rate) before upgrading to Normal.
               </p>
             </div>
             <Switch checked={trialEnabled} onCheckedChange={handleTrialToggle} />
@@ -698,7 +698,7 @@ export default function PlatformSettings() {
         {/* Carousel Posters */}
         <CollapsibleSection
           title="Carousel Posters"
-          subtitle="Manage the moving carousel products per VIP level"
+          subtitle="Manage featured hotel stays and room rates by membership level"
           icon={<Image className="h-4 w-4 text-purple-500" />}
           iconBg="bg-purple-500/10"
         >
@@ -708,7 +708,7 @@ export default function PlatformSettings() {
         {/* Activity Charts */}
         <CollapsibleSection
           title="Activities Management"
-          subtitle="Edit check-in program, membership & employee levels"
+          subtitle="Edit hotel stay review benefits and membership levels"
           icon={<BarChart3 className="h-4 w-4 text-blue-500" />}
           iconBg="bg-blue-500/10"
         >

@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { Plus, Trash2, Edit, Image as ImageIcon, Star, Heart, Eye, Images, Check, X } from 'lucide-react';
+import { Plus, Trash2, Edit, Image as ImageIcon, Star, BedDouble, Images, Check, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -8,10 +8,12 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/
 import { toast } from 'sonner';
 import { getCarouselProducts, fetchCarouselProductsFromCloud, saveCarouselProductsToCloud, subscribeCarouselProducts, MEMBERSHIP_LEVELS, type CarouselProduct, type ContentMembershipLevel } from '@/lib/contentStore';
 
-const brandColors: Record<string, string> = {
-  SHEIN: '0 0% 10%', Amazon: '33 100% 50%', Walmart: '210 80% 45%',
-  Alibaba: '25 90% 52%', eBay: '0 72% 50%', Target: '0 72% 50%',
-  Nike: '0 0% 15%', Zara: '0 0% 10%',
+const destinationColors: Record<string, string> = {
+  Singapore: '33 75% 42%', Kyoto: '0 50% 45%', Bali: '155 45% 35%',
+  Prague: '210 55% 40%', Phuket: '190 65% 38%', Vancouver: '140 35% 38%',
+  Queenstown: '205 60% 42%', Langkawi: '170 55% 35%', Seoul: '270 45% 45%',
+  London: '220 35% 38%', Dubai: '25 70% 45%', 'Hoi An': '30 60% 42%',
+  'New York': '220 50% 42%', Paris: '340 45% 45%', Interlaken: '185 45% 38%',
 };
 
 const levelLabels: Record<ContentMembershipLevel, string> = {
@@ -26,14 +28,14 @@ const levelColors: Record<ContentMembershipLevel, string> = {
 
 export default function CarouselPosters() {
   const [activeLevel, setActiveLevel] = useState<ContentMembershipLevel>('normal');
-  const [productsByLevel, setProductsByLevel] = useState<Record<ContentMembershipLevel, CarouselProduct[]>>(() => {
+  const [staysByLevel, setStaysByLevel] = useState<Record<ContentMembershipLevel, CarouselProduct[]>>(() => {
     const result = {} as Record<ContentMembershipLevel, CarouselProduct[]>;
     for (const level of MEMBERSHIP_LEVELS) {
       result[level] = getCarouselProducts(level);
     }
     return result;
   });
-  const [editProduct, setEditProduct] = useState<CarouselProduct | null>(null);
+  const [editStay, setEditStay] = useState<CarouselProduct | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [form, setForm] = useState({ title: '', image: '', price: '', brand: '', tag: '', rating: '', reviews: '', likes: '', sold: '' });
   const fileRef = useRef<HTMLInputElement>(null);
@@ -42,7 +44,7 @@ export default function CarouselPosters() {
   const [bulkLevel, setBulkLevel] = useState<ContentMembershipLevel | null>(null);
   const [bulkSelection, setBulkSelection] = useState<number[]>([]);
 
-  const products = productsByLevel[activeLevel];
+  const stays = staysByLevel[activeLevel];
 
   // Pull latest from cloud on mount so admin always sees the shared canonical list
   useEffect(() => {
@@ -50,7 +52,7 @@ export default function CarouselPosters() {
       const updates: Partial<Record<ContentMembershipLevel, CarouselProduct[]>> = {};
       for (const level of MEMBERSHIP_LEVELS) {
         const cloud = await fetchCarouselProductsFromCloud(level);
-        // Merge cloud with bundled defaults so newly-added default products (e.g. expanded to 16)
+        // Merge cloud data with bundled stay listings so new default listings appear.
         // appear even when cloud still has the old shorter list.
         // We temporarily clear local cache to read true defaults from contentStore.
         const cacheKey = `dm_carousel_products_${level}`;
@@ -66,11 +68,11 @@ export default function CarouselPosters() {
         updates[level] = merged;
         if (extras.length > 0) {
           const saved = await saveCarouselProductsToCloud(merged, level);
-          if (!saved) toast.error(`Could not sync default ${levelLabels[level]} carousel products`);
+          if (!saved) toast.error(`Could not sync default ${levelLabels[level]} hotel stays`);
         }
       }
       if (Object.keys(updates).length) {
-        setProductsByLevel(prev => ({ ...prev, ...updates }));
+        setStaysByLevel(prev => ({ ...prev, ...updates }));
       }
     })();
   }, []);
@@ -78,19 +80,19 @@ export default function CarouselPosters() {
   useEffect(() => {
     const unsubscribers = MEMBERSHIP_LEVELS.map(level =>
       subscribeCarouselProducts(level, items => {
-        setProductsByLevel(prev => ({ ...prev, [level]: items }));
+        setStaysByLevel(prev => ({ ...prev, [level]: items }));
       })
     );
     return () => unsubscribers.forEach(unsubscribe => unsubscribe());
   }, []);
 
   const persist = async (items: CarouselProduct[]) => {
-    const previous = productsByLevel[activeLevel];
-    const updated = { ...productsByLevel, [activeLevel]: items };
-    setProductsByLevel(updated);
+    const previous = staysByLevel[activeLevel];
+    const updated = { ...staysByLevel, [activeLevel]: items };
+    setStaysByLevel(updated);
     const saved = await saveCarouselProductsToCloud(items, activeLevel);
     if (!saved) {
-      setProductsByLevel(current => ({ ...current, [activeLevel]: previous }));
+      setStaysByLevel(current => ({ ...current, [activeLevel]: previous }));
       toast.error('Carousel changes could not be saved to the server.');
     }
     return saved;
@@ -103,34 +105,34 @@ export default function CarouselPosters() {
     reader.onload = () => {
       const url = reader.result as string;
       if (target === 'add') setForm(p => ({ ...p, image: url }));
-      else if (editProduct) setEditProduct({ ...editProduct, image: url });
+      else if (editStay) setEditStay({ ...editStay, image: url });
     };
     reader.readAsDataURL(file);
   };
 
   const handleAdd = async () => {
     if (!form.title.trim()) { toast.error('Title required'); return; }
-    const product: CarouselProduct = {
+    const stay: CarouselProduct = {
       id: Date.now(), title: form.title.trim(), image: form.image,
-      price: parseFloat(form.price) || 0, brand: form.brand || 'Amazon',
-      tag: form.tag || 'NEW', rating: parseFloat(form.rating) || 4.5,
+      price: parseFloat(form.price) || 0, brand: form.brand || 'Singapore',
+      tag: form.tag || 'Guest Favorite', rating: parseFloat(form.rating) || 4.5,
       reviews: parseInt(form.reviews) || 0, likes: parseInt(form.likes) || 0, sold: parseInt(form.sold) || 0,
     };
-    if (!(await persist([...products, product]))) return;
-    toast.success(`Product added to ${levelLabels[activeLevel]} carousel`);
+    if (!(await persist([...stays, stay]))) return;
+    toast.success(`Hotel stay added to ${levelLabels[activeLevel]} listings`);
     setForm({ title: '', image: '', price: '', brand: '', tag: '', rating: '', reviews: '', likes: '', sold: '' });
     setAddOpen(false);
   };
 
   const handleEditSave = async () => {
-    if (!editProduct) return;
-    if (!(await persist(products.map(p => p.id === editProduct.id ? editProduct : p)))) return;
-    toast.success('Product updated');
-    setEditProduct(null);
+    if (!editStay) return;
+    if (!(await persist(stays.map(p => p.id === editStay.id ? editStay : p)))) return;
+    toast.success('Hotel stay updated');
+    setEditStay(null);
   };
 
   const handleDelete = async (id: number) => {
-    if (await persist(products.filter(p => p.id !== id))) toast.success('Product removed');
+    if (await persist(stays.filter(p => p.id !== id))) toast.success('Hotel stay removed');
   };
 
   const toggleBulk = (level: ContentMembershipLevel) => {
@@ -146,7 +148,7 @@ export default function CarouselPosters() {
     const files = Array.from(e.target.files || []);
     if (e.target) e.target.value = '';
     if (!files.length || !bulkLevel || bulkSelection.length === 0) return;
-    const items = productsByLevel[bulkLevel];
+    const items = staysByLevel[bulkLevel];
     const reads = await Promise.all(files.map(f => new Promise<string>(res => {
       const r = new FileReader(); r.onload = () => res(r.result as string); r.readAsDataURL(f);
     })));
@@ -160,7 +162,7 @@ export default function CarouselPosters() {
       toast.error('Carousel images could not be saved to the server.');
       return;
     }
-    setProductsByLevel(prev => ({ ...prev, [bulkLevel]: updated }));
+    setStaysByLevel(prev => ({ ...prev, [bulkLevel]: updated }));
     toast.success(`Replaced ${Math.min(reads.length, bulkSelection.length)} image(s)`);
     setBulkSelection([]);
   };
@@ -175,12 +177,12 @@ export default function CarouselPosters() {
               <div className="flex items-center gap-2">
                 <span className={`h-3 w-3 rounded-full ${levelColors[level]}`} />
                 <span className="font-display font-bold text-sm">{levelLabels[level]}</span>
-                <span className="text-xs text-muted-foreground">({productsByLevel[level].length} products)</span>
+                <span className="text-xs text-muted-foreground">({staysByLevel[level].length} hotel stays)</span>
               </div>
             </AccordionTrigger>
             <AccordionContent className="px-4 pb-4">
               <div className="flex items-center gap-2 flex-wrap mb-4">
-                <Button className="gap-2" size="sm" disabled={bulkLevel === level} onClick={() => { setActiveLevel(level); setAddOpen(true); }}><Plus className="h-4 w-4" /> Add Product</Button>
+                <Button className="gap-2" size="sm" disabled={bulkLevel === level} onClick={() => { setActiveLevel(level); setAddOpen(true); }}><Plus className="h-4 w-4" /> Add Hotel Stay</Button>
                 <Button className="gap-2" size="sm" variant={bulkLevel === level ? 'default' : 'outline'} onClick={() => toggleBulk(level)}>
                   <Images className="h-4 w-4" /> {bulkLevel === level ? 'Cancel Bulk' : 'Bulk Replace Photos'}
                 </Button>
@@ -190,13 +192,13 @@ export default function CarouselPosters() {
                       <Check className="h-4 w-4" /> Upload ({bulkSelection.length})
                     </Button>
                     <input ref={bulkFileRef} type="file" accept="image/*" multiple className="hidden" onChange={handleBulkFiles} />
-                    <span className="text-xs text-muted-foreground">Tap products in order, then upload images.</span>
+                    <span className="text-xs text-muted-foreground">Select hotel stay photos in order, then upload.</span>
                   </>
                 )}
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-                {productsByLevel[level].map(p => {
+                {staysByLevel[level].map(p => {
                   const inBulk = bulkLevel === level;
                   const selIdx = bulkSelection.indexOf(p.id);
                   return (
@@ -204,7 +206,7 @@ export default function CarouselPosters() {
                     <div className="relative h-32 bg-muted">
                       {p.image ? <img src={p.image} alt={p.title} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center"><ImageIcon className="h-8 w-8 text-muted-foreground/40" /></div>}
                       <span className="absolute top-1.5 left-1.5 text-[8px] font-bold uppercase px-1.5 py-0.5 rounded-full bg-accent text-accent-foreground">{p.tag}</span>
-                      <span className="absolute top-1.5 right-1.5 text-[8px] font-bold uppercase px-1.5 py-0.5 rounded-full text-white" style={{ backgroundColor: `hsl(${brandColors[p.brand] || '0 0% 50%'})` }}>{p.brand}</span>
+                      <span className="absolute top-1.5 right-1.5 text-[8px] font-bold uppercase px-1.5 py-0.5 rounded-full text-white" style={{ backgroundColor: `hsl(${destinationColors[p.brand] || '0 0% 50%'})` }}>{p.brand}</span>
                       {selIdx !== -1 && <span className="absolute inset-0 bg-primary/30 flex items-center justify-center"><span className="h-8 w-8 rounded-full bg-primary text-primary-foreground font-bold text-sm flex items-center justify-center">{selIdx + 1}</span></span>}
                     </div>
                     <div className="p-2.5 space-y-1.5">
@@ -219,13 +221,12 @@ export default function CarouselPosters() {
                         <span className="text-[9px] text-muted-foreground">({(p.reviews / 1000).toFixed(1)}k)</span>
                       </div>
                       <div className="flex items-center gap-2 text-muted-foreground">
-                        <span className="flex items-center gap-0.5 text-[9px]"><Heart className="h-2.5 w-2.5 fill-destructive text-destructive" />{(p.likes / 1000).toFixed(1)}k</span>
-                        <span className="flex items-center gap-0.5 text-[9px]"><Eye className="h-2.5 w-2.5" />{(p.sold / 1000).toFixed(1)}k sold</span>
+                        <span className="flex items-center gap-0.5 text-[9px]"><BedDouble className="h-2.5 w-2.5" />{p.sold} stays booked</span>
                       </div>
-                      <span className="text-sm font-bold text-primary">${p.price}</span>
+                      <span className="text-sm font-bold text-primary">${p.price} / night</span>
                     </div>
                     <div className="border-t flex">
-                      <button disabled={inBulk} onClick={(e) => { e.stopPropagation(); setActiveLevel(level); setEditProduct({ ...p }); }} className="flex-1 py-2 flex items-center justify-center text-xs text-muted-foreground hover:bg-muted/50 transition-colors gap-1 disabled:opacity-40"><Edit className="h-3.5 w-3.5" /> Edit</button>
+                      <button disabled={inBulk} onClick={(e) => { e.stopPropagation(); setActiveLevel(level); setEditStay({ ...p }); }} className="flex-1 py-2 flex items-center justify-center text-xs text-muted-foreground hover:bg-muted/50 transition-colors gap-1 disabled:opacity-40"><Edit className="h-3.5 w-3.5" /> Edit</button>
                       <button disabled={inBulk} onClick={(e) => { e.stopPropagation(); setActiveLevel(level); handleDelete(p.id); }} className="flex-1 py-2 flex items-center justify-center text-xs text-destructive hover:bg-destructive/10 border-l transition-colors gap-1 disabled:opacity-40"><Trash2 className="h-3.5 w-3.5" /> Delete</button>
                     </div>
                   </div>
@@ -233,7 +234,7 @@ export default function CarouselPosters() {
                 })}
               </div>
 
-              {productsByLevel[level].length === 0 && <div className="text-center py-8 text-muted-foreground text-sm">No carousel products for {levelLabels[level]} level yet.</div>}
+              {staysByLevel[level].length === 0 && <div className="text-center py-8 text-muted-foreground text-sm">No hotel stays for {levelLabels[level]} level yet.</div>}
             </AccordionContent>
           </AccordionItem>
         ))}
@@ -242,9 +243,9 @@ export default function CarouselPosters() {
       {/* Add Dialog */}
       <Dialog open={addOpen} onOpenChange={setAddOpen}>
         <DialogContent className="max-w-sm max-h-[85vh] overflow-y-auto">
-          <DialogHeader><DialogTitle>Add Product to {levelLabels[activeLevel]}</DialogTitle><DialogDescription>This product will appear in the {levelLabels[activeLevel]} level carousel.</DialogDescription></DialogHeader>
+          <DialogHeader><DialogTitle>Add Hotel Stay to {levelLabels[activeLevel]}</DialogTitle><DialogDescription>This property listing will appear in the {levelLabels[activeLevel]} hotel stays.</DialogDescription></DialogHeader>
           <div className="space-y-3">
-            <div className="space-y-1"><Label className="text-xs">Title</Label><Input value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} placeholder="Product title" /></div>
+            <div className="space-y-1"><Label className="text-xs">Hotel and Room Name</Label><Input value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} placeholder="Hotel name and room type" /></div>
             <div className="space-y-1">
               <Label className="text-xs">Image URL</Label>
               <Input value={form.image} onChange={e => setForm(p => ({ ...p, image: e.target.value }))} placeholder="https://..." />
@@ -253,8 +254,8 @@ export default function CarouselPosters() {
             </div>
             {form.image && <div className="rounded-lg overflow-hidden h-32 bg-muted"><img src={form.image} alt="Preview" className="w-full h-full object-cover" /></div>}
             <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1"><Label className="text-xs">Price ($)</Label><Input type="number" min="0" step="0.01" value={form.price} onChange={e => setForm(p => ({ ...p, price: e.target.value }))} /></div>
-              <div className="space-y-1"><Label className="text-xs">Brand</Label><Input value={form.brand} onChange={e => setForm(p => ({ ...p, brand: e.target.value }))} placeholder="Amazon, Nike..." /></div>
+              <div className="space-y-1"><Label className="text-xs">Nightly Rate ($)</Label><Input type="number" min="0" step="0.01" value={form.price} onChange={e => setForm(p => ({ ...p, price: e.target.value }))} /></div>
+              <div className="space-y-1"><Label className="text-xs">Destination</Label><Input value={form.brand} onChange={e => setForm(p => ({ ...p, brand: e.target.value }))} placeholder="City or destination" /></div>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1"><Label className="text-xs">Tag</Label><Input value={form.tag} onChange={e => setForm(p => ({ ...p, tag: e.target.value }))} placeholder="NEW, HOT, SALE" /></div>
@@ -262,40 +263,40 @@ export default function CarouselPosters() {
             </div>
             <div className="grid grid-cols-3 gap-3">
               <div className="space-y-1"><Label className="text-xs">Reviews</Label><Input type="number" min="0" value={form.reviews} onChange={e => setForm(p => ({ ...p, reviews: e.target.value }))} /></div>
-              <div className="space-y-1"><Label className="text-xs">Likes</Label><Input type="number" min="0" value={form.likes} onChange={e => setForm(p => ({ ...p, likes: e.target.value }))} /></div>
-              <div className="space-y-1"><Label className="text-xs">Sold</Label><Input type="number" min="0" value={form.sold} onChange={e => setForm(p => ({ ...p, sold: e.target.value }))} /></div>
+              <div className="space-y-1"><Label className="text-xs">Guest Favorites</Label><Input type="number" min="0" value={form.likes} onChange={e => setForm(p => ({ ...p, likes: e.target.value }))} /></div>
+              <div className="space-y-1"><Label className="text-xs">Stays Booked</Label><Input type="number" min="0" value={form.sold} onChange={e => setForm(p => ({ ...p, sold: e.target.value }))} /></div>
             </div>
           </div>
-          <DialogFooter><Button variant="outline" size="sm" onClick={() => setAddOpen(false)}>Cancel</Button><Button size="sm" onClick={handleAdd}>Add Product</Button></DialogFooter>
+          <DialogFooter><Button variant="outline" size="sm" onClick={() => setAddOpen(false)}>Cancel</Button><Button size="sm" onClick={handleAdd}>Add Hotel Stay</Button></DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* Edit Dialog */}
-      <Dialog open={!!editProduct} onOpenChange={() => setEditProduct(null)}>
+      <Dialog open={!!editStay} onOpenChange={() => setEditStay(null)}>
         <DialogContent className="max-w-sm max-h-[85vh] overflow-y-auto">
-          <DialogHeader><DialogTitle>Edit Carousel Product</DialogTitle><DialogDescription>Changes reflect instantly on the Starting page.</DialogDescription></DialogHeader>
-          {editProduct && (
+          <DialogHeader><DialogTitle>Edit Hotel Stay Listing</DialogTitle><DialogDescription>Changes reflect on the Starting page.</DialogDescription></DialogHeader>
+          {editStay && (
             <div className="space-y-3">
-              <div className="space-y-1"><Label className="text-xs">Title</Label><Input value={editProduct.title} onChange={e => setEditProduct({ ...editProduct, title: e.target.value })} /></div>
+              <div className="space-y-1"><Label className="text-xs">Hotel and Room Name</Label><Input value={editStay.title} onChange={e => setEditStay({ ...editStay, title: e.target.value })} /></div>
               <div className="space-y-1">
                 <Label className="text-xs">Image URL</Label>
-                <Input value={editProduct.image} onChange={e => setEditProduct({ ...editProduct, image: e.target.value })} />
+                <Input value={editStay.image} onChange={e => setEditStay({ ...editStay, image: e.target.value })} />
                 <input ref={editFileRef} type="file" accept="image/*" className="hidden" onChange={e => handleFileUpload(e, 'edit')} />
                 <Button size="sm" variant="outline" className="text-xs w-full" onClick={() => editFileRef.current?.click()}>Upload Image</Button>
               </div>
-              {editProduct.image && <div className="rounded-lg overflow-hidden h-32 bg-muted"><img src={editProduct.image} alt="Preview" className="w-full h-full object-cover" /></div>}
+              {editStay.image && <div className="rounded-lg overflow-hidden h-32 bg-muted"><img src={editStay.image} alt="Preview" className="w-full h-full object-cover" /></div>}
               <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1"><Label className="text-xs">Price ($)</Label><Input type="number" min="0" step="0.01" value={editProduct.price} onChange={e => setEditProduct({ ...editProduct, price: parseFloat(e.target.value) || 0 })} /></div>
-                <div className="space-y-1"><Label className="text-xs">Brand</Label><Input value={editProduct.brand} onChange={e => setEditProduct({ ...editProduct, brand: e.target.value })} /></div>
+                <div className="space-y-1"><Label className="text-xs">Nightly Rate ($)</Label><Input type="number" min="0" step="0.01" value={editStay.price} onChange={e => setEditStay({ ...editStay, price: parseFloat(e.target.value) || 0 })} /></div>
+                <div className="space-y-1"><Label className="text-xs">Destination</Label><Input value={editStay.brand} onChange={e => setEditStay({ ...editStay, brand: e.target.value })} /></div>
               </div>
               <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1"><Label className="text-xs">Tag</Label><Input value={editProduct.tag} onChange={e => setEditProduct({ ...editProduct, tag: e.target.value })} /></div>
-                <div className="space-y-1"><Label className="text-xs">Rating</Label><Input type="number" min="0" max="5" step="0.1" value={editProduct.rating} onChange={e => setEditProduct({ ...editProduct, rating: parseFloat(e.target.value) || 0 })} /></div>
+                <div className="space-y-1"><Label className="text-xs">Highlight</Label><Input value={editStay.tag} onChange={e => setEditStay({ ...editStay, tag: e.target.value })} /></div>
+                <div className="space-y-1"><Label className="text-xs">Guest Rating</Label><Input type="number" min="0" max="5" step="0.1" value={editStay.rating} onChange={e => setEditStay({ ...editStay, rating: parseFloat(e.target.value) || 0 })} /></div>
               </div>
               <div className="grid grid-cols-3 gap-3">
-                <div className="space-y-1"><Label className="text-xs">Reviews</Label><Input type="number" min="0" value={editProduct.reviews} onChange={e => setEditProduct({ ...editProduct, reviews: parseInt(e.target.value) || 0 })} /></div>
-                <div className="space-y-1"><Label className="text-xs">Likes</Label><Input type="number" min="0" value={editProduct.likes} onChange={e => setEditProduct({ ...editProduct, likes: parseInt(e.target.value) || 0 })} /></div>
-                <div className="space-y-1"><Label className="text-xs">Sold</Label><Input type="number" min="0" value={editProduct.sold} onChange={e => setEditProduct({ ...editProduct, sold: parseInt(e.target.value) || 0 })} /></div>
+                <div className="space-y-1"><Label className="text-xs">Guest Reviews</Label><Input type="number" min="0" value={editStay.reviews} onChange={e => setEditStay({ ...editStay, reviews: parseInt(e.target.value) || 0 })} /></div>
+                <div className="space-y-1"><Label className="text-xs">Guest Favorites</Label><Input type="number" min="0" value={editStay.likes} onChange={e => setEditStay({ ...editStay, likes: parseInt(e.target.value) || 0 })} /></div>
+                <div className="space-y-1"><Label className="text-xs">Stays Booked</Label><Input type="number" min="0" value={editStay.sold} onChange={e => setEditStay({ ...editStay, sold: parseInt(e.target.value) || 0 })} /></div>
               </div>
             </div>
           )}

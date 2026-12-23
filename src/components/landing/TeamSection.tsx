@@ -2,7 +2,6 @@ import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { ArrowRight } from 'lucide-react';
-import meetingImg from '@/assets/business-meeting.jpg';
 
 export default function TeamSection() {
   const navigate = useNavigate();
@@ -17,22 +16,22 @@ export default function TeamSection() {
             viewport={{ once: true }}
           >
             <p className="text-[hsl(195,80%,25%)] uppercase tracking-[0.25em] font-semibold text-sm mb-4">
-              Collectively working for you
+              Hospitality for every journey
             </p>
             <h2
               className="text-3xl md:text-4xl font-bold text-[hsl(195,80%,15%)] leading-tight mb-6"
               style={{ fontFamily: "'Georgia', 'Times New Roman', serif" }}
             >
-              A Specialized Team Behind Your Business
+              A helpful team for your hotel stay
             </h2>
             <p className="text-[hsl(195,20%,40%)] leading-relaxed mb-8">
-              You don't get a generalist "account person." You get a cross-disciplinary team of SEO, content, analytics, and paid specialists whose only job is to deliver results that drive your best opportunities.
+              Our hospitality team helps guests explore property details, room options, nightly rates, and the amenities that matter for a comfortable visit.
             </p>
             <Button
               onClick={() => navigate('/signup')}
               className="bg-[hsl(195,80%,15%)] hover:bg-[hsl(195,80%,20%)] text-[hsl(45,20%,95%)] rounded-full px-8 uppercase tracking-wider font-bold"
             >
-              Talk to our team <ArrowRight className="ml-2 h-4 w-4" />
+              Explore hotel stays <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
           </motion.div>
 
@@ -42,7 +41,7 @@ export default function TeamSection() {
             viewport={{ once: true }}
             className="rounded-2xl overflow-hidden shadow-2xl"
           >
-            <img src={meetingImg} alt="Our team collaborating" className="w-full h-full object-cover" loading="lazy" />
+            <img src="https://images.unsplash.com/photo-1611892440504-42a792e24d32?w=1000&h=800&fit=crop" alt="Comfortable hotel guest room" className="w-full h-full object-cover" loading="lazy" />
           </motion.div>
         </div>
       </div>

@@ -511,13 +511,13 @@ CREATE POLICY "Admins can delete content"
 
 -- Seed default content
 INSERT INTO public.content_items (type, title, message) VALUES
-  ('announcement', 'Priority Review', '🎉 Diamond members now get priority review!'),
+  ('announcement', 'Priority Hotel Stay Reviews', '🎉 Diamond members now get priority review for their hotel stay activities!'),
   ('announcement', 'Maintenance', '📢 System maintenance scheduled for April 2nd, 2026.'),
-  ('announcement', 'Fast Approvals', '🚀 Submit your products early to get faster approvals!'),
+  ('announcement', 'Hotel Stay Reviews', 'Submit your hotel stay reviews early to receive activity approval updates.'),
   ('notification', 'Scheduled Maintenance', 'System maintenance is scheduled for April 2nd, 2026. Expect brief downtime between 2:00–4:00 AM UTC.'),
-  ('notification', 'Product Approved', 'Your submission "SEO Booster Tool" has been approved and is now live.'),
-  ('review', 'Platform Review', 'Great platform with excellent support! Highly recommended for all sellers.'),
-  ('update', 'New Categories', 'We''ve added AI Tools and Automation categories for product submissions.');
+  ('notification', 'Hotel Stay Review Approved', 'Your review for "Marina Bay Sands - Premier Suite" has been approved.'),
+  ('review', 'Guest Stay Review', 'The hotel stay review process was clear and easy to follow.'),
+  ('update', 'New Hotel Destinations', 'Explore new city stays and resort listings in our hotel review activities.');
 
 -- -----------------------------------------------------------------------------
 -- Migration: 20260507092710_bf815183-ab4c-4bb4-b8ee-4bbb56b5248d.sql

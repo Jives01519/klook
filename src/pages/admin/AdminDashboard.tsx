@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
-import { Users, Package, CircleCheck, MessageCircle, X } from 'lucide-react';
+import { Users, BedDouble, CircleCheck, MessageCircle, X } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { getChatMessagePreview } from '@/lib/chatFormatting';
 import { Button } from '@/components/ui/button';
@@ -45,7 +45,7 @@ export default function AdminDashboard() {
         prevProducts = count;
         setTotalProducts(count);
       } else {
-        console.error('Unable to refresh admin overview product count:', error);
+        console.error('Unable to refresh admin overview hotel listing count:', error);
         setTotalProducts(prevProducts);
       }
     };
@@ -137,11 +137,11 @@ export default function AdminDashboard() {
         </div>
         <div className="rounded-xl border bg-card p-4 flex items-center justify-between shadow-sm">
           <div>
-            <p className="text-xs font-medium text-primary uppercase tracking-wider">Total Products</p>
+            <p className="text-xs font-medium text-primary uppercase tracking-wider">Hotel Listings</p>
             <p className="text-2xl font-black font-display text-foreground mt-1">{totalProducts}</p>
           </div>
           <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
-            <Package className="h-5 w-5 text-primary" />
+            <BedDouble className="h-5 w-5 text-primary" />
           </div>
         </div>
       </div>

@@ -360,7 +360,7 @@ export default function Training() {
                 onCheckedChange={(checked) => setForm(p => ({ ...p, referralCommissionEnabled: !!checked }))}
               />
               <Label htmlFor="referral-commission" className="text-xs cursor-pointer">
-                Enable 20% referral commission per product submitted
+                Enable a 20% referral reward per completed hotel stay review
               </Label>
             </div>
           </div>
@@ -433,7 +433,7 @@ export default function Training() {
                   onCheckedChange={(checked) => setEditAccount({ ...editAccount, referral_commission_enabled: !!checked })}
                 />
                 <Label htmlFor="edit-referral-commission" className="text-xs cursor-pointer">
-                  Enable 20% referral commission per product submitted
+                  Enable a 20% referral reward per completed hotel stay review
                 </Label>
               </div>
             </div>

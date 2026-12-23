@@ -35,7 +35,7 @@ import './KlookHomeContent.css';
 const quickActions: { label: string; icon: LucideIcon; path: string }[] = [
   { label: 'Home', icon: Home, path: '/dashboard' },
   { label: 'Starting', icon: Rocket, path: '/dashboard/submit' },
-  { label: 'History', icon: Clock3, path: '/dashboard/records' },
+  { label: 'Records', icon: Clock3, path: '/dashboard/records' },
   { label: 'Event', icon: CalendarDays, path: '/dashboard/rewards' },
   { label: 'Certificate', icon: BadgeCheck, path: '/dashboard/certificate' },
   { label: 'About', icon: Info, path: '/dashboard/about' },
@@ -115,6 +115,16 @@ const benefits = [
 
 const cityLinks = ['Tokyo', 'Osaka', 'Hong Kong', 'Kyoto', 'Bangkok', 'Dubai', 'Taipei', 'Seoul', 'Singapore', 'Paris'];
 const stayLinks = ['Hotels', 'Beach resorts', 'Boutique stays', 'Family hotels', 'Serviced apartments', 'City breaks', 'Mountain stays', 'Luxury resorts'];
+const topAttractions = [
+  'Grand Canyon',
+  'Universal Studios Hollywood',
+  'Yosemite National Park',
+  'Statue of Liberty',
+  'Upper Antelope Canyon',
+  'Summit One Vanderbilt',
+  'Alcatraz Island',
+  'Niagara Falls USA',
+];
 
 function photoUrl(image: string, width = 620) {
   return `https://images.unsplash.com/${image}?auto=format&fit=crop&w=${width}&q=85`;
@@ -277,6 +287,18 @@ export default function KlookHomeContent({
                   <p>Compare the deposit, daily tasks, profit rate, and benefits for all five VIP levels.</p>
                 </div>
               </div>
+              <nav className="klook-home__membership-level-nav" aria-label="VIP levels">
+                {membershipLevels.map(({ level, label }) => (
+                  <a
+                    key={level}
+                    href={`#membership-${level}`}
+                    className={currentLevel === level ? 'is-current' : ''}
+                    aria-current={currentLevel === level ? 'true' : undefined}
+                  >
+                    {label}
+                  </a>
+                ))}
+              </nav>
               <div className="klook-home__membership-grid">
                 {membershipLevels.map(({ level, label }) => {
                   const row = membershipRows.find(item => item.level.toLowerCase() === MEMBERSHIP_LABELS[level].toLowerCase());
@@ -292,12 +314,16 @@ export default function KlookHomeContent({
                   const visibleBenefits = [
                     benefits[0] ?? fallbackBenefits[0],
                     benefits[1] ?? fallbackBenefits[1],
-                    `Profits of ${rate} per Product - ${dailyTasks} products per set`,
+                    `Hospitality rewards of ${rate} per completed stay review - ${dailyTasks} reviews per set`,
                     benefits[3] ?? fallbackBenefits[3],
                     ...benefits.slice(4),
                   ].filter((benefit): benefit is string => !!benefit);
                   return (
-                    <article className={`klook-home__member-card${isCurrent ? ' is-current' : ''}`} key={level}>
+                    <article
+                      id={`membership-${level}`}
+                      className={`klook-home__member-card${isCurrent ? ' is-current' : ''}`}
+                      key={level}
+                    >
                       <div className="klook-home__member-top">
                         <div className="klook-home__member-ribbon">
                           <Crown aria-hidden="true" />
@@ -436,6 +462,24 @@ export default function KlookHomeContent({
                 </a>
               );
             })}
+          </div>
+        </section>
+
+        <section className="klook-home__section klook-home__attractions" aria-labelledby="top-attractions-title">
+          <div className="klook-home__section-heading">
+            <div>
+              <p className="klook-home__section-kicker">Unforgettable experiences</p>
+              <h2 id="top-attractions-title">Top attractions in United States</h2>
+            </div>
+          </div>
+          <div className="klook-home__attraction-list">
+            {topAttractions.map((attraction, index) => (
+              <a href="#popular-destinations" className="klook-home__attraction-chip" key={attraction}>
+                <span>{index + 1}</span>
+                <span>{attraction}</span>
+                <ArrowRight size={14} aria-hidden="true" />
+              </a>
+            ))}
           </div>
         </section>
 

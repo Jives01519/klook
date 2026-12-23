@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import slideEcommerce from '@/assets/slide-ecommerce.png';
-import slideDevices from '@/assets/slide-devices.png';
-
-const slides = [slideEcommerce, slideDevices];
+const slides = [
+  'https://images.unsplash.com/photo-1582719508461-905c673771fd?w=1600&h=900&fit=crop',
+  'https://images.unsplash.com/photo-1590490360182-c33d57733427?w=1600&h=900&fit=crop',
+];
 
 export default function ExpertiseSection() {
   const [current, setCurrent] = useState(0);
@@ -22,7 +22,7 @@ export default function ExpertiseSection() {
           <motion.img
             key={current}
             src={slides[current]}
-            alt={`Case study ${current + 1}`}
+            alt={`Hotel stay inspiration ${current + 1}`}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}

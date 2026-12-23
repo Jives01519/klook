@@ -1,5 +1,8 @@
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
+import { useEffect, useState } from 'react';
+import { fetchProfile } from '@/lib/profileStore';
+import { loadSubmissions } from '@/lib/submissionStore';
 import {
   Sidebar,
   SidebarContent,
@@ -31,28 +34,80 @@ import {
 
 const menuItems = [
   { title: 'Home', url: '/dashboard', icon: Home },
-  { title: 'Balance', url: '/dashboard/wallet', icon: Wallet },
-  { title: "Today's profit", url: '/dashboard/records', icon: TrendingUp },
-  { title: 'Starting', url: '/dashboard/submit', icon: Send },
-  { title: 'Deposit', url: '/dashboard/wallet', icon: ArrowDownToLine },
-  { title: 'Withdraw', url: '/dashboard/wallet', icon: ArrowUpFromLine },
-  { title: 'Records', url: '/dashboard/records', icon: FileText },
-  { title: 'Daily Check Events', url: '/dashboard/rewards', icon: CalendarCheck },
+  { title: 'Balance', url: '/dashboard/balance', icon: Wallet },
+  { title: "Today's profit", url: '/dashboard/profit', icon: TrendingUp },
+  { title: 'Hotel Booking', url: '/dashboard/submit', icon: Send },
+  { title: 'Deposit', url: '/dashboard/wallet/deposit', icon: ArrowDownToLine },
+  { title: 'Withdraw', url: '/dashboard/wallet/withdraw', icon: ArrowUpFromLine },
+  { title: 'Hotel Stay Records', url: '/dashboard/records', icon: FileText },
+  { title: 'Hospitality Rewards', url: '/dashboard/rewards', icon: CalendarCheck },
   { title: 'Notifications', url: '/dashboard/notifications', icon: Bell },
-  { title: 'Customer Service', url: '/dashboard/faq', icon: Headset },
+  { title: 'Hotel Support', url: '/dashboard/faq', icon: Headset },
   { title: 'Profile', url: '/dashboard/profile', icon: Settings },
 ];
 
 const profileMenuItems = menuItems.filter(item =>
-  item.title !== 'Daily Check Events' && item.title !== 'Notifications',
+  item.title !== 'Hospitality Rewards' && item.title !== 'Notifications',
 );
 
 const bottomNavItems = [
   { title: 'Home', url: '/dashboard', icon: Home },
-  { title: 'Starting', url: '/dashboard/submit', icon: Send },
-  { title: 'History', url: '/dashboard/records', icon: FileText },
+  { title: 'Hotel Booking', url: '/dashboard/submit', icon: Send },
+  { title: 'Stay History', url: '/dashboard/records', icon: FileText },
   { title: 'More', url: '/dashboard/more', icon: MoreHorizontal },
 ];
+
+function useAccountSummary() {
+  const { user } = useAuth();
+  const [balance, setBalance] = useState(0);
+  const [profit, setProfit] = useState(0);
+
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+
+    const loadSummary = async () => {
+      const [profile, submissions] = await Promise.all([
+        fetchProfile(user.id),
+        loadSubmissions(user.id),
+      ]);
+      if (!active) return;
+      setBalance(profile?.balance ?? 0);
+      const today = new Date().toISOString().split('T')[0];
+      setProfit(submissions
+        .filter(submission => submission.submittedAt?.startsWith(today))
+        .reduce((total, submission) => total + submission.profit, 0));
+    };
+
+    void loadSummary();
+    return () => {
+      active = false;
+    };
+  }, [user]);
+
+  return { balance, profit };
+}
+
+function GoBackToHome() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  if (location.pathname === '/dashboard') return null;
+
+  return (
+    <div className="mb-4 flex justify-end">
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="gap-2 border-2 font-bold"
+        onClick={() => navigate('/dashboard')}
+      >
+        <Home className="h-4 w-4" />
+        Go back to Home
+      </Button>
+    </div>
+  );
+}
 
 function BottomNav() {
   const location = useLocation();
@@ -83,6 +138,7 @@ function TabletHeader({ showNavigation }: { showNavigation: boolean }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const { balance, profit } = useAccountSummary();
 
   const menu = (
     <DropdownMenu>
@@ -94,7 +150,14 @@ function TabletHeader({ showNavigation }: { showNavigation: boolean }) {
       <DropdownMenuContent align="start" className="w-56">
         {menuItems.map(item => (
           <DropdownMenuItem key={item.title} onSelect={() => navigate(item.url)} className={location.pathname === item.url ? 'bg-orange-50 text-primary' : ''}>
-            <item.icon className="mr-2 h-4 w-4" /> {item.title}
+            <item.icon className="mr-2 h-4 w-4" />
+            <span className="flex-1">{item.title}</span>
+            {item.title === 'Balance' && (
+              <span className="ml-3 text-xs font-bold text-destructive">${balance.toFixed(2)}</span>
+            )}
+            {item.title === "Today's profit" && (
+              <span className="ml-3 text-xs font-bold text-destructive">${profit.toFixed(2)}</span>
+            )}
           </DropdownMenuItem>
         ))}
         <DropdownMenuSeparator />
@@ -115,6 +178,7 @@ function DashboardSidebar() {
   const collapsed = state === 'collapsed';
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const { balance, profit } = useAccountSummary();
 
   const handleLogout = async () => {
     await logout();
@@ -142,6 +206,12 @@ function DashboardSidebar() {
                     >
                       <item.icon className="mr-2 h-4 w-4" />
                       {!collapsed && <span>{item.title}</span>}
+                      {!collapsed && item.title === 'Balance' && (
+                        <span className="ml-auto text-xs font-bold text-destructive">${balance.toFixed(2)}</span>
+                      )}
+                      {!collapsed && item.title === "Today's profit" && (
+                        <span className="ml-auto text-xs font-bold text-destructive">${profit.toFixed(2)}</span>
+                      )}
                     </NavLink>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -177,6 +247,7 @@ export default function DashboardLayout() {
       <div className="klook-app-theme flex min-h-screen w-full flex-col overflow-x-hidden bg-white text-foreground">
         {!isFullScreenDashboardPage && <KlookHeader user={user} />}
         <main className={`flex-1 overflow-x-hidden ${isHome || isFullScreenDashboardPage ? '' : 'p-4'} pb-20`}>
+          {!isHome && <GoBackToHome />}
           <Outlet />
         </main>
         <BottomNav />
@@ -189,6 +260,7 @@ export default function DashboardLayout() {
       <div className="klook-app-theme flex min-h-screen w-full flex-col overflow-x-hidden bg-white text-foreground">
         {!isFullScreenDashboardPage && <TabletHeader showNavigation={showAccountSidebar} />}
         <main className={`flex-1 overflow-x-hidden ${isHome || isFullScreenDashboardPage ? '' : 'p-4 sm:p-6'}`}>
+          {!isHome && <GoBackToHome />}
           <Outlet />
         </main>
       </div>
@@ -202,6 +274,7 @@ export default function DashboardLayout() {
         <div className="flex min-w-0 flex-1 flex-col">
           {!showAccountSidebar && !isFullScreenDashboardPage && <KlookHeader user={user} />}
           <main className={`flex-1 overflow-x-hidden ${isHome || isFullScreenDashboardPage ? '' : 'p-4 sm:p-6'}`}>
+            {!isHome && <GoBackToHome />}
             <Outlet />
           </main>
         </div>

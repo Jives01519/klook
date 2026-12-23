@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import { Star, DollarSign, Package, Clock } from 'lucide-react';
+import { Star, DollarSign, BedDouble, Clock } from 'lucide-react';
 import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -64,7 +64,7 @@ export default function Records() {
 
     // If balance is negative and admin hasn't cleared it, redirect to deposit
     if (hasNegativeBalance && !negativeCleared) {
-      navigate('/dashboard/wallet');
+      navigate('/dashboard/wallet/deposit');
       return;
     }
 
@@ -111,7 +111,7 @@ export default function Records() {
     }
 
     clearPendingProduct(user.id);
-    toast.success(`Pending product submitted! Earned $${pendingProduct.profit.toFixed(2)}`);
+    toast.success(`Pending hotel stay review submitted! Earned $${pendingProduct.profit.toFixed(2)}`);
     setShowPendingDialog(false);
     setUserRating(0);
     setUserReview('');
@@ -127,8 +127,8 @@ export default function Records() {
   return (
     <div className="space-y-6 animate-fade-in">
       <div>
-        <h1 className="font-display text-2xl font-bold">Submission Records</h1>
-        <p className="text-muted-foreground text-sm mt-1">View all your product submissions</p>
+        <h1 className="font-display text-2xl font-bold">Hotel Stay Records</h1>
+        <p className="text-muted-foreground text-sm mt-1">Review your hotel booking activity and hospitality rewards</p>
       </div>
 
       {/* Summary Stats - 3 columns */}
@@ -136,8 +136,8 @@ export default function Records() {
         <Card className="card-elevated">
           <CardContent className="pt-4 pb-4 text-center">
             <div className="flex items-center justify-center gap-1.5 mb-1">
-              <Package className="h-4 w-4 text-primary" />
-              <p className="text-[10px] font-bold uppercase tracking-wider text-primary">Total Submitted</p>
+              <BedDouble className="h-4 w-4 text-primary" />
+              <p className="text-[10px] font-bold uppercase tracking-wider text-primary">Stay reviews</p>
             </div>
             <p className="text-2xl font-black font-display">{submissions.length}</p>
           </CardContent>
@@ -164,7 +164,7 @@ export default function Records() {
         </Card>
       </div>
 
-      {/* Pending Product Card - Tappable */}
+      {/* Pending hotel stay card */}
       {pendingProduct && (
         <button onClick={openPendingSubmit} className="w-full text-left">
           <Card className="card-elevated border-amber-500/30 bg-amber-500/5 hover:bg-amber-500/10 transition-colors cursor-pointer">
@@ -172,39 +172,39 @@ export default function Records() {
               <div className="flex items-center gap-2 mb-2">
                 <Clock className="h-4 w-4 text-amber-500" />
                 <p className="text-xs font-bold text-amber-600 uppercase">
-                  {pendingProduct.isPremium && pendingProduct.secondProduct ? '🎁 Premium Combo - Tap to submit' : 'Pending - Tap to submit'}
+                  {pendingProduct.isPremium && pendingProduct.secondProduct ? '🎁 Premium Stay Bundle - Tap to review' : 'Pending Hotel Stay - Tap to review'}
                 </p>
               </div>
               {pendingProduct.isPremium && pendingProduct.secondProduct ? (
                 <div className="space-y-2">
                   <div className="flex gap-3">
                     <div className="flex-shrink-0 w-16 h-16 rounded-lg overflow-hidden border">
-                      <img src={pendingProduct.productImage} alt="Product 1" className="w-full h-full object-cover" />
+                      <img src={pendingProduct.productImage} alt="Hotel stay 1" className="w-full h-full object-cover" />
                     </div>
                     <div className="flex-1 min-w-0">
                       <h3 className="font-display text-sm font-bold line-clamp-1">{pendingProduct.productName.split(' + ')[0]}</h3>
                       <p className="text-xs text-muted-foreground mt-0.5">
-                        Cost: <span className="font-semibold text-foreground">${pendingProduct.cost.toFixed(2)}</span>
+                        Stay cost: <span className="font-semibold text-foreground">${pendingProduct.cost.toFixed(2)}</span>
                       </p>
                     </div>
                   </div>
                   <div className="flex gap-3">
                     <div className="flex-shrink-0 w-16 h-16 rounded-lg overflow-hidden border">
-                      <img src={pendingProduct.secondProduct.image} alt="Product 2" className="w-full h-full object-cover" />
+                      <img src={pendingProduct.secondProduct.image} alt="Hotel stay 2" className="w-full h-full object-cover" />
                     </div>
                     <div className="flex-1 min-w-0">
                       <h3 className="font-display text-sm font-bold line-clamp-1">{pendingProduct.secondProduct.name}</h3>
                       <p className="text-xs text-muted-foreground mt-0.5">
-                        Cost: <span className="font-semibold text-foreground">${pendingProduct.secondProduct.cost.toFixed(2)}</span>
+                        Stay cost: <span className="font-semibold text-foreground">${pendingProduct.secondProduct.cost.toFixed(2)}</span>
                       </p>
                     </div>
                   </div>
                   <p className="text-xs text-muted-foreground border-t pt-1">
-                    Combined: <span className="font-semibold text-foreground">${(pendingProduct.cost + pendingProduct.secondProduct.cost).toFixed(2)}</span>
+                    Combined stay cost: <span className="font-semibold text-foreground">${(pendingProduct.cost + pendingProduct.secondProduct.cost).toFixed(2)}</span>
                     <span className="mx-1.5">•</span>
                     Profit: <span className="font-semibold text-green-600">${pendingProduct.profit.toFixed(2)}</span>
                   </p>
-                  <p className="text-[10px] text-amber-600 font-medium">Tap to submit this premium combo</p>
+                  <p className="text-[10px] text-amber-600 font-medium">Tap to review this premium stay bundle</p>
                 </div>
               ) : (
                 <div className="flex gap-3">
@@ -214,11 +214,11 @@ export default function Records() {
                   <div className="flex-1 min-w-0">
                     <h3 className="font-display text-sm font-bold line-clamp-1">{pendingProduct.productName}</h3>
                     <p className="text-xs text-muted-foreground mt-0.5">
-                      Cost: <span className="font-semibold text-foreground">${pendingProduct.cost.toFixed(2)}</span>
+                      Stay cost: <span className="font-semibold text-foreground">${pendingProduct.cost.toFixed(2)}</span>
                       <span className="mx-1.5">•</span>
                       Profit: <span className="font-semibold text-green-600">${pendingProduct.profit.toFixed(2)}</span>
                     </p>
-                    <p className="text-[10px] text-amber-600 mt-1 font-medium">Tap to submit this product</p>
+                    <p className="text-[10px] text-amber-600 mt-1 font-medium">Tap to review this hotel stay</p>
                   </div>
                 </div>
               )}
@@ -231,8 +231,8 @@ export default function Records() {
       {submissions.length === 0 && !pendingProduct ? (
         <Card className="card-elevated">
           <CardContent className="py-12 text-center">
-            <Package className="h-12 w-12 mx-auto text-muted-foreground/30 mb-3" />
-            <p className="text-muted-foreground">No submissions yet. Start submitting tasks!</p>
+            <BedDouble className="h-12 w-12 mx-auto text-muted-foreground/30 mb-3" />
+            <p className="text-muted-foreground">No hotel stay reviews yet. Start a hotel booking review to begin.</p>
           </CardContent>
         </Card>
       ) : (
@@ -253,7 +253,7 @@ export default function Records() {
                     </div>
                     <div className="mt-1 space-y-0.5">
                       <p className="text-xs text-muted-foreground">
-                        Cost: <span className="font-semibold text-foreground">${sub.cost.toFixed(2)}</span>
+                        Room rate / stay cost: <span className="font-semibold text-foreground">${sub.cost.toFixed(2)}</span>
                         <span className="mx-2">•</span>
                         Profit: <span className="font-semibold text-green-600">${sub.profit.toFixed(2)}</span>
                       </p>
@@ -287,7 +287,7 @@ export default function Records() {
       {/* Pending Submission Dialog */}
       <Dialog open={showPendingDialog} onOpenChange={setShowPendingDialog}>
         <DialogContent className="w-[100vw] h-[100vh] max-w-[100vw] max-h-[100vh] sm:w-full sm:max-w-lg sm:h-auto sm:max-h-[95vh] p-0 overflow-y-auto bg-background border-0 sm:border sm:rounded-lg rounded-none" aria-describedby={undefined}>
-          <DialogTitle className="sr-only">Pending Product Submission</DialogTitle>
+          <DialogTitle className="sr-only">Pending Hotel Stay Review</DialogTitle>
           {pendingProduct && (
             <div className="text-center">
               {pendingProduct.isPremium && pendingProduct.secondProduct ? (
@@ -299,31 +299,31 @@ export default function Records() {
                     {pendingProduct.productName.split(' + ')[0]} + {pendingProduct.secondProduct.name}
                   </h2>
 
-                  {/* Product 1 */}
+                  {/* First hotel stay */}
                   <div className="px-5 pt-3">
                     <div className="flex items-start gap-3">
                       <div className="rounded-xl overflow-hidden border shadow-md w-24 h-24 flex-shrink-0">
-                        <img src={pendingProduct.productImage} alt="Product 1" className="w-full h-full object-cover" />
+                        <img src={pendingProduct.productImage} alt="Hotel stay 1" className="w-full h-full object-cover" />
                       </div>
                       <div className="text-left space-y-1 pt-1 flex-1 min-w-0">
                         <p className="text-sm font-semibold truncate">{pendingProduct.productName.split(' + ')[0]}</p>
                         <p className="text-sm text-muted-foreground">
-                          Cost: <span className="font-bold text-foreground">${pendingProduct.cost.toFixed(2)}</span>
+                          Stay cost: <span className="font-bold text-foreground">${pendingProduct.cost.toFixed(2)}</span>
                         </p>
                       </div>
                     </div>
                   </div>
 
-                  {/* Product 2 */}
+                  {/* Second hotel stay */}
                   <div className="px-5 pt-3">
                     <div className="flex items-start gap-3">
                       <div className="rounded-xl overflow-hidden border shadow-md w-24 h-24 flex-shrink-0">
-                        <img src={pendingProduct.secondProduct.image} alt="Product 2" className="w-full h-full object-cover" />
+                        <img src={pendingProduct.secondProduct.image} alt="Hotel stay 2" className="w-full h-full object-cover" />
                       </div>
                       <div className="text-left space-y-1 pt-1 flex-1 min-w-0">
                         <p className="text-sm font-semibold truncate">{pendingProduct.secondProduct.name}</p>
                         <p className="text-sm text-muted-foreground">
-                          Cost: <span className="font-bold text-foreground">${pendingProduct.secondProduct.cost.toFixed(2)}</span>
+                          Stay cost: <span className="font-bold text-foreground">${pendingProduct.secondProduct.cost.toFixed(2)}</span>
                         </p>
                       </div>
                     </div>
@@ -333,7 +333,7 @@ export default function Records() {
                   <div className="px-5 pt-3 pb-2 space-y-1">
                     <div className="border-t pt-3 space-y-1">
                       <p className="text-sm text-muted-foreground">
-                        Combined Cost: <span className="font-bold text-foreground">${(pendingProduct.cost + pendingProduct.secondProduct.cost).toFixed(2)}</span>
+                        Combined stay cost: <span className="font-bold text-foreground">${(pendingProduct.cost + pendingProduct.secondProduct.cost).toFixed(2)}</span>
                       </p>
                       <p className="text-sm text-muted-foreground">
                         Profit: <span className="font-bold text-green-600">${pendingProduct.profit.toFixed(2)}</span>
@@ -347,7 +347,7 @@ export default function Records() {
               ) : (
                 <>
                   <div className="bg-amber-500/10 border-b border-amber-500/20 px-5 py-2">
-                    <p className="text-xs font-bold text-amber-600 uppercase tracking-wider">⚠ Pending Product</p>
+                    <p className="text-xs font-bold text-amber-600 uppercase tracking-wider">⚠ Pending Hotel Stay</p>
                   </div>
                   <h2 className="font-display text-lg font-bold pt-5 px-5">{pendingProduct.productName}</h2>
                   <div className="px-8 py-4">
@@ -357,7 +357,7 @@ export default function Records() {
                   </div>
                   <div className="space-y-1 px-5 pb-3">
                     <p className="text-sm text-muted-foreground">
-                      Cost: <span className="font-bold text-foreground">${pendingProduct.cost.toFixed(2)}</span>
+                      Room rate / stay cost: <span className="font-bold text-foreground">${pendingProduct.cost.toFixed(2)}</span>
                     </p>
                     <p className="text-sm text-muted-foreground">
                       Profit: <span className="font-bold text-green-600">${pendingProduct.profit.toFixed(2)}</span>
@@ -371,7 +371,7 @@ export default function Records() {
 
               <div className="border-t mx-5" />
               <div className="px-5 pt-3 pb-2">
-                <p className="text-sm text-muted-foreground mb-2">Rating (optional):</p>
+                <p className="text-sm text-muted-foreground mb-2">Guest stay rating (optional):</p>
                 <div className="flex justify-center gap-1">
                   {[1, 2, 3, 4, 5].map(star => (
                     <button key={star} onClick={() => setUserRating(prev => prev === star ? 0 : star)} className="focus:outline-none">
@@ -381,8 +381,8 @@ export default function Records() {
                 </div>
               </div>
               <div className="px-5 pb-4">
-                <p className="text-sm text-muted-foreground mb-2">Review (optional):</p>
-                <Textarea value={userReview} onChange={e => setUserReview(e.target.value)} placeholder="Share your thoughts..." className="text-sm min-h-[60px]" />
+                <p className="text-sm text-muted-foreground mb-2">Guest stay review (optional):</p>
+                <Textarea value={userReview} onChange={e => setUserReview(e.target.value)} placeholder="Share your stay feedback..." className="text-sm min-h-[60px]" />
               </div>
               <div className="px-5 pb-5">
                 {hasNegativeBalance && !negativeCleared ? (

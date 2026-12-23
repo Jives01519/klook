@@ -127,7 +127,7 @@ export default function Notifications() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="font-display text-2xl font-bold">Notifications</h1>
-          <p className="text-muted-foreground text-sm mt-1">Stay updated with announcements and alerts</p>
+          <p className="text-muted-foreground text-sm mt-1">Stay updated with hotel partnership news, stay review announcements, and hospitality rewards</p>
         </div>
         <div className="flex items-center gap-2">
           {unreadCount > 0 && <Badge className="bg-primary text-primary-foreground">{unreadCount} unread</Badge>}

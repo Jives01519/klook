@@ -11,9 +11,9 @@ import {
 } from '@/lib/userStore';
 
 const supportAgents = [
-  { name: 'Customer Service 1', response: '< 1 min' },
-  { name: 'Customer Service 2', response: '< 2 mins' },
-  { name: 'Customer Service 3', response: '< 2 mins' },
+  { name: 'Hotel Support 1', response: '< 1 min' },
+  { name: 'Hotel Support 2', response: '< 2 mins' },
+  { name: 'Hotel Support 3', response: '< 2 mins' },
 ];
 
 function telegramHref(value: string): string {
@@ -133,9 +133,9 @@ export default function FAQ() {
     <div className="mx-auto max-w-[1200px] space-y-6 animate-fade-in">
       <header className="relative isolate flex min-h-[190px] items-center overflow-hidden rounded-3xl bg-gradient-to-r from-orange-50 via-orange-50 to-orange-100 px-6 py-8 sm:px-8 lg:min-h-[218px] lg:px-8">
         <div className="relative z-10 max-w-2xl">
-          <h1 className="font-display text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">Customer Service</h1>
+          <h1 className="font-display text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">Hotel &amp; Stay Support</h1>
           <p className="mt-2 max-w-xl text-sm leading-6 text-slate-600 sm:text-base">
-            Need assistance? Connect with our dedicated support team 24/7 via Telegram or WhatsApp.
+            Need help with a hotel listing, stay review, or hospitality reward? Connect with our support team 24/7 via Telegram or WhatsApp.
           </p>
         </div>
         <div aria-hidden="true" className="absolute -right-10 top-1/2 hidden h-72 w-72 -translate-y-1/2 rounded-full border-[34px] border-orange-100/70 sm:block" />
