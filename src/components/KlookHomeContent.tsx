@@ -348,18 +348,6 @@ export default function KlookHomeContent({
                   <p>Compare the deposit, daily tasks, profit rate, and benefits for all five VIP levels.</p>
                 </div>
               </div>
-              <nav className="klook-home__membership-level-nav" aria-label="VIP levels">
-                {membershipLevels.map(({ level, label }) => (
-                  <a
-                    key={level}
-                    href={`#membership-${level}`}
-                    className={currentLevel === level ? 'is-current' : ''}
-                    aria-current={currentLevel === level ? 'true' : undefined}
-                  >
-                    {label}
-                  </a>
-                ))}
-              </nav>
               <div className="klook-home__membership-grid">
                 {membershipLevels.map(({ level, label }) => {
                   const row = membershipRows.find(item => item.level.toLowerCase() === MEMBERSHIP_LABELS[level].toLowerCase());

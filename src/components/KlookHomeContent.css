@@ -262,14 +262,10 @@
 
 .klook-home__membership-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
   max-width: 1280px;
   gap: 18px;
   margin: 0 auto;
-}
-
-.klook-home__membership-level-nav {
-  display: none;
 }
 
 .klook-home__member-card {
@@ -295,27 +291,29 @@
 
 .klook-home__member-ribbon {
   display: flex;
-  width: min(320px, 48%);
+  width: min(320px, 56%);
   flex: 0 0 auto;
   align-items: center;
-  gap: 18px;
+  gap: 12px;
   clip-path: polygon(0 0, 100% 0, 90% 100%, 0 100%);
   background: linear-gradient(110deg, #ff6900, #ff8a00);
-  padding: 0 38px 0 28px;
+  padding: 0 28px 0 18px;
   color: #fff;
 }
 
 .klook-home__member-ribbon svg {
-  width: 42px;
-  height: 42px;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
   fill: currentColor;
   stroke-width: 1.8;
 }
 
 .klook-home__member-ribbon strong {
-  font-size: 34px;
+  font-size: clamp(22px, 2.6vw, 32px);
   font-weight: 850;
   line-height: 1;
+  white-space: nowrap;
 }
 
 .klook-home__status {
@@ -360,9 +358,12 @@
   position: relative;
   display: flex;
   min-width: 0;
+  flex-direction: column;
   align-items: center;
-  gap: 20px;
-  padding: 20px 10px;
+  justify-content: center;
+  gap: 8px;
+  padding: 18px 6px;
+  text-align: center;
 }
 
 .klook-home__member-stats div + div {
@@ -381,8 +382,8 @@
 
 .klook-home__member-stat-icon {
   display: grid;
-  width: 72px;
-  height: 72px;
+  width: 56px;
+  height: 56px;
   flex: 0 0 auto;
   place-items: center;
   border-radius: 50%;
@@ -391,13 +392,13 @@
 }
 
 .klook-home__member-stat-icon svg {
-  width: 32px;
-  height: 32px;
+  width: 27px;
+  height: 27px;
 }
 
 .klook-home__member-stats > div > span:last-child > span {
   color: #637594;
-  font-size: 21px;
+  font-size: clamp(12px, 1.4vw, 16px);
   line-height: 1.2;
 }
 
@@ -405,9 +406,10 @@
   display: block;
   margin-top: 2px;
   color: #102b67;
-  font-size: 32px;
+  font-size: clamp(18px, 2vw, 26px);
   font-weight: 850;
   letter-spacing: -0.03em;
+  white-space: nowrap;
 }
 
 .klook-home__member-benefits {
@@ -1077,42 +1079,7 @@
   }
 
   .klook-home__membership-grid {
-    grid-template-columns: 1fr;
     gap: 10px;
-  }
-
-  .klook-home__membership-level-nav {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-    margin: 0 0 12px;
-  }
-
-  .klook-home__membership-level-nav a {
-    display: flex;
-    min-width: 0;
-    min-height: 40px;
-    align-items: center;
-    justify-content: center;
-    padding: 7px 4px;
-    border: 1px solid #ffd8c6;
-    border-radius: 10px;
-    background: #fff;
-    color: #102b67;
-    font-size: 12px;
-    font-weight: 800;
-    text-align: center;
-  }
-
-  .klook-home__membership-level-nav a.is-current {
-    border-color: #ff8a00;
-    background: #fff0e4;
-    color: #c94b00;
-  }
-
-  .klook-home__membership-level-nav a:focus-visible {
-    outline: 2px solid #c94b00;
-    outline-offset: 2px;
   }
 
   .klook-home__member-top {
@@ -1136,7 +1103,7 @@
   .klook-home__status {
     gap: 4px;
     margin-right: 6px;
-    font-size: 9px;
+    font-size: 11px;
   }
 
   .klook-home__status.is-current {
@@ -1176,7 +1143,7 @@
   }
 
   .klook-home__member-stats > div > span:last-child > span {
-    font-size: 10px;
+    font-size: 11px;
   }
 
   .klook-home__member-stats strong {
