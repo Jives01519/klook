@@ -743,74 +743,76 @@ export default function TaskSubmission() {
 
   return (
     <div className="starting-page animate-fade-in">
-      <header className="starting-page__header">
-        <Button type="button" variant="outline" onClick={() => navigate('/dashboard')} className="starting-page__back">
-          <ArrowLeft aria-hidden="true" />
-          <span>Go Back</span>
-        </Button>
-        <div className="starting-page__title">
-          <BedDouble aria-hidden="true" />
-          <div>
-            <h1>Hotel Booking</h1>
-            <p>Find the perfect stay for your next trip</p>
+      <div className="starting-page__surface">
+        <header className="starting-page__header">
+          <Button type="button" variant="outline" onClick={() => navigate('/dashboard')} className="starting-page__back">
+            <ArrowLeft aria-hidden="true" />
+            <span>Go Back</span>
+          </Button>
+          <div className="starting-page__title">
+            <BedDouble aria-hidden="true" />
+            <div>
+              <h1>Hotel Booking</h1>
+              <p>Find the perfect stay for your next trip</p>
+            </div>
           </div>
-        </div>
-      </header>
+        </header>
 
-      <div className="starting-summary">
-        <div className="starting-summary__item starting-summary__item--balance">
-          <span className="starting-summary__icon starting-summary__icon--balance"><Wallet aria-hidden="true" strokeWidth={2.8} /></span>
-          <div>
-            <p>Balance</p>
-            <strong className={balance < 0 ? 'is-negative' : ''}>${balance.toFixed(2)}</strong>
+        <div className="starting-summary">
+          <div className="starting-summary__item starting-summary__item--balance">
+            <span className="starting-summary__icon starting-summary__icon--balance"><Wallet aria-hidden="true" strokeWidth={2.8} /></span>
+            <div>
+              <p>Balance</p>
+              <strong className={balance < 0 ? 'is-negative' : ''}>${balance.toFixed(2)}</strong>
+            </div>
+          </div>
+          <div className="starting-summary__item starting-summary__item--profit">
+            <span className="starting-summary__icon starting-summary__icon--profit">
+              <span className="starting-summary__coin"><DollarSign aria-hidden="true" strokeWidth={2.8} /></span>
+            </span>
+            <div>
+              <p>Profit</p>
+              <strong>${todayEarnings.toFixed(2)}</strong>
+            </div>
+          </div>
+          <div className="starting-summary__item starting-summary__item--frozen">
+            <span className="starting-summary__icon starting-summary__icon--frozen"><Snowflake aria-hidden="true" strokeWidth={2.6} /></span>
+            <div>
+              <p>Frozen</p>
+              <strong>${onHold.toFixed(2)}</strong>
+            </div>
           </div>
         </div>
-        <div className="starting-summary__item starting-summary__item--profit">
-          <span className="starting-summary__icon starting-summary__icon--profit">
-            <span className="starting-summary__coin"><DollarSign aria-hidden="true" strokeWidth={2.8} /></span>
-          </span>
-          <div>
-            <p>Profit</p>
-            <strong>${todayEarnings.toFixed(2)}</strong>
-          </div>
-        </div>
-        <div className="starting-summary__item starting-summary__item--frozen">
-          <span className="starting-summary__icon starting-summary__icon--frozen"><Snowflake aria-hidden="true" strokeWidth={2.6} /></span>
-          <div>
-            <p>Frozen</p>
-            <strong>${onHold.toFixed(2)}</strong>
-          </div>
-        </div>
-      </div>
 
-      <section className="starting-hotels-panel">
-        <h2><span><Star aria-hidden="true" /></span>Top Rated &amp; Top Booked Hotels</h2>
-        <div className="starting-hotel-orbit">
-          {visibleHotels.map(hotel => (
-            <article key={hotel.name} className="starting-hotel-orbit__card">
-              <img
-                src={`https://images.unsplash.com/${hotel.image}?auto=format&fit=crop&w=720&q=85`}
-                alt={hotel.name}
-                loading="lazy"
-                onError={event => { event.currentTarget.src = '/hotels/room-placeholder.svg'; }}
-              />
-              <div className="starting-hotel-orbit__details">
-                <h3>{hotel.name}</h3>
-                <p><MapPin aria-hidden="true" />{hotel.location}<span className="starting-hotel-orbit__divider">|</span><Star aria-hidden="true" />{hotel.rating} ({hotel.reviews})</p>
-                <strong>${hotel.price.toFixed(2)}</strong>
-              </div>
-            </article>
-          ))}
+        <section className="starting-hotels-panel">
+          <h2><span><Star aria-hidden="true" /></span>Top Rated &amp; Top Booked Hotels</h2>
+          <div className="starting-hotel-orbit">
+            {visibleHotels.map(hotel => (
+              <article key={hotel.name} className="starting-hotel-orbit__card">
+                <img
+                  src={`https://images.unsplash.com/${hotel.image}?auto=format&fit=crop&w=720&q=85`}
+                  alt={hotel.name}
+                  loading="lazy"
+                  onError={event => { event.currentTarget.src = '/hotels/room-placeholder.svg'; }}
+                />
+                <div className="starting-hotel-orbit__details">
+                  <h3>{hotel.name}</h3>
+                  <p><MapPin aria-hidden="true" />{hotel.location}<span className="starting-hotel-orbit__divider">|</span><Star aria-hidden="true" />{hotel.rating} ({hotel.reviews})</p>
+                  <strong>${hotel.price.toFixed(2)}</strong>
+                </div>
+              </article>
+            ))}
+          </div>
           <Button
             onClick={handleStart}
             disabled={submitted >= limit || isProcessing || showProduct}
-            className="starting-hotel-orbit__start group"
+            className="starting-hotel-orbit__start"
           >
-            <span className="relative">Start</span>
+            <span>Start</span>
             <span className="starting-hotel-orbit__count">{Math.min(submitted, limit)}/{limit}</span>
           </Button>
-        </div>
-      </section>
+        </section>
+      </div>
 
       {/* Hotel Stay Review Dialog */}
       <Dialog open={showProduct} onOpenChange={handleDialogClose}>

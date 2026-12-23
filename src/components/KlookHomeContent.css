@@ -754,44 +754,161 @@
 
 .klook-home__more-card {
   display: flex;
+  min-height: 480px;
+  flex-direction: column;
   align-items: center;
-  gap: 12px;
-  padding: 17px;
+  padding: 18px 26px 28px;
   border: 1px solid var(--klook-line);
-  border-radius: 11px;
+  border-radius: 16px;
   background: #fff;
+  text-align: center;
+  box-shadow: 0 8px 28px rgb(17 24 39 / .04);
+  transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
 }
 
-.klook-home__more-card > span {
-  width: 42px;
-  height: 42px;
+.klook-home__more-card:hover {
+  transform: translateY(-4px);
+  border-color: #ffd2ba;
+  box-shadow: 0 14px 34px rgb(17 24 39 / .09);
+}
+
+.klook-home__more-card:focus-visible {
+  outline: 3px solid rgb(255 91 0 / .35);
+  outline-offset: 3px;
+}
+
+.klook-home__more-card.is-inspiration {
+  --more-accent: #e65b20;
+  --more-soft: #fff0e7;
+  --more-pale: #fff9f4;
+}
+
+.klook-home__more-card.is-savings {
+  --more-accent: #b77800;
+  --more-soft: #fff2c7;
+  --more-pale: #fffaf0;
+}
+
+.klook-home__more-card.is-sharing {
+  --more-accent: #6751c9;
+  --more-soft: #eee9ff;
+  --more-pale: #f8f6ff;
+}
+
+.klook-home__more-art {
+  position: relative;
   display: grid;
-  flex-shrink: 0;
+  width: 100%;
+  height: 230px;
+  flex: 0 0 auto;
   place-items: center;
-  border-radius: 10px;
-  color: var(--klook-orange);
-  background: #fff2ea;
+  margin-bottom: 14px;
 }
 
-.klook-home__more-card > div {
-  flex: 1;
+.klook-home__more-art::before,
+.klook-home__more-art::after {
+  position: absolute;
+  content: '';
+  border-radius: 50%;
+  background: var(--more-accent);
+  opacity: .2;
+}
+
+.klook-home__more-art::before {
+  top: 36px;
+  left: calc(50% + 83px);
+  width: 13px;
+  height: 13px;
+}
+
+.klook-home__more-art::after {
+  bottom: 32px;
+  left: calc(50% - 89px);
+  width: 9px;
+  height: 9px;
+}
+
+.klook-home__more-art-glow {
+  position: absolute;
+  width: 190px;
+  height: 190px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--more-soft) 0 59%, var(--more-pale) 60% 100%);
+}
+
+.klook-home__more-art-main {
+  position: relative;
+  display: grid;
+  width: 138px;
+  height: 138px;
+  place-items: center;
+  transform: rotate(-7deg);
+  border: 1px solid rgb(255 255 255 / .9);
+  border-radius: 44% 56% 53% 47% / 48% 43% 57% 52%;
+  background: #fff;
+  color: var(--more-accent);
+  box-shadow: 0 12px 30px rgb(17 24 39 / .1);
+}
+
+.klook-home__more-art-main svg {
+  transform: rotate(7deg);
+}
+
+.klook-home__more-art-badge {
+  position: absolute;
+  top: 34px;
+  right: calc(50% - 91px);
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--more-accent);
+  color: #fff;
+  box-shadow: 0 5px 14px rgb(17 24 39 / .12);
 }
 
 .klook-home__more-card h3 {
-  margin: 0 0 5px;
-  font-size: 13px;
+  min-height: 54px;
+  max-width: 320px;
+  margin: 0 0 9px;
+  font-size: 20px;
   font-weight: 750;
+  line-height: 1.3;
 }
 
 .klook-home__more-card p {
+  min-height: 42px;
+  max-width: 320px;
   margin: 0;
   color: var(--klook-muted);
-  font-size: 11px;
-  line-height: 1.4;
+  font-size: 14px;
+  line-height: 1.5;
 }
 
-.klook-home__more-card > svg {
-  color: #9ca3af;
+.klook-home__more-action {
+  display: inline-flex;
+  min-height: 46px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin-top: auto;
+  padding: 11px 20px;
+  border-radius: 9px;
+  background: var(--klook-orange);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 750;
+  transition: background-color .2s ease;
+}
+
+.klook-home__more-card:hover .klook-home__more-action {
+  background: #e95000;
+}
+
+.klook-home__more-action svg {
+  flex: 0 0 auto;
 }
 
 .klook-home__trust {
@@ -1140,7 +1257,8 @@
   }
 
   .klook-home__offer-grid,
-  .klook-home__stay-grid {
+  .klook-home__stay-grid,
+  .klook-home__more-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -1386,6 +1504,47 @@
   .klook-home__stay-grid,
   .klook-home__more-grid {
     grid-template-columns: 1fr;
+  }
+
+  .klook-home__more-card {
+    min-height: 410px;
+    padding: 16px 22px 24px;
+  }
+
+  .klook-home__more-art {
+    height: 180px;
+    margin-bottom: 10px;
+  }
+
+  .klook-home__more-art-glow {
+    width: 156px;
+    height: 156px;
+  }
+
+  .klook-home__more-art-main {
+    width: 116px;
+    height: 116px;
+  }
+
+  .klook-home__more-art-main svg {
+    width: 64px;
+    height: 64px;
+  }
+
+  .klook-home__more-art-badge {
+    top: 22px;
+    right: calc(50% - 77px);
+    width: 42px;
+    height: 42px;
+  }
+
+  .klook-home__more-card h3 {
+    min-height: 0;
+    font-size: 19px;
+  }
+
+  .klook-home__more-card p {
+    min-height: 0;
   }
 
   .klook-home__offer-card {

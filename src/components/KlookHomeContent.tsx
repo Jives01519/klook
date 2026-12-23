@@ -101,9 +101,9 @@ const stays = [
 ];
 
 const moreCards = [
-  { title: 'Check out the Klook blog', detail: 'Get inspired by ideas for your next stay.', icon: Compass, href: '#explore-more' },
-  { title: 'Save on stays with KlookCash', detail: 'Discover member perks and ways to save.', icon: Gift, href: '#membership-levels' },
-  { title: 'Share joy & get rewarded', detail: 'Bring your favorite travel people along.', icon: Users, href: '#offers-for-you' },
+  { title: 'Check out the Klook blog', detail: 'Get inspired by ideas for your next stay.', icon: Compass, accentIcon: MapPin, href: '#explore-more', action: 'Explore the blog', variant: 'inspiration' },
+  { title: 'Save on stays with KlookCash', detail: 'Discover member perks and ways to save.', icon: Coins, accentIcon: Star, href: '#membership-levels', action: 'Discover member perks', variant: 'savings' },
+  { title: 'Share joy & get rewarded', detail: 'Bring your favorite travel people along.', icon: Users, accentIcon: Gift, href: '#offers-for-you', action: 'See member rewards', variant: 'sharing' },
 ];
 
 const benefits = [
@@ -454,11 +454,18 @@ export default function KlookHomeContent({
             <div><p className="klook-home__section-kicker">A little more to love</p><h2>More to explore</h2></div>
           </div>
           <div className="klook-home__more-grid">
-            {moreCards.map(({ title, detail, icon: Icon, href }) => {
+            {moreCards.map(({ title, detail, icon: Icon, accentIcon: AccentIcon, href, action, variant }) => {
               const target = !showUserPanelSections && href === '#membership-levels' ? '#offers-for-you' : href;
               return (
-                <a href={target} key={title} className="klook-home__more-card">
-                  <span><Icon size={22} /></span><div><h3>{title}</h3><p>{detail}</p></div><ArrowRight size={17} />
+                <a href={target} key={title} className={`klook-home__more-card is-${variant}`}>
+                  <span className="klook-home__more-art" aria-hidden="true">
+                    <span className="klook-home__more-art-glow" />
+                    <span className="klook-home__more-art-main"><Icon size={76} strokeWidth={1.5} /></span>
+                    <span className="klook-home__more-art-badge"><AccentIcon size={21} strokeWidth={1.8} /></span>
+                  </span>
+                  <h3>{title}</h3>
+                  <p>{detail}</p>
+                  <span className="klook-home__more-action">{action}<ArrowRight size={16} /></span>
                 </a>
               );
             })}
