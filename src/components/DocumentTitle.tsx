@@ -7,6 +7,11 @@ const TITLES: Record<string, string> = {
   '/admin.html': 'Admin Sign In',
   '/signup': 'Sign Up',
   '/about': 'About',
+  '/partner': 'Hotel Partnerships',
+  '/newsroom': 'Newsroom',
+  '/blog': 'Klook Blog',
+  '/klookcash': 'KlookCash Rewards',
+  '/invite': 'Share & Get Rewards',
   '/dashboard': 'Dashboard',
   '/dashboard/submit': 'Hotel Booking',
   '/dashboard/rewards': 'Hospitality Rewards',
@@ -50,7 +55,7 @@ function titleFromPath(pathname: string): string {
 export default function DocumentTitle() {
   const { pathname } = useLocation();
   useEffect(() => {
-    const page = titleFromPath(pathname);
+    const page = pathname.startsWith('/blog/') ? 'Klook Blog Story' : titleFromPath(pathname);
     const full = page === BRAND ? BRAND : `${page} | ${BRAND}`;
     document.title = full;
     const setMeta = (selector: string, content: string) => {

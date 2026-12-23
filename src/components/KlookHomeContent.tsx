@@ -8,9 +8,7 @@ import {
   Coins,
   ChevronRight,
   Clock3,
-  Compass,
   Crown,
-  Gift,
   Home,
   Info,
   MapPin,
@@ -30,6 +28,9 @@ import { MEMBERSHIP_LIMITS, MEMBERSHIP_LABELS, type MembershipLevel } from '@/ty
 import { addUpgradeRequest, getUpgradeRequests, MEMBERSHIP_DEPOSITS } from '@/lib/upgradeStore';
 import { addTransaction } from '@/lib/transactionStore';
 import { toast } from 'sonner';
+import blogIllustration from '@/assets/more-explore-blog.png';
+import cashIllustration from '@/assets/more-explore-cash.png';
+import inviteIllustration from '@/assets/more-explore-invite.png';
 import './KlookHomeContent.css';
 
 const quickActions: { label: string; icon: LucideIcon; path: string }[] = [
@@ -101,29 +102,91 @@ const stays = [
 ];
 
 const moreCards = [
-  { title: 'Check out the Klook blog', detail: 'Get inspired by ideas for your next stay.', icon: Compass, accentIcon: MapPin, href: '#explore-more', action: 'Explore the blog', variant: 'inspiration' },
-  { title: 'Save on stays with KlookCash', detail: 'Discover member perks and ways to save.', icon: Coins, accentIcon: Star, href: '#membership-levels', action: 'Discover member perks', variant: 'savings' },
-  { title: 'Share joy & get rewarded', detail: 'Bring your favorite travel people along.', icon: Users, accentIcon: Gift, href: '#offers-for-you', action: 'See member rewards', variant: 'sharing' },
+  { title: 'Check out the Klook blog', detail: 'Get inspired by ideas for your next stay.', image: blogIllustration, href: '/blog', action: 'Explore the blog' },
+  { title: 'Save on stays with KlookCash', detail: 'Discover member perks and ways to save.', image: cashIllustration, href: '/klookcash', action: 'Discover member perks' },
+  { title: 'Share joy & get rewarded', detail: 'Bring your favorite travel people along.', image: inviteIllustration, href: '/invite', action: 'See member rewards' },
 ];
 
 const benefits = [
-  { title: 'Discover the possibilities', detail: 'Explore stays for every kind of trip.', icon: Compass },
-  { title: 'Enjoy deals & delights', detail: 'Find offers that make each stay sweeter.', icon: Gift },
-  { title: 'Booking made easy', detail: 'Plan your stay with clear, simple details.', icon: Check },
-  { title: 'Travel you can trust', detail: 'Get support when you need it.', icon: ShieldCheck },
-];
+  { title: 'Discover the possibilities', detail: 'Explore welcoming hotels and memorable stays in destinations around the world.', artwork: 'discover' },
+  { title: 'Enjoy deals & delights', detail: 'Find member offers and hospitality rewards that make every stay sweeter.', artwork: 'deals' },
+  { title: 'Booking made easy', detail: 'Compare clear room details and plan your stay with confidence.', artwork: 'booking' },
+  { title: 'Travel you can trust', detail: 'Read guest stay reviews and get support when you need it, every step of the way.', artwork: 'trust' },
+] as const;
 
-const cityLinks = ['Tokyo', 'Osaka', 'Hong Kong', 'Kyoto', 'Bangkok', 'Dubai', 'Taipei', 'Seoul', 'Singapore', 'Paris'];
-const stayLinks = ['Hotels', 'Beach resorts', 'Boutique stays', 'Family hotels', 'Serviced apartments', 'City breaks', 'Mountain stays', 'Luxury resorts'];
-const topAttractions = [
-  'Grand Canyon',
-  'Universal Studios Hollywood',
-  'Yosemite National Park',
-  'Statue of Liberty',
-  'Upper Antelope Canyon',
-  'Summit One Vanderbilt',
-  'Alcatraz Island',
-  'Niagara Falls USA',
+function BenefitArtwork({ variant }: { variant: (typeof benefits)[number]['artwork'] }) {
+  if (variant === 'discover') {
+    return (
+      <svg viewBox="0 0 80 80" aria-hidden="true" focusable="false">
+        <ellipse cx="36" cy="59" rx="29" ry="8" fill="#eeeaff" />
+        <g transform="rotate(-12 37 37)">
+          <path d="M19 13h39v44H19z" fill="#ffc20a" />
+          <path d="M27 36c5-12 6 13 12 1 2-4 3-2 4 2" fill="none" stroke="#fff" strokeLinecap="round" strokeWidth="2.5" />
+        </g>
+        <circle cx="61" cy="28" r="11" fill="#ff7900" />
+        <path d="M61 22c-3 0-5 2-5 5 0 4 5 8 5 8s5-4 5-8c0-3-2-5-5-5Z" fill="none" stroke="#fff" strokeWidth="1.7" />
+        <circle cx="61" cy="27" r="1.5" fill="#fff" />
+        <path d="m51 48-6 15" fill="none" stroke="#19bdb6" strokeLinecap="round" strokeWidth="4" />
+      </svg>
+    );
+  }
+
+  if (variant === 'deals') {
+    return (
+      <svg viewBox="0 0 80 80" aria-hidden="true" focusable="false">
+        <ellipse cx="40" cy="60" rx="30" ry="8" fill="#fff0d7" />
+        <circle cx="29" cy="30" r="16" fill="#ffb900" />
+        <circle cx="29" cy="30" r="11.5" fill="none" stroke="#fff" strokeWidth="1.6" />
+        <path d="M23 22c-1 5 1 12 5 16" fill="none" stroke="#fff" strokeLinecap="round" strokeWidth="1.5" />
+        <g transform="rotate(-14 47 45)">
+          <path d="M34 35h30v25H34z" fill="#ff7900" />
+          <circle cx="41" cy="43" r="2.4" fill="#fff" />
+          <circle cx="56" cy="52" r="2.4" fill="#fff" />
+          <path d="m57 40-16 15" stroke="#fff" strokeLinecap="round" strokeWidth="2" />
+        </g>
+        <path d="M63 22c3-3 4-6 3-9" fill="none" stroke="#19bdb6" strokeLinecap="round" strokeWidth="2" />
+      </svg>
+    );
+  }
+
+  if (variant === 'booking') {
+    return (
+      <svg viewBox="0 0 80 80" aria-hidden="true" focusable="false">
+        <ellipse cx="39" cy="60" rx="30" ry="8" fill="#e6f8f4" />
+        <g transform="rotate(-16 35 38)">
+          <rect x="22" y="13" width="33" height="52" rx="4" fill="#fff" stroke="#ff7900" strokeWidth="1.8" />
+          <rect x="27" y="20" width="23" height="31" rx="2" fill="#dff8f2" />
+          <path d="M30 27h16M30 33h12" stroke="#ffc20a" strokeLinecap="round" strokeWidth="3" />
+          <path d="M34 57h9" stroke="#ff7900" strokeLinecap="round" strokeWidth="2" />
+        </g>
+        <circle cx="59" cy="23" r="14" fill="#ff7900" />
+        <path d="m61 14-8 11h6l-2 8 9-12h-6l1-7Z" fill="#fff" />
+        <path d="m49 48 7 4" stroke="#19bdb6" strokeLinecap="round" strokeWidth="3" />
+      </svg>
+    );
+  }
+
+  return (
+    <svg viewBox="0 0 80 80" aria-hidden="true" focusable="false">
+      <ellipse cx="40" cy="58" rx="30" ry="8" fill="#ffe8e6" />
+      <path d="M26 14c0-8 8-12 14-12s14 4 14 12c0 13-7 24-14 31-7-7-14-18-14-31Z" fill="#ffb900" />
+      <path d="M33 6c-4 6-3 20 1 30M46 5c4 8 4 18 0 29" fill="none" stroke="#fff" strokeLinecap="round" strokeWidth="1.6" />
+      <path d="m35 45-2 8h14l-2-8" fill="#ff7900" />
+      <path d="M57 20 69 25v9c0 8-5 13-12 17-7-4-12-9-12-17v-9l12-5Z" fill="#fff" stroke="#19bdb6" strokeWidth="2" />
+      <path d="m51 34 4 4 8-9" fill="none" stroke="#ff7900" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" />
+    </svg>
+  );
+}
+
+const popularHotelDestinations = [
+  'New York City hotel stays',
+  'Las Vegas resort stays',
+  'Orlando family hotels',
+  'Los Angeles hotels',
+  'Miami beachfront stays',
+  'San Francisco boutique hotels',
+  'Chicago city stays',
+  'Honolulu ocean-view hotels',
 ];
 
 function photoUrl(image: string, width = 620) {
@@ -162,8 +225,6 @@ export default function KlookHomeContent({
   const [guestCount, setGuestCount] = useState('2 guests, 1 room');
   const [searchedDestination, setSearchedDestination] = useState('');
   const [searchStatus, setSearchStatus] = useState('');
-  const [exploreTab, setExploreTab] = useState<'cities' | 'stays'>('cities');
-
   const visibleStays = useMemo(() => stays.filter(stay =>
     !searchedDestination || `${stay.name} ${stay.area} ${stay.type}`.toLowerCase().includes(searchedDestination.toLowerCase()),
   ), [searchedDestination]);
@@ -454,63 +515,44 @@ export default function KlookHomeContent({
             <div><p className="klook-home__section-kicker">A little more to love</p><h2>More to explore</h2></div>
           </div>
           <div className="klook-home__more-grid">
-            {moreCards.map(({ title, detail, icon: Icon, accentIcon: AccentIcon, href, action, variant }) => {
-              const target = !showUserPanelSections && href === '#membership-levels' ? '#offers-for-you' : href;
+            {moreCards.map(({ title, detail, image, href, action }) => {
               return (
-                <a href={target} key={title} className={`klook-home__more-card is-${variant}`}>
+                <Link to={href} key={title} className="klook-home__more-card">
                   <span className="klook-home__more-art" aria-hidden="true">
-                    <span className="klook-home__more-art-glow" />
-                    <span className="klook-home__more-art-main"><Icon size={76} strokeWidth={1.5} /></span>
-                    <span className="klook-home__more-art-badge"><AccentIcon size={21} strokeWidth={1.8} /></span>
+                    <img src={image} alt="" className="klook-home__more-image" loading="lazy" />
                   </span>
                   <h3>{title}</h3>
                   <p>{detail}</p>
                   <span className="klook-home__more-action">{action}<ArrowRight size={16} /></span>
-                </a>
+                </Link>
               );
             })}
           </div>
         </section>
 
-        <section className="klook-home__section klook-home__attractions" aria-labelledby="top-attractions-title">
-          <div className="klook-home__section-heading">
-            <div>
-              <p className="klook-home__section-kicker">Unforgettable experiences</p>
-              <h2 id="top-attractions-title">Top attractions in United States</h2>
-            </div>
-          </div>
-          <div className="klook-home__attraction-list">
-            {topAttractions.map((attraction, index) => (
-              <a href="#popular-destinations" className="klook-home__attraction-chip" key={attraction}>
-                <span>{index + 1}</span>
-                <span>{attraction}</span>
-                <ArrowRight size={14} aria-hidden="true" />
-              </a>
-            ))}
-          </div>
-        </section>
-
-        <section className="klook-home__trust">
-          <div className="klook-home__trust-heading"><p className="klook-home__section-kicker">A better way to stay</p><h2>Why choose Klook</h2></div>
+        <section className="klook-home__trust" aria-labelledby="why-choose-title">
+          <div className="klook-home__trust-heading"><h2 id="why-choose-title">Why choose Klook</h2></div>
           <div className="klook-home__trust-grid">
-            {benefits.map(({ title, detail, icon: Icon }) => (
-              <article key={title}><span><Icon size={22} /></span><h3>{title}</h3><p>{detail}</p></article>
+            {benefits.map(({ title, detail, artwork }) => (
+              <article key={title}><span className="klook-home__trust-art"><BenefitArtwork variant={artwork} /></span><h3>{title}</h3><p>{detail}</p></article>
             ))}
           </div>
         </section>
 
-        <section className="klook-home__section klook-home__explore" id="explore-more">
+        <section className="klook-home__section klook-home__explore" id="explore-more" aria-labelledby="explore-more-title">
           <div className="klook-home__section-heading">
-            <div><p className="klook-home__section-kicker">Plan your next escape</p><h2>Explore more on Klook</h2></div>
+            <h2 id="explore-more-title">Explore more on Klook</h2>
           </div>
-          <div className="klook-home__explore-tabs" role="tablist" aria-label="Explore hotel links">
-            <button type="button" role="tab" aria-selected={exploreTab === 'cities'} onClick={() => setExploreTab('cities')}>Top hotel cities</button>
-            <button type="button" role="tab" aria-selected={exploreTab === 'stays'} onClick={() => setExploreTab('stays')}>Popular stays</button>
-          </div>
-          <div className="klook-home__link-list">
-            {(exploreTab === 'cities' ? cityLinks : stayLinks).map(label => (
-              <a href={exploreTab === 'cities' ? '#popular-destinations' : '#popular-stays'} key={label}>{label}<ArrowRight size={13} /></a>
-            ))}
+          <div className="klook-home__explore-destinations">
+            <h3>Top hotel destinations in the United States</h3>
+            <div className="klook-home__attraction-list" aria-label="Popular hotel destinations">
+              {popularHotelDestinations.map((destinationName, index) => (
+                <a href="#popular-stays" className="klook-home__attraction-chip" key={destinationName}>
+                  <span>{index + 1}</span>
+                  <span>{destinationName}</span>
+                </a>
+              ))}
+            </div>
           </div>
         </section>
       </div>

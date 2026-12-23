@@ -33,6 +33,11 @@ import LiveChat from "./pages/admin/LiveChat";
 import Announcements from "./pages/admin/Announcements";
 import ProductWarehouse from "./pages/admin/ProductWarehouse";
 import About from "./pages/About";
+import Partner from "./pages/Partner";
+import Newsroom from "./pages/Newsroom";
+import Blog from "./pages/Blog";
+import KlookCash from "./pages/KlookCash";
+import Invite from "./pages/Invite";
 import Certificate from "./pages/dashboard/Certificate";
 import NotFound from "./pages/NotFound";
 import OAuthConsent from "./pages/OAuthConsent";
@@ -127,6 +132,12 @@ function AccountRoutes() {
         <Route path="admin.html" element={<AdminSignInRoute />} />
         <Route path="signup" element={<SignUp />} />
         <Route path="about" element={<About />} />
+        <Route path="partner" element={<Partner />} />
+        <Route path="newsroom" element={<Newsroom />} />
+        <Route path="blog" element={<Blog />} />
+        <Route path="blog/:slug" element={<Blog />} />
+        <Route path="klookcash" element={<KlookCash />} />
+        <Route path="invite" element={<Invite />} />
         <Route path="oauth/consent" element={<OAuthConsent />} />
         <Route path="dashboard" element={<ProtectedRoute><DashboardLayout /></ProtectedRoute>}>
           <Route index element={<DashboardHome />} />

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -82,6 +82,8 @@ function PasswordInput({ id, value, onChange, placeholder, icon: Icon = Lock }: 
 }
 
 export default function SignUp() {
+  const [searchParams] = useSearchParams();
+  const inviteCodeFromUrl = searchParams.get('ref')?.trim() ?? '';
   const [name, setName] = useState('');
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
@@ -91,11 +93,15 @@ export default function SignUp() {
   const [phoneNumber, setPhoneNumber] = useState('');
   const [transactionPassword, setTransactionPassword] = useState('');
   const [confirmTransactionPassword, setConfirmTransactionPassword] = useState('');
-  const [referralCode, setReferralCode] = useState('');
+  const [referralCode, setReferralCode] = useState(inviteCodeFromUrl);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { signup, isAuthenticated, user } = useAuth();
   const navigate = useNavigate();
+
+  React.useEffect(() => {
+    if (inviteCodeFromUrl) setReferralCode(inviteCodeFromUrl);
+  }, [inviteCodeFromUrl]);
 
   React.useEffect(() => {
     if (isAuthenticated) {
